@@ -308,3 +308,40 @@ body[data-tab="mz"] .bg-mana{opacity:.06}
 .mzqrow b{font-size:20px;min-width:1.5em;text-align:center}
 .mzcdi .plate{display:inline-flex;height:26px;min-width:30px;font-size:13px;vertical-align:middle}
 .mzph{padding-top:34px}
+
+/* v2.8: Espansioni in stile UrzaGatherer; simbolo dell'espansione anche sulle carte dei mazzi */
+.mzs{background:rgba(20,14,10,.85);color:#fff;border-radius:4px;padding:0 4px;font-size:12px;line-height:18px}
+section#es{max-width:1500px}
+body[data-tab="es"] .bg-vetrata{opacity:.06}
+.esw{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){.esw{grid-template-columns:360px minmax(0,1fr)}.esside{position:sticky;top:calc(var(--topH) + 10px);max-height:calc(100vh - var(--topH) - 20px);overflow:auto}#es .mzhd [data-ea=back]{display:none}}
+@media(max-width:899px){#es .esmain{display:none}body.esdet #es .esside{display:none}body.esdet #es .esmain{display:block}}
+.estabs{display:flex;margin:8px 0 2px}
+.estabs button{flex:1;padding:6px 4px}
+.esside .row select{flex:0 0 auto;min-height:40px;font-size:13px}
+.esside .row input{min-height:40px}
+.esi{display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:9px 10px;margin:4px 0;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left}
+.esi:hover{border-color:var(--ac)}
+.esi.on{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+.esi>.ss{font-size:26px;flex:0 0 auto}
+.esi.zero>.ss{opacity:.55}
+.esin{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.esin b{font-family:'Cinzel',serif;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.esp{font-size:13px;color:var(--ac);min-width:3em;text-align:right}
+.esbar{height:5px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:4px}
+.esbar i{display:block;height:100%;background:var(--ac)}
+.esbar i.ok{background:var(--good)}
+.esbig{font-size:40px!important;flex:0 0 auto}
+.essubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:12px 0}
+.est{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:0;padding:9px 10px;border-radius:8px;text-align:left;background:var(--surface)}
+.est span{font-weight:600}
+.est.on{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac),0 0 10px rgba(224,121,31,.3)}
+.esloc{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:auto}
+.esloc input{min-height:38px;width:80px}
+.esg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.esc .art{cursor:default}
+.esc.miss .art img{opacity:.3;filter:grayscale(1)}
+.esc.own .art{box-shadow:0 0 0 2px var(--ac),0 2px 6px rgba(0,0,0,.3)}
+.esn{font-size:12px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+.esn b{color:var(--muted);font-weight:600}
+.esc.miss .esn{color:var(--muted)}

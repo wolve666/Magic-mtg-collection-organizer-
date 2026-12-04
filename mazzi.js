@@ -76,7 +76,7 @@ const mzPick=(c,z)=>z=='b'?`<button class="mzpk" data-pk="${esc(c.id)}" aria-lab
 function mzPiles(d,cs,z){
   return `<div class="mzcols">${mzGroups(cs).map(([k,a])=>`<div class="mzcol"><div class="mzch">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>{
     const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
-    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span></div></div>`}).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span><span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span></div></div>`}).join('')}</div></div>`).join('')}</div>`;
 }
 function mzList(d,cs,z){
   return `<div class="mzl">${mzGroups(cs).map(([k,a])=>`<div class="mzlh">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div>`+a.map(c=>{const o=mzOwn(c);

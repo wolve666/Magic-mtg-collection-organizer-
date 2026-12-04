@@ -28,13 +28,14 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v2.7</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v2.8</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="top">
 <nav>
 <button class="on" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
 <button data-t="pre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span>Prelievo</span></button>
 <button data-t="mz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="12" height="15" rx="2"/><path d="M7 4h11a2 2 0 0 1 2 2v13"/></svg><span>Mazzi</span></button>
 <button data-t="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg><span>Collezione</span></button>
+<button data-t="es"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".6"/></svg><span>Espansioni</span></button>
 <button data-t="ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Ricerca</span></button>
 <button data-t="cld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span>Cloud</span></button>
 </nav>
@@ -106,6 +107,15 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 </div>
 </section>
 
+<section id="es">
+<div class="esw"><aside class="mzside esside">
+<div class="mzsh"><h3>Espansioni</h3><button id="esref" class="lnk">Aggiorna</button></div>
+<div class="seg estabs"><button data-et="p" class="on">Principali</button><button data-et="c">Commander</button><button data-et="s">Speciali</button><button data-et="a">Tutte</button></div>
+<div class="row"><input id="esq" placeholder="Cerca per nome o codice" aria-label="Cerca espansione"><select id="esord" aria-label="Ordine"><option value="d">Per data</option><option value="n">Per nome</option><option value="c">Per completamento</option></select></div>
+<div id="eslist"></div>
+</aside><div class="mzmain esmain" id="esmain"></div></div>
+</section>
+
 <section id="ric">
 <div class="row"><input id="sq" list="ac" placeholder="Cerca una carta" style="flex:3 1 200px"><input id="ss" placeholder="Set" size="4"><input id="sn" placeholder="N°" size="4"></div>
 <div class="split" style="margin-top:12px"><div id="sl"></div><div id="sd"></div></div>
@@ -138,5 +148,6 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <script src="home.js"></script>
 <script src="etichette.js"></script>
 <script src="mazzi.js"></script>
+<script src="espansioni.js"></script>
 <script src="ui.js"></script>
 </body></html>
