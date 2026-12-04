@@ -16,7 +16,7 @@ let thm='auto';try{thm=localStorage.getItem('libtheme')||'auto'}catch(e){}
 applyTheme(thm);
 $('#thm').onclick=()=>{thm={auto:'light',light:'dark',dark:'auto'}[thm];applyTheme(thm)};
 ['g','l'].forEach(v=>$('#v'+v).onclick=()=>{colView=v;try{localStorage.setItem('libview',v)}catch(e){}renderCol()});
-function setTop(){const t=$('#top');if(t&&t.offsetHeight&&document.documentElement)document.documentElement.style.setProperty('--topH',t.offsetHeight+'px')}
+function setTop(){const t=$('#bar');if(t&&t.offsetHeight&&document.documentElement)document.documentElement.style.setProperty('--topH',t.offsetHeight+'px')}
 setTimeout(()=>{const sp=$('#splash');if(sp&&sp.remove)sp.remove()},1600);
 setTop();if(typeof addEventListener=='function')addEventListener('resize',setTop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setTop);

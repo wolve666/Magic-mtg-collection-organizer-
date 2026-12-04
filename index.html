@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Libreria Carte</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#081321">
+<meta name="theme-color" content="#1d1714">
 <link rel="icon" href="libreria.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,8 +28,8 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
+<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v2.6</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="top">
-<header><div><span class="ttl">Libreria Carte</span><span class="ver">v2.5.1</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <nav>
 <button class="on" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
 <button data-t="pre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span>Prelievo</span></button>
@@ -70,7 +70,6 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div class="stk">
 <div class="tbar">
 <div class="srch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="cf" placeholder="Cerca nella collezione…" aria-label="Cerca nella collezione"></div>
-<input id="cfn" class="nn" placeholder="N°" aria-label="Numero di collezione">
 <button id="fbtn" class="ib" aria-label="Filtri"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="fcount" class="badge" style="display:none"></span></button>
 <button id="addbtn" class="ib p" aria-label="Aggiungi carta"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button id="morebtn" class="ib" aria-label="Altre azioni"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
@@ -85,7 +84,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="shbg"></div>
 <div class="bsheet" id="shFilt" role="dialog" aria-label="Filtri">
 <div class="grab"></div><h3>Filtri <button class="lnk shx">Chiudi</button></h3>
-<div class="grid2"><select id="cfe" aria-label="Espansione"></select><select id="cfc" aria-label="Categoria"></select><select id="cfl" aria-label="Posizione"></select><select id="cg" aria-label="Raggruppamento"><option value="">Senza raggruppamento</option><option value="e">Raggruppa per espansione</option><option value="c">Raggruppa per categoria</option><option value="l">Raggruppa per posizione</option></select></div>
+<div class="grid2"><input id="cfn" placeholder="Numero di collezione" aria-label="Numero di collezione" style="grid-column:1/-1"><select id="cfe" aria-label="Espansione"></select><select id="cfc" aria-label="Categoria"></select><select id="cfl" aria-label="Posizione"></select><select id="cg" aria-label="Raggruppamento"><option value="">Senza raggruppamento</option><option value="e">Raggruppa per espansione</option><option value="c">Raggruppa per categoria</option><option value="l">Raggruppa per posizione</option></select></div>
 <div class="row"><button id="freset">Azzera filtri</button><button id="selall">Seleziona tutte le filtrate</button><button class="p" id="fdone">Mostra risultati</button></div>
 </div>
 <div class="bsheet" id="shAdd" role="dialog" aria-label="Aggiungi carta">
@@ -98,6 +97,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div class="bsheet" id="shMore" role="dialog" aria-label="Altre azioni">
 <div class="grab"></div><h3>Altre azioni <button class="lnk shx">Chiudi</button></h3>
 <div class="acts"><button id="enr">Aggiorna info</button><button id="exp">Esporta</button><label class="file">Importa<input id="imp" type="file" accept=".json,.csv" hidden></label><button id="clr" style="color:var(--bad)">Svuota tutto</button></div>
+<label class="qar">Trasparenza tasti + e − <b id="qav">85%</b><input id="qa" type="range" min="20" max="100" step="5" value="85"></label>
 </div>
 </section>
 

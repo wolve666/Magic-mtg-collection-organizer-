@@ -1,7 +1,7 @@
 /* Libreria Carte - stile */
-:root{--bg:#eef1f6;--surface:#ffffff;--surface2:#e1e6ef;--border:#cdd5e3;--text:#0f1a2e;--muted:#4f5b73;--ac:#1d3a6b;--onac:#ffffff;--soft:#d9e2f3;--softt:#16305c;--bad:#b3382f;--good:#1f7a4a;--warn:#8a5a00;--goodbg:#1f7a4a1f;--artA:#c3d0e8;--artB:#a2b6da;--topH:120px;--gold:#a97b1c;--glow:#ffffff99;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1426;--surface:#121f38;--surface2:#1a2a4a;--border:#2b3f66;--text:#e7edf8;--muted:#9aabc8;--ac:#7aa2ff;--onac:#0b1426;--soft:#172b52;--softt:#a9c2ff;--bad:#ff9a90;--good:#5fd391;--warn:#f0b44c;--goodbg:#5fd3911f;--artA:#213a66;--artB:#142642;--gold:#d9a441;--glow:#1d3a6b66;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0b1426;--surface:#121f38;--surface2:#1a2a4a;--border:#2b3f66;--text:#e7edf8;--muted:#9aabc8;--ac:#7aa2ff;--onac:#0b1426;--soft:#172b52;--softt:#a9c2ff;--bad:#ff9a90;--good:#5fd391;--warn:#f0b44c;--goodbg:#5fd3911f;--artA:#213a66;--artB:#142642;--gold:#d9a441;--glow:#1d3a6b66;color-scheme:dark}
+:root{--bg:#2a211d;--surface:#382d28;--surface2:#2f2521;--border:#4f4139;--text:#f4ede8;--muted:#b9aaa0;--ac:#e0791f;--onac:#1c1410;--soft:#4a3322;--softt:#ffc48a;--bad:#ff8a7a;--good:#6fd39a;--warn:#ffc04d;--goodbg:#6fd39a1f;--artA:#3b302b;--artB:#2a221e;--topH:60px;--gold:#e0791f;--glow:#e0791f22;color-scheme:dark}
+/* v2.6: "Auto" usa il tema scuro marrone; il chiaro si sceglie a mano */
+:root[data-theme="light"]{--bg:#eef1f6;--surface:#ffffff;--surface2:#e1e6ef;--border:#cdd5e3;--text:#0f1a2e;--muted:#4f5b73;--ac:#1d3a6b;--onac:#ffffff;--soft:#d9e2f3;--softt:#16305c;--bad:#b3382f;--good:#1f7a4a;--warn:#8a5a00;--goodbg:#1f7a4a1f;--artA:#c3d0e8;--artB:#a2b6da;--gold:#a97b1c;--glow:#ffffff99;color-scheme:light}
 *{box-sizing:border-box}
 body{font:15px/1.4 'Inter',system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
 h3{font-family:'Cinzel',serif}
@@ -190,3 +190,27 @@ section.on.sw-l{animation:swl .26s cubic-bezier(.2,.8,.2,1)}
 @keyframes fadein{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes swr{from{opacity:.25;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes swl{from{opacity:.25;transform:translateX(-28px)}to{opacity:1;transform:none}}
+
+/* v2.6: stile ispirato all'app di riferimento: barra laterale a icone, tessere scure, tasti + e − sulle carte */
+body{padding-left:72px}
+#top{position:fixed;left:0;top:0;bottom:0;width:72px;height:100vh;height:100dvh;padding:0;background:var(--side,#1d1714);border-bottom:0;box-shadow:none;z-index:6;overflow-y:auto}
+#bar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.25);padding:8px 12px}
+nav{flex-direction:column;margin:0;border:0;border-radius:0;overflow:visible;height:100%}
+nav button{flex:0 0 auto;width:72px;height:60px;min-height:60px;margin:0;border:0;border-bottom:1px solid #2f2521;border-radius:0;background:transparent;color:var(--muted);position:relative}
+nav button.on{background:var(--ac);color:var(--onac);font-weight:700}
+nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+nav button svg{width:22px;height:22px}
+#selbar{left:72px}
+.box{border-color:var(--border);background:var(--surface)}
+.shelf{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cc .art .pk{left:6px;top:6px;right:auto;bottom:auto;width:22px;height:22px}
+.art .qb{top:6px;right:6px}
+.qg{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;display:grid;grid-template-columns:repeat(2,30px);gap:6px 10px;z-index:1;opacity:var(--qa,.85);transition:opacity .2s}
+.qg button{width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:var(--ac);color:var(--onac);font-size:18px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.qg button:active{transform:scale(.88)}
+.qg button.fo{color:#2a1608;background:linear-gradient(120deg,#ff9b3d,#ffe08a,#8ef0dc,#b59bff,#ff8fc0,#ff9b3d);background-size:300% 300%;animation:foil 4s linear infinite;box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6),0 0 6px rgba(255,224,138,.5)}
+@keyframes foil{to{background-position:300% 0}}
+.qar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;font-weight:600}
+.qar b{margin-left:auto;color:var(--ac)}
+.qar input{flex:1 1 100%;min-height:32px;padding:0;accent-color:var(--ac)}
+.plate{background:var(--ac)}

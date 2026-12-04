@@ -22,7 +22,7 @@ function updSel(){
 }
 function renderCol(){
   const f=key($('#cf').value),Nn=key($('#cfn').value),L=$('#cfl').value,E=$('#cfe').value,K=$('#cfc').value,G=$('#cg').value;
-  {const nf=[L,E,K,G].filter(Boolean).length,b=$('#fcount');b.textContent=nf||'';b.style.display=nf?'':'none'}
+  {const nf=[L,E,K,G,Nn].filter(Boolean).length,b=$('#fcount');b.textContent=nf||'';b.style.display=nf?'':'none'}
   const inf=c=>(db.info||{})[ik(c)]||{};
   const ct=c=>inf(c).t||'Non classificata';
   const sname=s=>(db.sn||{})[s]||s||'(senza set)';
@@ -44,7 +44,7 @@ function renderCol(){
     if(G){const g=gk(c);if(g!==last){last=g;h+=V=='g'?`<div class="gh">${G=='e'?ssi(c.set):G=='c'?cti(g):''} ${esc(g)} · ${cnt[g]} carte</div>`:`<tr><th colspan="7" style="text-align:left;padding:12px 4px 4px;color:var(--ac)">${G=='e'?ssi(c.set):G=='c'?cti(g):''} ${esc(g)} · ${cnt[g]} carte</th></tr>`}}
     const im=inf(c).i,ck=picked.has(c)?'checked':'';
     h+=V=='g'
-      ?`<div class="cc ${ck?'on':''}${colAnim?' in':''}" style="--d:${Math.min(k,24)}"><div class="art" data-p="${i}">${im?`<img src="${esc(im)}" loading="lazy" alt="">`:''}${c.qty>1?`<span class="qb">×${c.qty}</span>`:''}<input type="checkbox" class="pk" data-i="${i}" ${ck} aria-label="Seleziona"></div><div class="cl"><span class="plate">${esc(c.loc||'–')}</span><span class="cn" data-p="${i}">${esc(c.name)}</span></div><div class="cm">${ssi(c.set)} ${esc(c.set)}${c.num?' #'+esc(c.num):''}${c.foil?' ✦'+c.foil:''} ${cti(ct(c))}</div></div>`
+      ?`<div class="cc ${ck?'on':''}${colAnim?' in':''}" style="--d:${Math.min(k,24)}"><div class="art" data-p="${i}">${im?`<img src="${esc(im)}" loading="lazy" alt="">`:''}${c.qty>1?`<span class="qb">×${c.qty}</span>`:''}<div class="qg"><button data-q="${i}" data-k="1" data-v="1" aria-label="Aggiungi copia">+</button><button class="fo" data-q="${i}" data-v="1" aria-label="Aggiungi foil">+</button><button data-q="${i}" data-k="1" data-v="-1" aria-label="Togli copia">−</button><button class="fo" data-q="${i}" data-v="-1" aria-label="Togli foil">−</button></div><input type="checkbox" class="pk" data-i="${i}" ${ck} aria-label="Seleziona"></div><div class="cl"><span class="plate">${esc(c.loc||'–')}</span><span class="cn" data-p="${i}">${esc(c.name)}</span></div><div class="cm">${ssi(c.set)} ${esc(c.set)}${c.num?' #'+esc(c.num):''}${c.foil?' ✦'+c.foil:''} ${cti(ct(c))}</div></div>`
       :`<tr><td style="width:30px"><input type="checkbox" class="pk" data-i="${i}" ${ck}></td><td data-p="${i}" style="width:44px;cursor:pointer">${im?`<img src="${esc(im)}" loading="lazy" width="38" alt="" style="border-radius:3px;display:block">`:'🂠'}</td>
       <td data-p="${i}" style="cursor:pointer">${esc(c.name)}</td><td>${ssi(c.set)} ${esc(c.set)}${c.num?' #'+esc(c.num):''}${c.foil?' ✦'+c.foil:''}</td><td>${c.qty}×</td>
       <td><input class="le" size="6" value="${esc(c.loc)}" data-i="${i}"></td><td><button data-d="${i}">✕</button></td></tr>`;
@@ -124,7 +124,16 @@ $('#ba').onclick=()=>{
   const n=picked.size;picked.clear();save();renderCol();
   $('#prog').textContent=`Posizione "${l||'(vuota)'}" assegnata a ${n} righe.`;
 };
-$('#ct').onclick=e=>{if(e.target.type=='checkbox')return;const p=e.target.closest('[data-p]');if(p){preview(+p.dataset.p);return}const d=e.target.dataset.d;if(d!=null&&confirm('Eliminare questa riga?')){picked.delete(db.cards[+d]);db.cards.splice(+d,1);save();renderCol()}};
+$('#ct').onclick=e=>{if(e.target.type=='checkbox')return;const q=e.target.closest('[data-q]');if(q){qtyStep(+q.dataset.q,!q.dataset.k,+q.dataset.v);return}const p=e.target.closest('[data-p]');if(p){preview(+p.dataset.p);return}const d=e.target.dataset.d;if(d!=null&&confirm('Eliminare questa riga?')){picked.delete(db.cards[+d]);db.cards.splice(+d,1);save();renderCol()}};
+/* Tasti + e −: qty è il totale delle copie, foil è la parte foil (sempre ≤ qty). A zero copie la riga si toglie, anche dal cloud. */
+function qtyStep(i,isFoil,v){
+  const c=db.cards[i];if(!c)return;const f=c.foil||0;
+  if(v>0){c.qty+=1;if(isFoil)c.foil=f+1}
+  else if(isFoil){if(!f)return;c.foil=f-1;c.qty-=1}
+  else{if(c.qty<=f)return;c.qty-=1}
+  if(c.qty<=0){if(!confirm(`Togliere "${c.name}" dalla collezione?`)){c.qty=1;if(isFoil)c.foil=1;return}picked.delete(c);db.cards.splice(i,1)}
+  save();renderCol();
+}
 $('#clr').onclick=()=>{
   if(!confirm('Cancellare TUTTA la collezione, le posizioni e i dati scaricati?\nSe ti serve un backup, premi prima Esporta.\nCon il cloud collegato vengono cancellate anche sugli altri dispositivi.'))return;
   if(!confirm('Sei sicuro? Non si può annullare.'))return;
@@ -206,3 +215,8 @@ $('#freset').onclick=()=>{['#cfe','#cfc','#cfl','#cg','#cf','#cfn'].forEach(x=>{
 ['#enr','#exp','#clr'].forEach(x=>$(x).addEventListener('click',()=>closeSheet(true)));
 $('#imp').addEventListener('change',()=>closeSheet(true));
 ['#cfl','#cfe','#cfc','#cg'].forEach(x=>$(x).addEventListener('change',()=>{colAnim=true}));
+
+/* Trasparenza dei tasti + e − (si sceglie in Altre azioni, resta salvata sul dispositivo) */
+function setQa(v){v=Math.min(100,Math.max(20,+v||85));document.documentElement.style.setProperty('--qa',v/100);$('#qa').value=v;$('#qav').textContent=v+'%';try{localStorage.setItem('libqa',v)}catch(e){}}
+{let v=85;try{v=localStorage.getItem('libqa')||85}catch(e){}setQa(v)}
+$('#qa').oninput=e=>setQa(e.target.value);
