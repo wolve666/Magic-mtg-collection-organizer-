@@ -18,7 +18,7 @@ function fromRec(n,k,r){
   if(r.s&&r.z){db.sn=db.sn||{};db.sn[r.s]=r.z}
 }
 function stat(extra){gmsg((fb.on?(fb.conn?'Collegato al cloud':'Offline: le modifiche partiranno al ritorno della connessione'):'Non collegato')+(extra?' · '+extra:''))}
-function later(){clearTimeout(rt);rt=setTimeout(()=>{renderHome();renderCol();if(deck.length)renderDeck()},250)}
+function later(){clearTimeout(rt);rt=setTimeout(()=>{renderHome();renderCol();if(deck.length)renderDeck();if(typeof mzRender=='function'&&curTab=='mz')mzRender()},250)}
 function applyRemote(k,r,idx){
   if(!r)return;
   const rs=r.d?'D':recStr(r);
@@ -67,6 +67,7 @@ async function fbStart0(user){
   await push(true);
   later();stat(db.cards.length+' righe');
   autoBackup();renderBk();
+  if(typeof mzCloudStart=='function')mzCloudStart();
 }
 const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
 const fbErr=e=>{const c=String((e&&e.code)||'')+' '+String((e&&e.message)||'');
@@ -81,7 +82,7 @@ async function fbInit(cfg){
   firebase.database().ref('.info/connected').on('value',x=>{fb.conn=!!x.val();if(fb.on)stat()});
   firebase.auth().onAuthStateChanged(u=>{
     if(u)fbStart(u).catch(e=>gmsg(fbErr(e)));
-    else{fb.on=false;fb.uid=null;if(fb.ref)fb.ref.off();stat()}
+    else{fb.on=false;fb.uid=null;if(fb.ref)fb.ref.off();if(typeof mzCloudStop=='function')mzCloudStop();stat()}
   });
 }
 function parseCfg(t){const o={};for(const m of t.matchAll(/([A-Za-z]\w*)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];return o}
@@ -132,6 +133,6 @@ $('#bklist').onclick=async e=>{
   try{
     const v=(await withTimeout(bkRef('bk/'+d).once('value'),30000,'Il cloud non risponde.')).val();
     const x=typeof v=='string'?JSON.parse(v):v;if(!x||!x.cards)throw new Error('Backup non valido.');
-    db=x;picked.clear();save();later();gmsg('Collezione riportata al '+itDate(d)+'.');
+    db=x;picked.clear();if(typeof mzAfterRestore=='function')mzAfterRestore();save();later();gmsg('Collezione riportata al '+itDate(d)+'.');
   }catch(e){gmsg(fbErr(e))}
 };

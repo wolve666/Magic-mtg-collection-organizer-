@@ -6,8 +6,13 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#081321",
-  "theme_color": "#081321",
+  "background_color": "#1d1714",
+  "theme_color": "#1d1714",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "icons": [
     {
       "src": "icon-192.png",

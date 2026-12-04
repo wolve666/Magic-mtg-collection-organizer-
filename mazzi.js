@@ -1,0 +1,307 @@
+/* Libreria Carte - mazzi.js */
+/* 5. Mazzi: bozze (brainstorming + wishlist), mazzi (lista + wishlist) e wishlist generale.
+   Nel cloud un record per mazzo in users/<uid>/decks: vince la modifica più recente. */
+const MZ={dk:null,zone:{},view:'p',pend:null,msg:'',sc:null};
+try{MZ.view=localStorage.getItem('libmzv')||'p'}catch(e){}
+const mzD=()=>db.decks||(db.decks={});
+const mzId=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ZN={b:'Brainstorming',l:'Lista',w:'Wishlist'};
+const KN={b:'Bozza',m:'Mazzo',w:'Wishlist generale'};
+const MZCATS=['Creatura','Planeswalker','Battaglia','Istantaneo','Stregoneria','Artefatto','Incantesimo','Altro','Terra','Non classificata'];
+const mzZones=d=>d.k=='b'?['b','w']:d.k=='m'?['l','w']:['w'];
+const mzZone=d=>{const z=MZ.zone[d.id];return mzZones(d).includes(z)?z:mzZones(d)[0]};
+const mzLg=(d,c)=>c.lg||d.lg||'it';
+const mzName=(d,c)=>mzLg(d,c)=='it'&&c.it?c.it:c.n;
+const mzImg=(d,c)=>{const id=mzLg(d,c)=='it'&&c.si?c.si:c.i;return id?`https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg`:''};
+const mzQ=a=>a.reduce((s,c)=>s+(c.q||1),0);
+const mzMana=m=>esc(m||'').replace(/\{([^}]+)\}/g,(_,x)=>`<i class="ms ms-${x.toLowerCase().replace('/','')} ms-cost"></i>`);
+const mzText=cs=>cs.map(c=>`${c.q} ${c.n}${c.s?` (${c.s})${c.u?' '+c.u:''}`:''}`).join('\n');
+const MZSVG={back:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'};
+function mzWish(){const D=mzD();return D.W||(D.W={id:'W',k:'w',n:'Wishlist generale',lg:'it',cards:[],up:0})}
+function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s)s.textContent=t}
+function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzRender()}
+
+/* Carte possedute: indice per nome, ricostruito a ogni disegno (la collezione può avere migliaia di righe) */
+let mzIdx=new Map();
+function mzIndex(){const m=new Map();db.cards.forEach(c=>{const k=key(c.name);if(!m.has(k))m.set(k,[]);m.get(k).push(c)});return m}
+function mzOwn(c){
+  const k=key(c.n),f=key(c.n.split(' // ')[0]),o=[...(mzIdx.get(k)||[]),...(k!==f?mzIdx.get(f)||[]:[])];
+  return{q:o.reduce((s,x)=>s+x.qty,0),locs:[...new Set(o.map(x=>x.loc||'?'))].sort(nat)};
+}
+
+/* Disegno */
+function mzShow(fromPop){if(!fromPop&&MZ.dk&&innerWidth<900&&!MZ.pend)MZ.dk=null;mzRender()}
+function mzRender(){
+  if(!$('#mzside'))return;
+  mzIdx=mzIndex();
+  if(MZ.dk&&!mzD()[MZ.dk])MZ.dk=null;
+  if(document.body&&document.body.classList)document.body.classList.toggle('mzdet',!!MZ.dk);
+  mzSide();mzMain();
+}
+function mzSide(){
+  const W=mzWish(),all=Object.values(mzD()),by=k=>all.filter(d=>d.k==k).sort((a,b)=>(b.up||0)-(a.up||0));
+  const it=d=>{
+    const z=d.cards.filter(c=>c.z==mzZones(d)[0]);
+    const sub=d.k=='b'?`${mzQ(z)} idee · ${mzQ(z.filter(c=>c.p))} scelte`:`${mzQ(z)} carte`;
+    return `<button class="mzi ${d.id==MZ.dk?'on':''}" data-d="${esc(d.id)}"><span class="mzin">${esc(d.n)}</span><small>${sub}</small></button>`};
+  const g=(t,a,empty)=>`<div class="mzg">${t}</div>`+(a.length?a.map(it).join(''):`<small class="mze">${empty}</small>`);
+  $('#mzside').innerHTML=`<div class="mzsh"><h3>Mazzi</h3><button class="p" data-a="new">+ Nuova bozza</button></div>`+
+    (MZ.pend?`<div class="mzpend">Carta condivisa: tocca la bozza o il mazzo dove aggiungerla. <button class="lnk" data-a="unpend">Annulla</button></div>`:'')+
+    g('Bozze',by('b'),'Nessuna bozza: creane una per iniziare.')+g('Mazzi',by('m'),'Le bozze trasformate arrivano qui.')+
+    `<div class="mzg">Wishlist generale</div>`+it(W);
+}
+const mzSeg=(a,cur,attr)=>`<div class="seg">${a.map(([v,l])=>`<button data-${attr}="${v}" class="${v==cur?'on':''}">${l}</button>`).join('')}</div>`;
+function mzMain(){
+  const el=$('#mzmain'),d=mzD()[MZ.dk];
+  if(!d){el.innerHTML=`<div class="mzempty"><h3>Scegli una bozza o un mazzo</h3><small>Oppure crea una nuova bozza: lì fai brainstorming, poi la trasformi in mazzo con un tasto.</small></div>`;return}
+  const z=mzZone(d),cs=d.cards.filter(c=>c.z==z),zs=mzZones(d);
+  const cnt=zs.map(x=>`${ZN[x]} ${mzQ(d.cards.filter(c=>c.z==x))}`).join(' · ')+(d.k=='b'?` · scelte ${mzQ(d.cards.filter(c=>c.z=='b'&&c.p))}`:'');
+  el.innerHTML=`<div class="mzhd">
+    <button class="ib" data-a="back" aria-label="Indietro">${MZSVG.back}</button>
+    <div class="mzti"><span class="mzk k-${d.k}">${KN[d.k]}</span><h2>${esc(d.n)}</h2><small>${cnt}</small></div>
+    ${d.k!='w'?`<button class="ib" data-a="ren" aria-label="Rinomina">${MZSVG.pen}</button>`:''}
+  </div>
+  <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Pile'],['l','Elenco']],MZ.view,'v')}</div>
+  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
+  <div class="mzadd"><input id="mzin" placeholder="Link Scryfall, nome della carta o lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button></div>
+  <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
+  ${cs.length?(MZ.view=='p'?mzPiles(d,cs,z):mzList(d,cs,z))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
+}
+function mzGroups(cs){
+  const g={};cs.forEach(c=>{const k=c.t||'Non classificata';(g[k]=g[k]||[]).push(c)});
+  return Object.keys(g).sort((a,b)=>MZCATS.indexOf(a)-MZCATS.indexOf(b)).map(k=>[k,g[k].sort((a,b)=>(a.c||0)-(b.c||0)||nat(a.n,b.n))]);
+}
+const mzPick=(c,z)=>z=='b'?`<button class="mzpk" data-pk="${esc(c.id)}" aria-label="${c.p?'Togli dalla scelta':'Scegli per il mazzo'}">✓</button>`:'';
+function mzPiles(d,cs,z){
+  return `<div class="mzcols">${mzGroups(cs).map(([k,a])=>`<div class="mzcol"><div class="mzch">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>{
+    const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
+    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span></div></div>`}).join('')}</div></div>`).join('')}</div>`;
+}
+function mzList(d,cs,z){
+  return `<div class="mzl">${mzGroups(cs).map(([k,a])=>`<div class="mzlh">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div>`+a.map(c=>{const o=mzOwn(c);
+    return `<div class="mzr${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}">${mzPick(c,z)}<span class="mzrq">×${c.q}</span><span class="mzrn">${esc(mzName(d,c))}</span><span class="mzrm">${mzMana(c.m)}</span><span class="mzrs">${ssi(c.s)}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>${o.q<c.q?`<small class="no">ne hai ${o.q}</small>`:''}`:'<small class="no">non posseduta</small>'}<span class="mzqb"><button data-st="-1" data-id="${esc(c.id)}" aria-label="Togli una copia">−</button><button data-st="1" data-id="${esc(c.id)}" aria-label="Aggiungi una copia">+</button></span></div>`}).join('')).join('')}</div>`;
+}
+function mzCurve(cs,z){
+  const pool=z=='b'&&cs.some(c=>c.p)?cs.filter(c=>c.p):cs,sp=pool.filter(c=>c.t!='Terra'),b=[0,0,0,0,0,0,0,0];
+  sp.forEach(c=>{b[Math.min(7,Math.floor(c.c||0))]+=c.q});
+  const mx=Math.max(1,...b),n=mzQ(sp),avg=n?sp.reduce((s,c)=>s+(c.c||0)*c.q,0)/n:0;
+  return `<div class="mzcv"><div class="mzcvh"><b>Curva di mana</b><small>${n} magie · ${mzQ(pool)-n} terre · costo medio ${avg.toFixed(2).replace('.',',')}${pool!==cs?' · solo le carte scelte':''}</small></div><div class="mzbars">${b.map((v,i)=>`<div class="mzbar"><div class="mzbw"><i style="height:${Math.round(v/mx*100)}%"></i></div><b>${v}</b><small>${i==7?'7+':i}</small></div>`).join('')}</div></div>`;
+}
+
+/* Navigazione: il dettaglio di un mazzo è un passo della cronologia, così il tasto indietro torna all'elenco */
+function mzNav(){if(!H)return;const s=H.state||{};if(s.dk)H.replaceState({t:'mz',dk:MZ.dk},'');else H.pushState({t:'mz',dk:MZ.dk},'')}
+function mzOpen(id){
+  const d=mzD()[id];if(!d)return;
+  MZ.dk=id;MZ.msg='';mzNav();mzRender();if(window.scrollTo)scrollTo(0,0);
+  if(MZ.pend){const p=MZ.pend;MZ.pend=null;mzRender();mzAdd(d,p)}
+}
+if(typeof addEventListener=='function')addEventListener('popstate',e=>{
+  const s=e.state||{};if(s.sh)return;
+  const dk=s.t=='mz'?s.dk||null:MZ.dk;
+  if(dk!==MZ.dk){MZ.dk=dk;MZ.msg='';if(curTab=='mz')mzRender()}
+});
+
+/* Azioni */
+async function mzAct(a,d){
+  if(a=='new'){const n=prompt('Nome della nuova bozza','Nuova bozza');if(!n||!n.trim())return;const id=mzId();mzD()[id]={id,k:'b',n:n.trim(),lg:'it',cards:[],up:0};MZ.dk=id;MZ.msg='';mzNav();mzSave(mzD()[id]);return}
+  if(a=='unpend'){MZ.pend=null;mzRender();return}
+  if(!d)return;
+  if(a=='back'){if(H&&H.state&&H.state.dk)H.back();else{MZ.dk=null;mzRender()}return}
+  if(a=='ren'){const n=prompt('Nuovo nome',d.n);if(n&&n.trim()){d.n=n.trim();mzSave(d)}return}
+  if(a=='del'){
+    if(!confirm(`Eliminare "${d.n}"? Sparisce anche dagli altri dispositivi.`))return;
+    delete mzD()[d.id];(db.dkDel=db.dkDel||{})[d.id]=typeof fbNow=='function'?fbNow():Date.now();
+    MZ.dk=null;mzSave(null);if(H&&H.state&&H.state.dk)H.back();return}
+  if(a=='conv'){
+    const b=d.cards.filter(c=>c.z=='b'),ch=b.filter(c=>c.p),rest=b.length-ch.length;
+    if(!ch.length){alert('Prima scegli le carte del brainstorming con il tasto ✓.');return}
+    if(!confirm(`"${d.n}" diventa un mazzo: le ${mzQ(ch)} carte scelte formano la lista.`+(rest?`\nLe altre ${rest} carte del brainstorming vengono tolte.`:'')+'\nLa wishlist resta com\'è.'))return;
+    d.cards=d.cards.filter(c=>c.z!='b'||c.p);d.cards.forEach(c=>{if(c.z=='b'){c.z='l';delete c.p}});
+    d.k='m';MZ.zone[d.id]='l';MZ.msg='Bozza trasformata in mazzo.';mzSave(d);return}
+  if(a=='pre'){
+    const z=mzZone(d);let cs=d.cards.filter(c=>c.z==z);if(z=='b'&&cs.some(c=>c.p))cs=cs.filter(c=>c.p);
+    if(!cs.length){alert('Non ci sono carte da prelevare.');return}
+    $('#list').value=mzText(cs);go('pre');$('#load').onclick();return}
+  if(a=='copy'){const t=mzText(d.cards.filter(c=>c.z==mzZone(d)));try{await navigator.clipboard.writeText(t);mzMsg('Lista copiata.')}catch(e){prompt('Copia la lista:',t)}return}
+  if(a=='add'){const i=$('#mzin'),v=i.value;i.value='';mzAdd(d,v)}
+}
+function mzStep(d,c,v){
+  c.q+=v;
+  if(c.q<=0){if(!confirm(`Togliere "${mzName(d,c)}"?`)){c.q=1;return false}d.cards.splice(d.cards.indexOf(c),1);mzSave(d);return true}
+  mzSave(d);return false;
+}
+$('#mz').addEventListener('click',e=>{
+  if(e.target.closest('.bsheet'))return;
+  const T=e.target.closest('button,[data-c]');if(!T)return;
+  const d=mzD()[MZ.dk];
+  if(T.dataset.d!=null){mzOpen(T.dataset.d);return}
+  if(T.dataset.a){mzAct(T.dataset.a,d);return}
+  if(!d)return;
+  if(T.dataset.pk!=null){const c=d.cards.find(x=>x.id==T.dataset.pk);if(c){c.p=!c.p;mzSave(d)}return}
+  if(T.dataset.st!=null){const c=d.cards.find(x=>x.id==T.dataset.id);if(c)mzStep(d,c,+T.dataset.st);return}
+  if(T.dataset.z){MZ.zone[d.id]=T.dataset.z;MZ.msg='';mzRender();return}
+  if(T.dataset.lg){d.lg=T.dataset.lg;mzSave(d);return}
+  if(T.dataset.v){MZ.view=T.dataset.v;try{localStorage.setItem('libmzv',MZ.view)}catch(_){}mzRender();return}
+  if(T.dataset.c!=null)mzCard(d,d.cards.find(x=>x.id==T.dataset.c));
+});
+$('#mz').addEventListener('keydown',e=>{if(e.target.id=='mzin'&&e.key=='Enter'){e.preventDefault();mzAct('add',mzD()[MZ.dk])}});
+/* Una lista incollata nel campo resta su più righe (un campo a riga singola le unirebbe) */
+$('#mz').addEventListener('paste',e=>{
+  if(e.target.id!='mzin')return;const t=e.clipboardData&&e.clipboardData.getData('text');const d=mzD()[MZ.dk];
+  if(d&&t&&/\n/.test(t.trim())){e.preventDefault();mzAdd(d,t)}
+},true);
+document.addEventListener('paste',e=>{
+  if(curTab!='mz'||(e.target&&e.target.closest&&e.target.closest('input,textarea')))return;
+  const d=mzD()[MZ.dk],t=e.clipboardData&&e.clipboardData.getData('text');
+  if(d&&t){e.preventDefault();mzAdd(d,t)}
+});
+/* Trascinamento di immagini o link da Scryfall */
+$('#mz').addEventListener('dragover',e=>{e.preventDefault();if(mzD()[MZ.dk])$('#mz').classList.add('drag')});
+$('#mz').addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('#mz').contains(e.relatedTarget))$('#mz').classList.remove('drag')});
+$('#mz').addEventListener('drop',e=>{
+  e.preventDefault();$('#mz').classList.remove('drag');
+  const d=mzD()[MZ.dk];if(!d){mzMsg('Apri prima una bozza o un mazzo.');return}
+  const dt=e.dataTransfer;let t=dt.getData('text/uri-list')||dt.getData('text/plain')||'';
+  if(!t){const h=dt.getData('text/html'),m=h&&h.match(/(?:src|href)="([^"]+)"/);if(m)t=m[1]}
+  if(!t&&dt.files&&dt.files.length)t=[...dt.files].map(f=>(f.name.match(MZUU)||[''])[0]).filter(Boolean).join('\n');
+  if(!t){mzMsg('Non riconosco la carta: trascinala direttamente dalla pagina di Scryfall.');return}
+  mzAdd(d,t);
+});
+
+/* Scryfall: al massimo una richiesta ogni 110 ms */
+let mzT=0;
+async function sf(p){
+  const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
+  try{const r=await fetch('https://api.scryfall.com'+p);return r.ok?await r.json():null}catch(e){return null}
+}
+const MZUU=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const mzPn=x=>x.printed_name||(x.card_faces?x.card_faces.map(f=>f.printed_name||f.name).join(' // '):'')||'';
+/* Riconosce: ID nell'indirizzo (immagine o pagina), scryfall.com/card/set/numero, "4 Nome (SET) 123" oppure un nome */
+async function mzResolve(line){
+  let q=1,s=line;const m=s.match(/^(\d+)\s*x?\s+(.+)$/i);if(m){q=+m[1]||1;s=m[2]}
+  let j=null,it='',si='';
+  const u=s.match(MZUU),w=s.match(/scryfall\.com\/card\/([^/\s]+)\/([^/\s?#]+)/i);
+  if(u)j=await sf('/cards/'+u[0].toLowerCase());
+  else if(w)j=await sf(`/cards/${w[1].toLowerCase()}/${encodeURIComponent(decodeURIComponent(w[2]))}`);
+  else if(!/^https?:/i.test(s)){
+    const e=s.match(/^(.+?)\s+[\(\[]([\w-]+)[\)\]](?:\s+(\S+))?/);
+    if(e&&e[3])j=await sf(`/cards/${e[2].toLowerCase()}/${encodeURIComponent(e[3])}`);
+    if(!j&&e)j=await sf('/cards/named?fuzzy='+encodeURIComponent(e[1])+'&set='+e[2].toLowerCase());
+    if(!j)j=await sf('/cards/named?fuzzy='+encodeURIComponent(e?e[1]:s));
+  }
+  if(!j||j.object!='card')return null;
+  if(j.lang&&j.lang!='en'){
+    if(j.lang=='it'){it=mzPn(j);si=j.id}
+    const en=await sf(`/cards/${j.set}/${encodeURIComponent(j.collector_number)}/en`);if(en)j=en;
+  }
+  if(!si){
+    const x=await sf(`/cards/${j.set}/${encodeURIComponent(j.collector_number)}/it`);
+    if(x){it=mzPn(x);si=x.id}
+    else if(j.oracle_id){const r=await sf('/cards/search?unique=prints&q='+encodeURIComponent(`oracleid:${j.oracle_id} lang:it`));if(r&&r.data&&r.data[0])it=mzPn(r.data[0])}
+  }
+  db.sn=db.sn||{};db.sn[j.set.toUpperCase()]=j.set_name;
+  const f0=j.card_faces&&j.card_faces[0];
+  return{q,card:{n:j.name,s:j.set.toUpperCase(),u:j.collector_number,i:j.id,t:cat(j.type_line),c:j.cmc||0,m:j.mana_cost||(f0&&f0.mana_cost)||'',it:it&&it!=j.name?it:'',si}};
+}
+async function mzAdd(d,txt){
+  const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
+  if(!lines.length){mzMsg('Non trovo carte da aggiungere.');return}
+  const z=mzZone(d),ko=[];let ok=0;
+  for(let i=0;i<lines.length;i++){
+    mzMsg(lines.length>1?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
+    const r=await mzResolve(lines[i]).catch(()=>null);
+    if(!r){ko.push(lines[i]);continue}
+    const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);
+    if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q});
+    ok+=r.q;
+  }
+  MZ.msg=(ok?`Aggiunte ${ok} carte in ${ZN[z]}.`:'')+(ko.length?` Non riconosciute: ${ko.slice(0,4).join(', ')}${ko.length>4?'…':''}`:'');
+  if(ok)mzSave(d);else mzMsg(MZ.msg);
+}
+
+/* Foglio della singola carta */
+function mzCard(d,c){if(!c)return;MZ.sc=c.id;mzCardDraw(d,c);openSheet('shCard')}
+function mzCardDraw(d,c){
+  const o=mzOwn(c),zs=mzZones(d).filter(x=>x!=c.z),im=mzImg(d,c);
+  $('#mzcd').innerHTML=`<h3>${esc(mzName(d,c))} <button class="lnk" data-ca="close">Chiudi</button></h3>
+  <div class="mzcdw">${im?`<img class="card" src="${esc(im)}" alt="">`:'<div></div>'}<div class="mzcdi">
+    ${mzName(d,c)!=c.n?`<small>${esc(c.n)}</small>`:''}
+    <div>${mzMana(c.m)} ${esc(c.t||'')}</div>
+    <div>${ssi(c.s)} ${esc((db.sn||{})[c.s]||c.s)}${c.u?' #'+esc(c.u):''}</div>
+    <div class="${o.q?'ok':'no'}">${o.q?`Ne hai ${o.q} · ${o.locs.map(l=>`<span class="plate">${esc(l)}</span>`).join(' ')}`:'Non in collezione'}</div>
+    <div class="mzqrow"><button data-ca="-1" aria-label="Togli una copia">−</button><b>${c.q}</b><button data-ca="1" aria-label="Aggiungi una copia">+</button></div>
+    <div class="mzlbl">Nome e immagine</div>${mzSeg([['','Come il mazzo'],['it','Italiano'],['en','Inglese']],c.lg||'','cl')}${c.it?'':'<small>Nessuna stampa italiana: resta in inglese.</small>'}
+    ${d.k=='b'&&c.z=='b'?`<button data-ca="pick" class="${c.p?'p glow':''}">${c.p?'✓ Scelta per il mazzo':'Scegli per il mazzo'}</button>`:''}
+    ${zs.length?`<div class="mzlbl">Sposta in</div><div class="row">${zs.map(x=>`<button data-cz="${x}">${ZN[x]}</button>`).join('')}</div>`:''}
+    ${d.id!='W'?'<button data-ca="wish">✦ Copia nella wishlist generale</button>':''}
+    <button class="dng" data-ca="rm">Togli la carta</button>
+  </div></div>`;
+}
+$('#shCard').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=mzD()[MZ.dk],c=d&&d.cards.find(x=>x.id==MZ.sc);
+  if(!c||b.dataset.ca=='close'){closeSheet(true);return}
+  const a=b.dataset.ca;
+  if(b.dataset.cl!=null){if(b.dataset.cl)c.lg=b.dataset.cl;else delete c.lg}
+  else if(b.dataset.cz){c.z=b.dataset.cz;delete c.p;MZ.msg=`Carta spostata in ${ZN[c.z]}.`;mzSave(d);closeSheet(true);return}
+  else if(a=='1'||a=='-1'){if(mzStep(d,c,+a))closeSheet(true);else mzCardDraw(d,c);return}
+  else if(a=='pick')c.p=!c.p;
+  else if(a=='wish'){
+    const W=mzWish(),ex=W.cards.find(x=>x.i==c.i);
+    if(ex)ex.q++;else{const n={...c,id:mzId(),z:'w',q:1};delete n.p;delete n.lg;W.cards.push(n)}
+    MZ.msg='Copiata nella wishlist generale.';mzSave(W);closeSheet(true);return}
+  else if(a=='rm'){d.cards.splice(d.cards.indexOf(c),1);mzSave(d);closeSheet(true);return}
+  else return;
+  mzSave(d);mzCardDraw(d,c);
+});
+
+/* Cloud (Firebase): chiamato da cloud.js all'accesso e all'uscita */
+const MZC={ref:null,sent:{},pt:null};
+function mzPushLater(){if(!MZC.ref||typeof fb=='undefined'||!fb.on)return;clearTimeout(MZC.pt);MZC.pt=setTimeout(mzPush,1200)}
+async function mzPush(){
+  if(!MZC.ref||!fb.on)return;
+  const up={},D=mzD(),del=db.dkDel||{};
+  Object.values(D).forEach(d=>{const s=JSON.stringify(d);if(MZC.sent[d.id]!==s){up[d.id]={j:s,up:d.up||0};MZC.sent[d.id]=s}});
+  Object.keys(del).forEach(id=>{if(!D[id]&&MZC.sent[id]!=='D'){up[id]={d:1,up:del[id]};MZC.sent[id]='D'}});
+  const ks=Object.keys(up);if(!ks.length)return;
+  try{await MZC.ref.update(up)}catch(e){ks.forEach(k=>delete MZC.sent[k]);clearTimeout(MZC.pt);MZC.pt=setTimeout(mzPush,10000)}
+}
+function mzApply(id,r){
+  if(!r)return false;
+  const D=mzD(),l=D[id],del=(db.dkDel||{})[id]||0;
+  if(r.d){MZC.sent[id]='D';if(l&&(l.up||0)<=r.up){delete D[id];(db.dkDel=db.dkDel||{})[id]=r.up;return true}return false}
+  if(del>=(r.up||0))return false;
+  if(l&&(l.up||0)>=(r.up||0)){if(JSON.stringify(l)===r.j)MZC.sent[id]=r.j;return false}
+  try{const x=JSON.parse(r.j);if(!x||!x.cards)return false;D[id]=x;MZC.sent[id]=r.j;if(del)delete db.dkDel[id];return true}catch(e){return false}
+}
+async function mzCloudStart(){
+  try{
+    if(MZC.ref)MZC.ref.off();
+    MZC.ref=firebase.database().ref('users/'+fb.uid+'/decks');MZC.sent={};
+    const v=(await withTimeout(MZC.ref.once('value'),25000,'Il cloud dei mazzi non risponde.')).val()||{};
+    let ch=false;Object.keys(v).forEach(k=>{if(mzApply(k,v[k]))ch=true});
+    if(ch)persist();
+    const on=x=>{if(mzApply(x.key,x.val())){persist();if(curTab=='mz')mzRender()}};
+    MZC.ref.on('child_added',on);MZC.ref.on('child_changed',on);
+    await mzPush();if(curTab=='mz')mzRender();
+  }catch(e){console.warn('mazzi',e)}
+}
+function mzCloudStop(){if(MZC.ref)MZC.ref.off();MZC.ref=null}
+/* Dopo il ripristino di un backup: i mazzi del backup vincono, quelli nati dopo vengono tolti */
+function mzAfterRestore(){
+  const n=typeof fbNow=='function'?fbNow():Date.now(),D=mzD();
+  Object.values(D).forEach(d=>{d.up=n});
+  Object.keys(MZC.sent).forEach(id=>{if(!D[id]&&MZC.sent[id]!=='D')(db.dkDel=db.dkDel||{})[id]=n});
+  mzPushLater();
+}
+
+/* Condivisione da Android (l'app installata compare nel menu Condividi) */
+(function(){
+  if(typeof location=='undefined'||!location.search)return;
+  const p=new URLSearchParams(location.search),t=[p.get('url'),p.get('text'),p.get('title')].filter(Boolean).join('\n');
+  if(!t)return;
+  const m=t.match(/https?:\/\/[^\s]*scryfall\.(?:com|io)[^\s]*/i),v=m?m[0]:(p.get('text')||p.get('title')||'').trim();
+  try{if(H)H.replaceState(null,'',location.pathname)}catch(e){}
+  if(v)dbReady.then(()=>setTimeout(()=>{MZ.pend=v;MZ.dk=null;go('mz')},0));
+})();

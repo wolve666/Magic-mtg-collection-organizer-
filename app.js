@@ -53,6 +53,7 @@ function go(t,fromPop){
   dbReady.then(()=>{
     if(t=='col'){colAnim=true;renderCol()}
     if(t=='home')renderHome();
+    if(t=='mz'&&typeof mzShow=='function')mzShow(fromPop);
     if(t=='lab')renderLab(true);
     if(t=='cld'&&typeof renderBk=='function')renderBk();
   });
@@ -60,7 +61,7 @@ function go(t,fromPop){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 /* Scorrimento tra le schede con uno swipe orizzontale */
-const ORD=['home','pre','col','ric','cld'];
+const ORD=['home','pre','mz','col','ric','cld'];
 let swipeDir=null,sw0=null;
 if(typeof addEventListener=='function'){
   addEventListener('touchstart',e=>{
