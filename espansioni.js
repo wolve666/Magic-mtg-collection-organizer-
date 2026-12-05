@@ -2,7 +2,7 @@
 /* 6. Espansioni in stile UrzaGatherer: tutti i set (anche a 0%), barre di completamento, sottosezioni
    (principale, Collector, Commander, pedine, promo…) e tasti rapidi + e − per normali e foil. */
 const ES={bo:new Set(),sets:null,cards:{},st:null,sub:'m',f:'all',fc:new Set(),fr:new Set(),tab:'p',q:'',ord:'d',own:new Map(),loc:''};
-try{ES.loc=localStorage.getItem('libesloc')||''}catch(e){}
+try{ES.loc=localStorage.getItem('libesloc')||'';ES.bo=new Set(JSON.parse(localStorage.getItem('libesbo')||'[]'))}catch(e){}
 const ESGRP={core:'p',expansion:'p',masters:'p',draft_innovation:'p',funny:'p',commander:'c'};
 const ESLAB={token:'Pedine',promo:'Promo',commander:'Commander',memorabilia:'Memorabilia',minigame:'Minigiochi',box:'Box',masterpiece:'Masterpiece',alchemy:'Alchemy',spellbook:'Spellbook',from_the_vault:'From the Vault',premium_deck:'Premium Deck',duel_deck:'Duel Deck',starter:'Starter',planechase:'Planechase',archenemy:'Archenemy',vanguard:'Vanguard',treasure_chest:'Treasure Chest',arsenal:'Arsenal'};
 const esSym=(s,cl)=>`<i class="ss ss-${esc((s.p||s.c).toLowerCase())} ss-fw ${cl||''}"></i>`;
@@ -174,7 +174,7 @@ if(typeof addEventListener=='function')addEventListener('popstate',e=>{
 $('#es').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st){esOpen(b.dataset.st);return}
-  if(b.dataset.bk){const k=b.dataset.bk;ES.bo.has(k)?ES.bo.delete(k):ES.bo.add(k);esList();return}
+  if(b.dataset.bk){const k=b.dataset.bk;ES.bo.has(k)?ES.bo.delete(k):ES.bo.add(k);try{localStorage.setItem('libesbo',JSON.stringify([...ES.bo]))}catch(_){}esList();return}
   if(b.dataset.et){ES.tab=b.dataset.et;esList();return}
   if(b.dataset.sub){ES.sub=b.dataset.sub;esMain();return}
   if(b.dataset.ef2){ES.f=b.dataset.ef2;esMain();return}
