@@ -47,6 +47,7 @@ const locs=n=>[...new Set(owned(n).map(c=>c.loc||'?'))].sort(nat);
 let curTab='home';
 const H=typeof history!='undefined'&&history.pushState?history:null;
 function go(t,fromPop){
+  if(t=='col'&&typeof esOpenCol=='function')return esOpenCol();
   if(!fromPop&&t!==curTab&&H)H.pushState({t},'');
   curTab=t;
   if(document.body&&document.body.dataset)document.body.dataset.tab=t;
@@ -65,7 +66,7 @@ function go(t,fromPop){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 /* Scorrimento tra le schede con uno swipe orizzontale */
-const ORD=['home','pre','mz','col','es','ric','cld'];
+const ORD=['home','pre','mz','es','ric','cld'];
 let swipeDir=null,sw0=null;
 if(typeof addEventListener=='function'){
   addEventListener('touchstart',e=>{

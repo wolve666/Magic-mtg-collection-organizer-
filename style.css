@@ -359,3 +359,18 @@ body[data-tab="es"] .bg-vetrata{opacity:.06}
 .eschips button{min-height:36px;padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--surface2);color:var(--muted)}
 .eschips button.on{background:var(--ac);border-color:var(--ac);color:var(--onac);box-shadow:0 0 10px rgba(224,121,31,.45)}
 .escnt{display:block;margin:4px 2px 6px}
+
+/* v3.1: tutta la larghezza dello schermo su PC; barra laterale allargabile con i nomi; Collezione dentro Espansioni */
+section,section#mz,section#es{max-width:none}
+section#cld,section#lab{max-width:900px}
+nav .navx{color:var(--ac)}
+body.navw{padding-left:210px}
+body.navw #top{width:210px}
+body.navw nav button{width:210px;flex-direction:row;justify-content:flex-start;gap:14px;padding:0 20px;font-size:14px;font-weight:600}
+body.navw nav button span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+body.navw nav button.on{font-weight:700}
+body.navw #selbar{left:210px}
+body:not(.navw) nav .navx span{display:none}
+.escoll{border-color:var(--ac)}
+.escoll>svg{width:26px;height:26px;flex:0 0 auto;color:var(--ac)}
+#escol .stk{top:var(--topH)}

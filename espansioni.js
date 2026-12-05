@@ -57,8 +57,10 @@ const esDesc=c=>esKids(c).reduce((n,k)=>n+1+esKids(k.c).length,0);
 
 /* Disegno */
 function esShow(fromPop){
-  if(!fromPop&&ES.st&&innerWidth<900)ES.st=null;
+  if(!fromPop&&ES.st&&innerWidth<900&&!ES.keep)ES.st=null;
+  ES.keep=false;
   if(ES.sets){esRender();return}
+  if(ES.st=='*')esMain();
   $('#eslist').innerHTML='<small>Carico le espansioni da Scryfall…</small>';
   esSets().then(esRender).catch(e=>{$('#eslist').innerHTML=`<small class="no">${esc(e.message)}</small>`});
 }
@@ -74,12 +76,17 @@ function esList(){
     const n=s=>esN(s.c);
   a.sort(ES.ord=='n'?(x,y)=>x.n.localeCompare(y.n):ES.ord=='c'?(x,y)=>esPct(n(y),y.k)-esPct(n(x),x.k)||y.d.localeCompare(x.d):(x,y)=>y.d.localeCompare(x.d));
   document.querySelectorAll('#es .estabs button').forEach(b=>b.classList.toggle('on',b.dataset.et==ES.tab));
-  $('#eslist').innerHTML=a.length?a.map(s=>{const o=ES.own.get(s.c),k=n(s);
+  const tq=db.cards.reduce((x,c)=>x+(c.qty||0),0);
+  $('#eslist').innerHTML=(q?'':`<button class="esi escoll ${ES.st=='*'?'on':''}" data-st="*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg><span class="esin"><b>Tutta la collezione</b><small>${tq.toLocaleString('it-IT')} carte · ${db.cards.length.toLocaleString('it-IT')} righe</small></span></button>`)+(a.length?a.map(s=>{const o=ES.own.get(s.c),k=n(s);
     return `<button class="esi ${s.c==ES.st?'on':''} ${k?'':'zero'}" data-st="${esc(s.c)}">${esSym(s,k?'ss-rare ss-grad':'')}<span class="esin"><b>${esc(s.n)}</b><small>${esc(s.c)} · ${s.d.slice(0,4)} · ${k}/${s.k}${o&&o.f?` · ✦${o.f}`:''}${(d=>d?` · ${d} sottosezioni`:'')(esDesc(s.c))}</small>${esBar(k,s.k)}</span><b class="esp">${esPct(k,s.k)}%</b></button>`}).join('')
-    :'<small>Nessuna espansione trovata.</small>';
+    :'<small>Nessuna espansione trovata.</small>');
 }
 function esMain(){
-  const el=$('#esmain'),s=ES.st&&ES.sets.find(x=>x.c==ES.st);
+  const el=$('#esdet'),col=ES.st=='*';
+  if(document.body&&document.body.classList)document.body.classList.toggle('esdet',!!ES.st);
+  el.style.display=col?'none':'';$('#escol').style.display=col?'':'none';
+  if(col){colAnim=true;renderCol();return}
+  const s=ES.st&&ES.sets.find(x=>x.c==ES.st);
   if(!s){el.innerHTML='<div class="mzempty"><h3>Scegli un\'espansione</h3><small>Vedi tutte le sottosezioni, le carte che hai e quelle che mancano, e aggiungi le copie con + e −.</small></div>';return}
   const subs=esSubs(s),sub=subs.find(x=>x.id==ES.sub)||subs[0],L=ES.cards[sub.code];
   if(!ES.cards[s.c]&&sub.code!=s.c)esLoad(s.c).then(()=>{if(ES.st==s.c)esRender()});
@@ -140,6 +147,7 @@ function esStep(code,id,foil,v){
 }
 
 /* Navigazione ed eventi */
+function esOpenCol(){ES.st='*';ES.keep=true;go('es');if(H)H.replaceState({t:'es',st:'*'},'')}
 function esOpen(code){
   ES.st=code;ES.sub='m';ES.f='all';
   if(H){const s=H.state||{};s.st?H.replaceState({t:'es',st:code},''):H.pushState({t:'es',st:code},'')}
