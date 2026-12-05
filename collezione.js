@@ -49,6 +49,7 @@ function renderCol(){
       <td data-p="${i}" style="cursor:pointer">${esc(c.name)}</td><td>${ssi(c.set)} ${esc(c.set)}${c.num?' #'+esc(c.num):''}</td><td style="white-space:nowrap">×${c.qty}${c.foil?` <span class="fbl">✦${c.foil}</span>`:''}</td>
       <td><input class="le" size="6" value="${esc(c.loc)}" data-i="${i}"></td><td><button data-d="${i}">✕</button></td></tr>`;
   });
+  {const w=$('#cwcol');if(w&&!w.firstChild)w.innerHTML=cwSl();if(w)w.style.display=V=='g'?'':'none'}
   $('#vg').className=V=='g'?'on':'';$('#vl').className=V=='g'?'':'on';
   $('#ct').innerHTML=`<small>${rows.length} righe · ${rows.reduce((s,r)=>s+r.c.qty,0)} carte${rows.length>LIM?` (mostro le prime ${LIM})`:''}${miss?` · ${miss} senza categoria/anteprima: tocca "Aggiorna info"`:''}</small>`+(V=='g'?`<div class="gridc">${h}</div>`:`<div class="tw"><table>${h}</table></div>`);
   updSel();colAnim=false;

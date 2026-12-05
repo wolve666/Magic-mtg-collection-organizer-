@@ -34,21 +34,33 @@ function esOwn(){
 }
 const esN=(code,fn)=>{const o=ES.own.get(code);if(!o)return 0;let n=0;o.nums.forEach((e,k)=>{if(e.q>0&&(!fn||fn(k)))n++});return n};
 
-/* Sottosezioni di un set: principale e Collector dallo stesso codice (numeri oltre la numerazione stampata), poi i set figli */
+/* Sottosezioni di un set. Principale = carte delle buste normali (campo "booster" di Scryfall);
+   Collector = varianti, bundle, buy-a-box, promo pack dello stesso codice. Poi i set collegati,
+   compresi quelli di secondo livello (es. Foundations → Commander → Pedine). */
+const ESNAME=[[/Southeast Asia Tokens$/i,'Pedine Sud-est asiatico'],[/Japanese Promo Tokens$/i,'Pedine promo giapponesi'],[/Substitute Cards$/i,'Carte sostitutive'],[/Art Series$/i,'Art Series'],[/Front Cards$/i,'Carte frontali'],[/Minigames$/i,'Minigiochi'],[/Tokens$/i,'Pedine'],[/Promos$/i,'Promo'],[/Commander$/i,'Commander'],[/Timeshifts$/i,'Timeshift'],[/Jumpstart$/i,'Jumpstart'],[/Enchanting Tales$/i,'Enchanting Tales'],[/Clue Edition$/i,'Clue Edition'],[/Standard Showdown$/i,'Standard Showdown']];
+function esLab(k,parent){
+  for(const [re,l] of ESNAME)if(re.test(k.n))return l;
+  const st=k.n.replace(parent.n,'').replace(/^[\s:–-]+/,'').trim();
+  return st||ESLAB[k.t]||k.n;
+}
+const ESORD={commander:1,token:2,promo:3,memorabilia:8,minigame:9};
+const esKids=c=>ES.sets.filter(x=>x.p==c).sort((a,b)=>(ESORD[a.t]||5)-(ESORD[b.t]||5)||a.n.length-b.n.length||a.n.localeCompare(b.n));
+const esOwnIn=(code,list)=>{const o=ES.own.get(code);if(!o)return 0;return list.filter(c=>{const e=o.nums.get(String(c.u));return e&&e.q>0}).length};
 function esSubs(s){
-  const kids=ES.sets.filter(x=>x.p==s.c).sort((a,b)=>a.d.localeCompare(b.d)||a.n.localeCompare(b.n));
   const L=ES.cards[s.c],a=[];
-  const mk=L?L.filter(c=>!esX(c.u,s.ps)).length:(s.ps||s.k),xk=L?L.length-mk:(s.ps?Math.max(0,s.k-s.ps):0);
-  a.push({id:'m',lab:'Principale',code:s.c,k:mk,n:esN(s.c,k=>k[0]=='~'||!esX(k,s.ps)),fil:c=>!esX(c.u,s.ps)});
-  if(xk>0)a.push({id:'x',lab:'Collector',code:s.c,k:xk,n:esN(s.c,k=>k[0]!='~'&&esX(k,s.ps)),fil:c=>esX(c.u,s.ps)});
-  const cnt={};kids.forEach(k=>{cnt[k.t]=(cnt[k.t]||0)+1});
-  kids.forEach(k=>{
-    const strip=k.n.replace(s.n,'').replace(/^[\s:–-]+/,'').trim();
-    const lab=ESLAB[k.t]?ESLAB[k.t]+(cnt[k.t]>1&&strip?' · '+strip:''):(strip||k.n);
+  if(L){
+    const any=L.some(c=>c.b),m=any?L.filter(c=>c.b):L,x=any?L.filter(c=>!c.b):[];
+    a.push({id:'m',lab:'Principale',code:s.c,k:m.length,n:esOwnIn(s.c,m),fil:any?c=>c.b:null});
+    if(x.length)a.push({id:'x',lab:'Collector e varianti',code:s.c,k:x.length,n:esOwnIn(s.c,x),fil:c=>!c.b});
+  }else a.push({id:'m',lab:'Principale',code:s.c,k:s.k,n:esN(s.c),fil:null,wait:1});
+  esKids(s.c).forEach(k=>{
+    const lab=esLab(k,s);
     a.push({id:k.c,lab,code:k.c,k:k.k,n:esN(k.c),kid:k});
+    esKids(k.c).forEach(g=>a.push({id:g.c,lab:lab+' · '+esLab(g,k),code:g.c,k:g.k,n:esN(g.c),kid:g}));
   });
   return a;
 }
+const esDesc=c=>esKids(c).reduce((n,k)=>n+1+esKids(k.c).length,0);
 
 /* Disegno */
 function esShow(fromPop){
@@ -66,18 +78,18 @@ function esRender(){
 function esList(){
   const all=ES.sets,codes=new Set(all.map(s=>s.c)),q=key(ES.q);
   let a=all.filter(s=>!s.p||!codes.has(s.p)).filter(s=>(ES.tab=='a'||(ESGRP[s.t]||'s')==ES.tab)&&(!q||key(s.n).includes(q)||key(s.c)==q));
-  const kids={};all.forEach(s=>{if(s.p)kids[s.p]=(kids[s.p]||0)+1});
-  const n=s=>esN(s.c);
+    const n=s=>esN(s.c);
   a.sort(ES.ord=='n'?(x,y)=>x.n.localeCompare(y.n):ES.ord=='c'?(x,y)=>esPct(n(y),y.k)-esPct(n(x),x.k)||y.d.localeCompare(x.d):(x,y)=>y.d.localeCompare(x.d));
   document.querySelectorAll('#es .estabs button').forEach(b=>b.classList.toggle('on',b.dataset.et==ES.tab));
   $('#eslist').innerHTML=a.length?a.map(s=>{const o=ES.own.get(s.c),k=n(s);
-    return `<button class="esi ${s.c==ES.st?'on':''} ${k?'':'zero'}" data-st="${esc(s.c)}">${esSym(s,k?'ss-rare ss-grad':'')}<span class="esin"><b>${esc(s.n)}</b><small>${esc(s.c)} · ${s.d.slice(0,4)} · ${k}/${s.k}${o&&o.f?` · ✦${o.f}`:''}${kids[s.c]?` · ${kids[s.c]} sottosezioni`:''}</small>${esBar(k,s.k)}</span><b class="esp">${esPct(k,s.k)}%</b></button>`}).join('')
+    return `<button class="esi ${s.c==ES.st?'on':''} ${k?'':'zero'}" data-st="${esc(s.c)}">${esSym(s,k?'ss-rare ss-grad':'')}<span class="esin"><b>${esc(s.n)}</b><small>${esc(s.c)} · ${s.d.slice(0,4)} · ${k}/${s.k}${o&&o.f?` · ✦${o.f}`:''}${(d=>d?` · ${d} sottosezioni`:'')(esDesc(s.c))}</small>${esBar(k,s.k)}</span><b class="esp">${esPct(k,s.k)}%</b></button>`}).join('')
     :'<small>Nessuna espansione trovata.</small>';
 }
 function esMain(){
   const el=$('#esmain'),s=ES.st&&ES.sets.find(x=>x.c==ES.st);
   if(!s){el.innerHTML='<div class="mzempty"><h3>Scegli un\'espansione</h3><small>Vedi tutte le sottosezioni, le carte che hai e quelle che mancano, e aggiungi le copie con + e −.</small></div>';return}
   const subs=esSubs(s),sub=subs.find(x=>x.id==ES.sub)||subs[0],L=ES.cards[sub.code];
+  if(!ES.cards[s.c]&&sub.code!=s.c)esLoad(s.c).then(()=>{if(ES.st==s.c)esRender()});
   const tot=subs.reduce((a,x)=>a+x.k,0),own=subs.reduce((a,x)=>a+x.n,0);
   let grid='<small>Carico le carte…</small>';
   if(L){
@@ -87,18 +99,20 @@ function esMain(){
       return `<div class="esc ${i.q?'own':'miss'}"><div class="art">${c.img?`<img src="${esc(c.img)}" loading="lazy" alt="">`:''}${i.q?`<span class="qb">×${i.q}</span>`:''}${i.f?`<span class="fb">✦${i.f}</span>`:''}<div class="qg"><button data-ei="${esc(c.i)}" data-ev="1" aria-label="Aggiungi copia">+</button><button class="fo" data-ei="${esc(c.i)}" data-ef="1" data-ev="1" aria-label="Aggiungi foil">+</button><button data-ei="${esc(c.i)}" data-ev="-1" aria-label="Togli copia">−</button><button class="fo" data-ei="${esc(c.i)}" data-ef="1" data-ev="-1" aria-label="Togli foil">−</button></div></div><div class="esn"><b>#${esc(c.u)}</b> ${esc(c.n)}</div></div>`}).join('')}</div>`:'<small>Nessuna carta con questo filtro.</small>';
   }else esLoad(sub.code).then(()=>{if(ES.st==s.c)esRender()}).catch(e=>{const g=$('#esgrid');if(g)g.innerHTML=`<small class="no">${esc(e.message)}</small>`});
   el.innerHTML=`<div class="mzhd"><button class="ib" data-ea="back" aria-label="Indietro">${MZSVG.back}</button>${esSym(s,'ss-rare ss-grad esbig')}<div class="mzti"><h2>${esc(s.n)}</h2><small>${esc(s.c)} · ${esc(s.d.split('-').reverse().join('/'))} · ${own}/${tot} carte in tutte le sottosezioni</small></div></div>
-  <div class="essubs">${subs.map(x=>`<button class="est ${x.id==sub.id?'on':''}" data-sub="${esc(x.id)}"><span>${x.kid?esSym(x.kid):esSym(s)} ${esc(x.lab)}</span><small>${x.n}/${x.k} · ${esPct(x.n,x.k)}%</small>${esBar(x.n,x.k)}</button>`).join('')}</div>
-  <div class="mztb">${mzSeg([['all','Tutte'],['own','Possedute'],['miss','Mancanti'],['foil','Foil']],ES.f,'ef2')}<label class="esloc">Posizione per le nuove carte <input id="esloc" value="${esc(ES.loc)}" placeholder="es. 12" size="6"></label></div>
+  <div class="essubs">${subs.map(x=>`<button class="est ${x.id==sub.id?'on':''}" data-sub="${esc(x.id)}"><span>${x.kid?esSym(x.kid):esSym(s)} ${esc(x.lab)}</span><small>${x.n}/${x.k}${x.wait?' · divido le sottosezioni…':` · ${esPct(x.n,x.k)}%`}</small>${esBar(x.n,x.k)}</button>`).join('')}</div>
+  <div class="mztb">${mzSeg([['all','Tutte'],['own','Possedute'],['miss','Mancanti'],['foil','Foil']],ES.f,'ef2')}${cwSl()}<label class="esloc">Posizione per le nuove carte <input id="esloc" value="${esc(ES.loc)}" placeholder="es. 12" size="6"></label></div>
   <div id="esgrid">${grid}</div>`;
 }
 
 /* Carte di un set da Scryfall (tutte le pagine), tenute in memoria finché l'app resta aperta */
 async function esLoad(code){
   if(ES.cards[code])return ES.cards[code];
-  const out=[];let p='/cards/search?order=set&unique=prints&include_extras=true&include_variations=true&q='+encodeURIComponent('e:'+code.toLowerCase());
+  const out=[],q0='/cards/search?order=set&unique=prints&include_extras=true&include_variations=true&q=';
+  let p=q0+encodeURIComponent('e:'+code.toLowerCase()),any=false;
   while(p){
-    const r=await sf(p);if(!r){if(out.length)break;ES.cards[code]=[];return[]}
-    r.data.forEach(c=>{const im=c.image_uris||(c.card_faces&&c.card_faces[0].image_uris);out.push({i:c.id,n:c.name,u:c.collector_number,t:cat(c.type_line),img:im?im.small:`https://cards.scryfall.io/small/front/${c.id[0]}/${c.id[1]}/${c.id}.jpg`})});
+    const r=await sf(p);
+    if(!r){if(!out.length&&!any){any=true;p=q0+encodeURIComponent('e:'+code.toLowerCase()+' lang:any');continue}break}
+    r.data.forEach(c=>{const im=c.image_uris||(c.card_faces&&c.card_faces[0].image_uris);out.push({i:c.id,n:c.name,u:c.collector_number,b:!!c.booster,t:cat(c.type_line),img:im?im.small:`https://cards.scryfall.io/small/front/${c.id[0]}/${c.id[1]}/${c.id}.jpg`})});
     p=r.has_more&&r.next_page?r.next_page.replace('https://api.scryfall.com',''):null;
   }
   out.sort((a,b)=>nat(a.u,b.u));
