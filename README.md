@@ -47,6 +47,8 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - Importazione del CSV di UrzaGatherer, esportazione e importazione di backup in JSON.
 
 ### Ricerca
+- **Tre colonne** (v3.4): al centro le carte trovate su Scryfall, a destra, più stretta, le stampe che possiedi con la scatola. Toccando una carta si apre a sinistra la scheda completa: testo in italiano e inglese ufficiale, legalità, tutte le stampe divise per espansione e sottoespansione con la tua scatola, carte collegate, rulings. Dalla scheda aggiungi la stampa scelta alla collezione (scatola e foil) o a una bozza, un mazzo o la wishlist.
+- **Filtri** stile Scryfall: colori (esattamente, almeno, al massimo, identità Commander), rarità, tipo e sottotipo, costo di mana, forza e costituzione, formato e "può essere comandante", testo delle regole, parola chiave, artista, possesso, ordinamento e campo per la sintassi Scryfall libera.
 - Una riga per ogni stampa posseduta, con espansione, numero, quantità e posizione.
 - Campi per restringere per set e numero di collezione.
 
