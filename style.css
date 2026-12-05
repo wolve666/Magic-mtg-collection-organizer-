@@ -349,3 +349,13 @@ body[data-tab="es"] .bg-vetrata{opacity:.06}
 .cwl svg{width:16px;height:16px}
 .cwr{width:110px;min-height:30px;padding:0;border:0;background:none;accent-color:var(--ac)}
 .vt{align-items:center}
+
+/* v3.0: Espansioni con tendina delle sottoespansioni e filtri a bottoni per colore e rarità */
+.essel{margin:12px 0 10px}
+.essel select{width:100%;min-height:46px;font-weight:600;font-size:15px}
+.essel .esbar{height:6px;margin-top:6px}
+.esfil{display:flex;flex-direction:column;gap:8px;margin-bottom:4px;align-items:flex-start}
+.eschips{display:flex;flex-wrap:wrap;gap:6px}
+.eschips button{min-height:36px;padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--surface2);color:var(--muted)}
+.eschips button.on{background:var(--ac);border-color:var(--ac);color:var(--onac);box-shadow:0 0 10px rgba(224,121,31,.45)}
+.escnt{display:block;margin:4px 2px 6px}
