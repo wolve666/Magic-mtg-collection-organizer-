@@ -374,3 +374,12 @@ body:not(.navw) nav .navx span{display:none}
 .escoll{border-color:var(--ac)}
 .escoll>svg{width:26px;height:26px;flex:0 0 auto;color:var(--ac)}
 #escol .stk{top:var(--topH)}
+
+/* v3.2: logo dell'espansione e blocchi */
+.eslogo{display:flex;justify-content:center;margin:2px 0 12px}
+.eslogo img{max-width:min(100%,420px);max-height:120px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
+.esbh{position:relative}
+.esbh .esch{font-style:normal;font-size:20px;opacity:.7;transition:transform .2s;margin-left:2px}
+.esblk.op>.esbh .esch{transform:rotate(90deg)}
+.esblk.op>.esbh{border-color:var(--ac)}
+.esbl{margin:0 0 6px 14px;padding-left:8px;border-left:2px solid var(--border)}

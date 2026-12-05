@@ -28,7 +28,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v3.1</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v3.2</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="top">
 <nav>
 <button id="navx" class="navx" aria-label="Mostra i nomi delle sezioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Riduci</span></button>
@@ -79,7 +79,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div class="esw"><aside class="mzside esside">
 <div class="mzsh"><h3>Espansioni</h3><button id="esref" class="lnk">Aggiorna</button></div>
 <div class="seg estabs"><button data-et="p" class="on">Principali</button><button data-et="c">Commander</button><button data-et="s">Speciali</button><button data-et="a">Tutte</button></div>
-<div class="row"><input id="esq" placeholder="Cerca per nome o codice" aria-label="Cerca espansione"><select id="esord" aria-label="Ordine"><option value="d">Per data</option><option value="n">Per nome</option><option value="c">Per completamento</option></select></div>
+<div class="row"><input id="esq" placeholder="Cerca per nome o codice" aria-label="Cerca espansione"><select id="esord" aria-label="Ordine"><option value="d">Per data</option><option value="n">Per nome</option><option value="c">Per completamento</option><option value="b">Per blocchi</option></select></div>
 <div id="eslist"></div>
 </aside><div class="mzmain esmain" id="esmain"><div id="esdet"></div><div id="escol" style="display:none">
 <div class="mzhd"><button class="ib" data-ea="back" aria-label="Indietro"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="mzti"><h2>Tutta la collezione</h2><small>Ricerca, filtri, selezione multipla e scatole su tutte le carte che hai</small></div></div>
@@ -149,6 +149,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <script src="home.js"></script>
 <script src="etichette.js"></script>
 <script src="mazzi.js"></script>
+<script src="loghi.js"></script>
 <script src="espansioni.js"></script>
 <script src="ui.js"></script>
 </body></html>
