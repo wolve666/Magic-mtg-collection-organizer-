@@ -46,6 +46,11 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - **Anteprima 3D** della carta: si gira entrando e si inclina seguendo il dito; le copie foil hanno un riflesso iridescente.
 - Importazione del CSV di UrzaGatherer, esportazione e importazione di backup in JSON.
 
+### Barra laterale (v3.5)
+- Più stretta. Il menu con i nomi si apre a tendina **sopra** la sezione, senza spostare niente, e si chiude toccando fuori o con il tasto indietro.
+- Un tocco su un'altra icona apre quella sezione; un secondo tocco sull'icona già scelta apre il menu.
+- Icone animate alla selezione: la casa saltella, le spunte si disegnano, le carte si aprono a ventaglio, i livelli delle espansioni si aprono e si reimpilano, la lente manda un riflesso, la nuvola fluttua e sincronizza.
+
 ### Ricerca
 - **Tre colonne** (v3.4): al centro le carte trovate su Scryfall, a destra, più stretta, le stampe che possiedi con la scatola. Toccando una carta si apre a sinistra la scheda completa: testo in italiano e inglese ufficiale, legalità, tutte le stampe divise per espansione e sottoespansione con la tua scatola, carte collegate, rulings. Dalla scheda aggiungi la stampa scelta alla collezione (scatola e foil) o a una bozza, un mazzo o la wishlist.
 - **Filtri** stile Scryfall: colori (esattamente, almeno, al massimo, identità Commander), rarità, tipo e sottotipo, costo di mana, forza e costituzione, formato e "può essere comandante", testo delle regole, parola chiave, artista, possesso, ordinamento e campo per la sintassi Scryfall libera.

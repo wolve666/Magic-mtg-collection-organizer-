@@ -430,3 +430,53 @@ body:not(.navw) nav .navx span{display:none}
 .rqsub{flex-basis:100%;font-size:11px;color:var(--muted)}
 .rqru p{font-size:13px;line-height:1.5}
 .rqact #rqloc{flex:0 0 90px;width:90px}
+/* v3.5 Barra laterale stretta con tendina sopra la sezione e icone animate */
+body,body.navw{padding-left:56px}
+#selbar,body.navw #selbar{left:56px}
+#top,body.navw #top{width:56px;overflow-x:hidden;transition:width .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
+body.navw #top{width:220px;box-shadow:10px 0 28px rgba(0,0,0,.5)}
+#navbg{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+body.navw #navbg{opacity:1;pointer-events:auto}
+nav button,body.navw nav button{width:100%;height:52px;min-height:52px;flex-direction:row;justify-content:flex-start;gap:16px;padding:0 0 0 17px;font-size:14px;font-weight:600;white-space:nowrap}
+nav button span,body.navw nav button span,body:not(.navw) nav .navx span{position:static;display:inline;width:auto;height:auto;overflow:visible;clip:auto;opacity:0;transform:translateX(-8px);transition:opacity .2s,transform .25s}
+body.navw nav button span{opacity:1;transform:none;transition-delay:.08s}
+nav button svg{flex:0 0 22px;width:22px;height:22px;overflow:visible}
+nav svg *{transform-box:fill-box;transform-origin:center}
+.navx .h1,.navx .h3{transition:transform .3s}.navx .h2{transition:opacity .2s}
+body.navw .navx .h1{transform:translateY(6px) rotate(45deg)}
+body.navw .navx .h3{transform:translateY(-6px) rotate(-45deg)}
+body.navw .navx .h2{opacity:0}
+nav [data-t=home].anim svg{animation:nhop .6s cubic-bezier(.3,.7,.4,1)}
+@keyframes nhop{0%{transform:none}30%{transform:translateY(-4px) scale(1.06,.94)}55%{transform:translateY(0) scale(.94,1.06)}75%{transform:translateY(-1px)}100%{transform:none}}
+nav [data-t=pre] .ck{stroke-dasharray:8;stroke-dashoffset:0}
+nav [data-t=pre].anim .ck{animation:ndraw .45s ease-out both}
+nav [data-t=pre].anim .c2{animation-delay:.12s}nav [data-t=pre].anim .c3{animation-delay:.24s}
+@keyframes ndraw{from{stroke-dashoffset:8}to{stroke-dashoffset:0}}
+nav [data-t=mz] .bk{transform-origin:0% 100%}nav [data-t=mz] .fr{transform-origin:0% 100%}
+nav [data-t=mz].anim .bk{animation:nfan .7s ease-in-out}
+nav [data-t=mz].anim .fr{animation:nfan2 .7s ease-in-out}
+@keyframes nfan{40%{transform:rotate(16deg) translate(2px,-1px)}100%{transform:none}}
+@keyframes nfan2{40%{transform:rotate(-10deg)}100%{transform:none}}
+nav [data-t=es].anim .l1{animation:nup .75s cubic-bezier(.3,.7,.3,1)}
+nav [data-t=es].anim .l2{animation:nmid .75s cubic-bezier(.3,.7,.3,1)}
+nav [data-t=es].anim .l3{animation:ndn .75s cubic-bezier(.3,.7,.3,1)}
+@keyframes nup{35%{transform:translateY(-5px) rotate(-6deg)}70%{transform:translateY(1px)}100%{transform:none}}
+@keyframes nmid{35%{transform:rotate(5deg)}70%{transform:translateY(.5px)}100%{transform:none}}
+@keyframes ndn{35%{transform:translateY(4px) rotate(-3deg)}70%{transform:translateY(-1px)}100%{transform:none}}
+nav [data-t=ric] .gl{opacity:0;stroke-dasharray:6;stroke-dashoffset:6}
+nav [data-t=ric].anim .lens{animation:ntilt .7s ease-in-out}
+nav [data-t=ric].anim .gl{animation:nglint .8s ease-out}
+@keyframes ntilt{40%{transform:rotate(-14deg) scale(1.08)}100%{transform:none}}
+@keyframes nglint{0%{opacity:0;stroke-dashoffset:6}30%{opacity:1}60%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:-6}}
+nav [data-t=cld] .ar{opacity:0}
+nav [data-t=cld].anim .cl{animation:nfloat .8s ease-in-out}
+nav [data-t=cld].anim .ar{animation:nsync .8s ease-out}
+@keyframes nfloat{35%{transform:translate(-1px,-2px)}70%{transform:translate(1px,0)}100%{transform:none}}
+@keyframes nsync{0%{opacity:0;transform:translateY(3px)}40%{opacity:1}100%{opacity:0;transform:translateY(-4px)}}
+nav .navx.anim svg{animation:nspin .35s ease-out}
+@keyframes nspin{from{transform:rotate(-90deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){nav svg *,nav svg,#top,#navbg{animation:none!important;transition:none!important}}
+/* Espansioni sul telefono: niente più colonne tagliate a destra */
+@media(max-width:899px){.esw{grid-template-columns:minmax(0,1fr)}}
+.esside,.esmain{min-width:0}
+.estabs{overflow-x:auto;scrollbar-width:none}.estabs button{min-width:0;white-space:nowrap;font-size:13px;padding:6px 8px;flex:1 0 auto}

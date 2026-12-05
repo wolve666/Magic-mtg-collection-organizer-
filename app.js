@@ -51,7 +51,7 @@ function go(t,fromPop){
   if(!fromPop&&t!==curTab&&H)H.pushState({t},'');
   curTab=t;
   if(document.body&&document.body.dataset)document.body.dataset.tab=t;
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
+  document.querySelectorAll('nav button[data-t]').forEach(b=>{const on=b.dataset.t==t;if(on&&!b.classList.contains('on')&&typeof navAnim=='function')navAnim(b);b.classList.toggle('on',on)});
   document.querySelectorAll('section').forEach(e=>e.classList.toggle('on',e.id==t));
   {const s=$('#'+t);if(s){['in','sw-r','sw-l'].forEach(c=>s.classList.remove(c));void s.offsetWidth;s.classList.add(swipeDir?'sw-'+swipeDir:'in')}swipeDir=null}
   dbReady.then(()=>{
@@ -64,7 +64,7 @@ function go(t,fromPop){
   });
   if(window.scrollTo)window.scrollTo(0,0);
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
 /* Scorrimento tra le schede con uno swipe orizzontale */
 const ORD=['home','pre','mz','es','ric','cld'];
 let swipeDir=null,sw0=null;
