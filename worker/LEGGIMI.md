@@ -9,7 +9,7 @@ Commander Spellbook non risponde direttamente alle app nel browser: questo Worke
 3. Nome: `libreria-combo` → **Deploy**.
 4. Premi **Edit code**, cancella tutto il contenuto di `worker.js` nell'editor e incolla il file `worker.js` di questa cartella → **Deploy**.
 5. Copia l'indirizzo del Worker, tipo `https://libreria-combo.TUONOME.workers.dev`. Aprendolo nel browser deve comparire `{"ok":true,...}`.
-6. Nell'app: apri una bozza → doppio tocco (o tasto **i**) su una carta → scheda **Combo** → incolla l'indirizzo e premi **Salva**. Va fatto su ogni dispositivo (telefono e PC).
+6. L'indirizzo `https://libreria-combo.wolve666.workers.dev` è già dentro l'app (dalla v3.6.1): non serve inserirlo. Se un giorno cambia, incollalo nella scheda **Combo** e premi **Salva**.
 
 ## Note
 

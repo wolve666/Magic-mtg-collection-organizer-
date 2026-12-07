@@ -2,7 +2,9 @@
 /* Spunti su una carta della bozza (EDHREC, Commander Spellbook, Scryfall) e Analisi mazzo.
    EDHREC e Scryfall si chiamano direttamente; Commander Spellbook passa dal Worker Cloudflare. */
 const SP={d:null,c:null,tab:'g',f:'all',w:'',ed:null,cb:null,alt:null,err:{}};
-try{SP.w=localStorage.getItem('libspw')||''}catch(e){}
+/* Indirizzo del Worker: quello pubblicato è già dentro l'app; uno diverso salvato sul dispositivo ha la precedenza */
+const SPWK='https://libreria-combo.wolve666.workers.dev';
+SP.w=SPWK;try{SP.w=localStorage.getItem('libspw')||SPWK}catch(e){}
 const SPTABS=[['g','Giocate insieme'],['c','Combo'],['q','Quasi combo'],['a','Alternative']];
 const spSlug=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const spSm=id=>id?`https://cards.scryfall.io/small/front/${id[0]}/${id[1]}/${id}.jpg`:'';
@@ -172,7 +174,7 @@ $('#shSp').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   const d=SP.d;if(!d)return;
   if(b.dataset.sa=='close'){closeSheet(true);return}
-  if(b.dataset.sa=='wk'){const v=($('#spwk').value||'').trim();SP.w=/^https:\/\//i.test(v)?v:'';try{localStorage.setItem('libspw',SP.w)}catch(_){}SP.err.c='';SPC.clear();SP.cb=null;spDraw();spLoad();return}
+  if(b.dataset.sa=='wk'){const v=($('#spwk').value||'').trim();SP.w=/^https:\/\//i.test(v)?v:SPWK;try{if(SP.w==SPWK)localStorage.removeItem('libspw');else localStorage.setItem('libspw',SP.w)}catch(_){}SP.err.c='';SPC.clear();SP.cb=null;spDraw();spLoad();return}
   if(b.dataset.st2){SP.tab=b.dataset.st2;spDraw();return}
   if(b.dataset.sf){SP.f=b.dataset.sf;spDraw();return}
   if(b.dataset.add){b.disabled=true;b.textContent='…';await spAddTo(d,b.dataset.add);return}
@@ -259,7 +261,7 @@ $('#shAn').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=AN.d;if(!d)return;
   if(b.dataset.aa=='close'){closeSheet(true);return}
   if(b.dataset.ar){AN.role=AN.role==b.dataset.ar?null:b.dataset.ar;anDraw();return}
-  if(b.dataset.sa=='wk'){const v=($('#spwk').value||'').trim();SP.w=/^https:\/\//i.test(v)?v:'';try{localStorage.setItem('libspw',SP.w)}catch(_){}SPC.clear();anOpen(d);return}
+  if(b.dataset.sa=='wk'){const v=($('#spwk').value||'').trim();SP.w=/^https:\/\//i.test(v)?v:SPWK;try{if(SP.w==SPWK)localStorage.removeItem('libspw');else localStorage.setItem('libspw',SP.w)}catch(_){}SPC.clear();anOpen(d);return}
   if(b.dataset.add||b.dataset.addm){b.disabled=true;b.textContent='…';spZoneTo(d);await mzAdd(d,b.dataset.add||b.dataset.addm);b.textContent='✓ Aggiunta';return}
   if(b.dataset.wish){b.disabled=true;await mzAdd(mzWish(),b.dataset.wish);b.textContent='✓';return}
 });
