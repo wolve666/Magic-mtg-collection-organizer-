@@ -46,6 +46,10 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - **Anteprima 3D** della carta: si gira entrando e si inclina seguendo il dito; le copie foil hanno un riflesso iridescente.
 - Importazione del CSV di UrzaGatherer, esportazione e importazione di backup in JSON.
 
+### Campo del mazzo (v3.7)
+- Mentre scrivi compaiono i suggerimenti: nome anche in parte, in italiano o in inglese, con scatola se la possiedi. Invio aggiunge il primo.
+- Incollando il link di un mazzo (Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall) la lista viene importata tramite il Worker, con le stampe indicate dal sito. Moxfield blocca spesso le richieste automatiche: in quel caso esporta la lista e incollala.
+
 ### Spunti e Analisi mazzo (v3.6)
 - **Spunti su una carta**: in una bozza o in un mazzo, doppio tocco su una carta o tasto **i**. Su PC si apre un pannello a destra accanto alla bozza, sul telefono un foglio dal basso (il tasto indietro lo chiude). Quattro schede: **Giocate insieme** (EDHREC: percentuale dei mazzi e sinergia), **Combo** e **Quasi combo** (Commander Spellbook: a quelle quasi complete manca un solo pezzo rispetto al mazzo), **Alternative** (carte simili da EDHREC completate con Scryfall, con tasto **Scambia**). Ogni carta mostra se la possiedi e in quale scatola, con **+ Bozza/Mazzo** e **✦** per la wishlist generale.
 - **Analisi mazzo**: riquadri (carte, costo medio, terre, possedute, scatole da aprire, combo), ruoli rispetto ai riferimenti Commander dalle etichette di Scryfall, colori con le terre consigliate, carte da procurare, combo complete e quasi combo, carte consigliate sommando gli spunti EDHREC delle tue carte.

@@ -64,7 +64,7 @@ function mzMain(){
   </div>
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Pile'],['l','Elenco']],MZ.view,'v')}${MZ.view=='p'?cwSl():''}</div>
   <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
-  <div class="mzadd"><input id="mzin" placeholder="Link Scryfall, nome della carta o lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button></div>
+  <div class="mzadd"><input id="mzin" placeholder="Nome (anche in parte), link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
   <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
   ${cs.length?(MZ.view=='p'?mzPiles(d,cs,z):mzList(d,cs,z))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
@@ -138,6 +138,7 @@ $('#mz').addEventListener('click',e=>{
   const T=e.target.closest('button,[data-c]');if(!T)return;
   const d=mzD()[MZ.dk];
   if(T.dataset.d!=null){mzOpen(T.dataset.d);return}
+  if(T.dataset.sg!=null){const x=MZ.sug&&MZ.sug[+T.dataset.sg];if(x&&d){$('#mzin').value='';mzSugClear();mzAdd(d,x.id)}return}
   if(T.dataset.a){mzAct(T.dataset.a,d);return}
   if(!d)return;
   if(T.dataset.pk!=null){const c=d.cards.find(x=>x.id==T.dataset.pk);if(c){c.p=!c.p;mzSave(d)}return}
@@ -155,7 +156,29 @@ $('#mz').addEventListener('click',e=>{
     MZ.tap={id,t:Date.now(),h:setTimeout(()=>{MZ.tap=null;mzCard(d,d.cards.find(x=>x.id==id))},280)};
   }
 });
-$('#mz').addEventListener('keydown',e=>{if(e.target.id=='mzin'&&e.key=='Enter'){e.preventDefault();mzAct('add',mzD()[MZ.dk])}});
+$('#mz').addEventListener('keydown',e=>{
+  if(e.target.id!='mzin')return;
+  if(e.key=='Escape'){mzSugClear();return}
+  if(e.key=='Enter'){e.preventDefault();const d=mzD()[MZ.dk];if(d&&MZ.sug&&MZ.sug.length&&$('#mzsug').childElementCount){const x=MZ.sug[0];$('#mzin').value='';mzSugClear();mzAdd(d,x.id)}else mzAct('add',d)}
+});
+/* Suggerimenti mentre scrivi: nome anche in parte, in italiano o in inglese (come la Ricerca) */
+let mzSgT=0,mzSgN=0;
+function mzSugClear(){mzSgN++;MZ.sug=null;const b=$('#mzsug');if(b)b.innerHTML=''}
+$('#mz').addEventListener('input',e=>{if(e.target.id!='mzin')return;clearTimeout(mzSgT);const v=e.target.value;mzSgT=setTimeout(()=>mzSuggest(v),350)});
+async function mzSuggest(v){
+  const id=++mzSgN,box=$('#mzsug');if(!box)return;
+  const f=rqK(v);if(f.length<3||/^https?:|\n|scryfall\./i.test(v)){MZ.sug=null;box.innerHTML='';return}
+  const w=f.split(/\s+/).filter(Boolean),q=w.map(x=>'name:'+(/[^a-z0-9]/.test(x)?JSON.stringify(x):x)).join(' ');
+  const enc=s=>'/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(s);
+  const[a,b]=await Promise.all([sf(enc(q+' lang:it')),sf(enc(q))]);
+  if(id!=mzSgN)return;
+  const has=s=>{const k=rqK(s);return w.every(x=>k.includes(x))},m=new Map();
+  ((a&&a.data)||[]).forEach(c=>{const p=mzPn(c);if(has(p)||has(c.name))m.set(c.name,{n:c.name,it:p,id:c.id})});
+  ((b&&b.data)||[]).forEach(c=>{if(!m.has(c.name)&&has(c.name))m.set(c.name,{n:c.name,it:'',id:c.id})});
+  const st=x=>rqK(x.it||x.n).startsWith(w[0])||rqK(x.n).startsWith(w[0])?0:1;
+  const r=[...m.values()].sort((x,y)=>st(x)-st(y)).slice(0,8);MZ.sug=r;
+  box.innerHTML=r.length?r.map((x,i)=>{const o=mzOwn({n:x.n});return `<button class="mzsg" data-sg="${i}"><img src="${esc(spSm(x.id))}" alt="" loading="lazy"><span class="mzsgn"><b>${esc(x.it||x.n)}</b>${x.it&&x.it!=x.n?`<small>${esc(x.n)}</small>`:''}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>`:'<small class="no">non posseduta</small>'}</button>`}).join(''):'<small class="mzsge">Nessuna carta trovata</small>';
+}
 /* Una lista incollata nel campo resta su più righe (un campo a riga singola le unirebbe) */
 $('#mz').addEventListener('paste',e=>{
   if(e.target.id!='mzin')return;const t=e.clipboardData&&e.clipboardData.getData('text');const d=mzD()[MZ.dk];
@@ -199,6 +222,9 @@ async function mzResolve(line){
     if(e&&e[3])j=await sf(`/cards/${e[2].toLowerCase()}/${encodeURIComponent(e[3])}`);
     if(!j&&e)j=await sf('/cards/named?fuzzy='+encodeURIComponent(e[1])+'&set='+e[2].toLowerCase());
     if(!j)j=await sf('/cards/named?fuzzy='+encodeURIComponent(e?e[1]:s));
+    /* Nome italiano o parziale: stessa ricerca dei suggerimenti, prima carta trovata */
+    if(!j){const w=rqK(e?e[1]:s).split(/\s+/).filter(Boolean),q=w.map(x=>'name:'+(/[^a-z0-9]/.test(x)?JSON.stringify(x):x)).join(' ');
+      if(q){const r=await sf('/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q+' lang:it'))||await sf('/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q));if(r&&r.data&&r.data[0])j=r.data[0]}}
   }
   if(!j||j.object!='card')return null;
   if(j.lang&&j.lang!='en'){
@@ -214,7 +240,18 @@ async function mzResolve(line){
   const f0=j.card_faces&&j.card_faces[0];
   return{q,card:{n:j.name,s:j.set.toUpperCase(),u:j.collector_number,i:j.id,t:cat(j.type_line),c:j.cmc||0,m:j.mana_cost||(f0&&f0.mana_cost)||'',it:it&&it!=j.name?it:'',si}};
 }
+const MZDK=/^https?:\/\/(www\.)?(archidekt\.com\/decks\/|moxfield\.com\/decks\/|tappedout\.net\/mtg-decks\/|mtggoldfish\.com\/deck\/|deckstats\.net\/decks\/|scryfall\.com\/@[^/]+\/decks\/)\S*$/i;
+async function mzImport(d,url){
+  if(!SP.w){mzMsg('Per importare un mazzo serve il Worker delle combo.');return}
+  mzMsg('Leggo il mazzo dal sito…');
+  let j=null;try{const r=await fetch(SP.w.replace(/\/+$/,'')+'/deck?url='+encodeURIComponent(url));j=await r.json()}catch(e){}
+  if(!j||!j.testo){mzMsg(`Non riesco a leggere il mazzo${j&&j.errore?` (${j.errore})`:''}. In alternativa esporta la lista dal sito (testo/MTGO) e incollala qui.`);return}
+  const n=j.testo.split('\n').filter(Boolean).length,z=mzZone(d);
+  if(!confirm(`Importare ${n} righe${j.nome?` da "${j.nome}"`:''} in ${ZN[z]} di "${d.n}"?`)){mzMsg('Importazione annullata.');return}
+  await mzAdd(d,j.testo);
+}
 async function mzAdd(d,txt){
+  {const t=String(txt||'').trim();if(MZDK.test(t))return mzImport(d,t)}
   const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
   if(!lines.length){mzMsg('Non trovo carte da aggiungere.');return}
   const z=mzZone(d),ko=[];let ok=0;

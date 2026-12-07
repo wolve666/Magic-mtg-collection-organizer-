@@ -541,3 +541,13 @@ body:has(#shSp.on) #shbg{background:transparent;backdrop-filter:none;pointer-eve
 body:has(#shSp.on) .mzmain{padding-right:440px}
 .angrid{grid-template-columns:1fr 1fr}
 }
+/* v3.7 suggerimenti nel campo del mazzo */
+.mzadd{position:relative}
+.mzsug{position:absolute;left:0;right:0;top:100%;z-index:8;margin-top:4px;background:var(--surface);border:1px solid var(--ac);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:60vh;overflow:auto}
+.mzsug:empty{display:none}
+.mzsg{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;text-align:left}
+.mzsg:hover,.mzsg:focus{background:var(--soft)}
+.mzsg img{width:34px;border-radius:3px}
+.mzsgn{flex:1;min-width:0;display:flex;flex-direction:column}.mzsgn small{color:var(--muted);font-size:11.5px}
+.mzsg .plate{height:24px;min-width:26px;font-size:12px;margin:0}
+.mzsge{display:block;padding:10px;color:var(--muted)}
