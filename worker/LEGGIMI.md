@@ -11,7 +11,15 @@ Commander Spellbook non risponde direttamente alle app nel browser: questo Worke
 5. Copia l'indirizzo del Worker, tipo `https://libreria-combo.TUONOME.workers.dev`. Aprendolo nel browser deve comparire `{"ok":true,...}`.
 6. L'indirizzo `https://libreria-combo.wolve666.workers.dev` è già dentro l'app (dalla v3.6.1): non serve inserirlo. Se un giorno cambia, incollalo nella scheda **Combo** e premi **Salva**.
 
+## Chiedi alla libreria (dalla v3.10.0, una volta sola)
+
+1. Nel Worker `libreria-combo` premi **Edit code**, sostituisci tutto con il nuovo `worker.js` → **Deploy**.
+2. Torna alla pagina del Worker → scheda **Bindings** (o Settings → Bindings) → **Add** → **Workers AI**.
+3. Nome della variabile: `AI` (in maiuscolo) → **Add / Deploy**.
+
+Il piano gratuito dà 10.000 neuroni al giorno: una domanda ne costa circa 50 (circa 180 domande al giorno). Se il modello grande non risponde, il Worker passa da solo a quello piccolo. Le domande già fatte restano salvate nell'app e non consumano di nuovo.
+
 ## Note
 
 - Il Worker accetta solo l'app su `wolve666.github.io` (e `localhost` per le prove). Se un giorno l'app cambia indirizzo, aggiungilo in `ORIGINI` in cima al file.
-- Passa solo due chiamate: combo di una carta (`/variants/`) e analisi del mazzo (`/find-my-combos`). Nessun dato personale viene salvato.
+- Chiamate: combo di una carta (`/variants/`), analisi del mazzo (`/find-my-combos`), import mazzo (`/deck`) e domande all'IA (`/chiedi`). Nessun dato personale viene salvato: all'IA arriva solo il testo della domanda, mai la collezione.

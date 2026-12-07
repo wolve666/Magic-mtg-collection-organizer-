@@ -603,3 +603,12 @@ body:has(#shSp.on) .mzmain{padding-right:440px}
 .scsco{margin:0 0 8px}.scsco label{display:flex;gap:8px;align-items:center;width:100%;font-size:13px;color:var(--muted)}.scsco select{flex:1;min-width:0}
 .scbig{font-size:17px}
 .scrd .sctg{min-height:32px;padding:2px 10px;font-size:12px}
+/* Chiedi alla libreria (v3.10.0) */
+.rqai{margin:4px 0 10px}
+.rqab{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--ac);border-radius:10px;padding:4px 4px 4px 10px}
+.rqab svg{width:20px;height:20px;flex:0 0 auto;stroke:var(--ac)}
+.rqab input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;outline:0}
+.rqaex,.rqach{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.rqaex button{min-height:32px;padding:4px 10px;border-radius:8px;font-size:12px;background:var(--surface2);color:var(--softt);border:1px solid var(--border)}
+.rqach span{background:var(--soft);color:var(--softt);border-radius:6px;padding:3px 9px;font-size:13px}
+.rqaq{display:block;margin-top:6px;font-size:12px;color:var(--muted);word-break:break-word}

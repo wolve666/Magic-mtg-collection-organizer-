@@ -1,7 +1,9 @@
 /* Libreria Carte - Worker Cloudflare per Commander Spellbook.
    Fa da ponte tra l'app (GitHub Pages) e backend.commanderspellbook.com, che non accetta chiamate dai browser.
    Passa solo: GET /variants/ (combo di una carta), POST /find-my-combos (analisi del mazzo)
-   e GET /deck?url=... (importa una lista da Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall). */
+   e GET /deck?url=... (importa una lista da Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall).
+   Dalla v3.10.0: POST /chiedi traduce una richiesta in linguaggio naturale in filtri Scryfall o in un elenco di nomi
+   con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall. */
 const ORIGINI=['https://wolve666.github.io','http://localhost','http://127.0.0.1'];
 const API='https://backend.commanderspellbook.com';
 
@@ -40,6 +42,40 @@ async function mazzo(link){
   return{nome:'',testo:h==='mtggoldfish.com'?t.replace(/\r/g,'').split(/\n\s*\n/)[0]:soloMain(t)};
 }
 
+/* Chiedi alla libreria: l'IA restituisce solo un piccolo JSON, così consuma pochissimo */
+const AI_MOD=['@cf/meta/llama-3.3-70b-instruct-fp8-fast','@cf/meta/llama-3.1-8b-instruct'];
+const AI_SYS=`You turn requests (Italian or English) about Magic: The Gathering cards into JSON for a personal card library app.
+Reply with ONE JSON object only, no other text:
+{"modo":"filtri|elenco|combo","q":"","carte":[],"carta":"","possesso":"all|own|miss","scatola":"","ordine":"name|cmc|released|rarity|color|power|edhrec","spiega":""}
+- "filtri": the request fits Scryfall search syntax. Put it in "q". Useful syntax: c=g (exactly), c>=rg, c<=wu, id<=wub (commander identity), c:m (multicolor), c:c (colorless), t:creature, t:goblin, t:legendary, mv<=2, pow>=4, tou<=1, kw:trample, o:"draw a card" (English rules text), r:c r:u r:r r:m, s:tmp (set code), b:tmp (whole block), f:commander, f:modern, is:commander, is:fullart, is:dual, otag:removal, otag:ramp, otag:card-draw, otag:board-wipe, otag:tutor, otag:counterspell, otag:mana-rock, otag:sweeper, -t:land, "or" between options in parentheses.
+- "elenco": the user wants recommendations, opinions or similarity ("migliori", "alternative a", "sostituti economici di", "carte simili a") that syntax cannot express. Put up to 20 real card names in English in "carte". Prefer well-known cards.
+- "combo": the user asks for combos with one card. Put its English name in "carta".
+- Translate Italian card names to the official English name. Italian colors: bianco w, blu u, nero b, rosso r, verde g, incolore c.
+- "possesso": "own" if the user says ho, possiedo, mie, in collezione, nella scatola; "miss" if non ho, mi mancano, da comprare; otherwise "all". If a box number (scatola) is named, set "scatola" to it and "possesso" to "own".
+- "ordine": "edhrec" for migliori, più giocate, popolari; "cmc" for più economiche di mana; otherwise "name".
+- "spiega": what you understood, in Italian, at most 10 words.
+Example: "creature verdi sotto i 3 mana con travolgere che ho nella scatola 12" -> {"modo":"filtri","q":"t:creature c=g mv<=2 kw:trample","carte":[],"carta":"","possesso":"own","scatola":"12","ordine":"name","spiega":"Creature verdi, mana 2 o meno, travolgere"}
+Example: "le migliori rimozioni bianche per commander che non ho" -> {"modo":"filtri","q":"c=w otag:removal f:commander","carte":[],"carta":"","possesso":"miss","scatola":"","ordine":"edhrec","spiega":"Rimozioni bianche legali in Commander"}
+Example: "sostituti economici di Rhystic Study" -> {"modo":"elenco","q":"","carte":["Mystic Remora","Esper Sentinel","Phyrexian Arena","Sylvan Library","Trouble in Pairs"],"carta":"","possesso":"all","scatola":"","ordine":"name","spiega":"Alternative a Rhystic Study per pescare"}
+Example: "combo con Thassa's Oracle" -> {"modo":"combo","q":"","carte":[],"carta":"Thassa's Oracle","possesso":"all","scatola":"","ordine":"name","spiega":"Combo con Thassa's Oracle"}`;
+async function chiedi(env,q){
+  if(!env.AI)throw new Error('Workers AI non collegata al Worker (Bindings → Workers AI, nome AI)');
+  q=String(q||'').trim().slice(0,300);if(q.length<3)throw new Error('Richiesta troppo corta');
+  let ult;
+  for(const m of AI_MOD){
+    try{
+      const r=await env.AI.run(m,{messages:[{role:'system',content:AI_SYS},{role:'user',content:q}],max_tokens:400,temperature:0.1});
+      let o=r&&r.response;
+      if(typeof o=='string'){const a=o.indexOf('{'),b=o.lastIndexOf('}');o=JSON.parse(o.slice(a,b+1))}
+      if(!o||typeof o!='object')throw new Error('Risposta IA vuota');
+      const s=v=>String(v==null?'':v).slice(0,400);
+      return{modo:['filtri','elenco','combo'].includes(o.modo)?o.modo:'filtri',q:s(o.q),carte:(Array.isArray(o.carte)?o.carte:[]).map(s).filter(Boolean).slice(0,25),
+        carta:s(o.carta),possesso:['all','own','miss'].includes(o.possesso)?o.possesso:'all',scatola:s(o.scatola).slice(0,20),ordine:s(o.ordine)||'name',spiega:s(o.spiega).slice(0,120),modello:m};
+    }catch(e){ult=e}
+  }
+  throw ult||new Error('IA non disponibile');
+}
+
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
 
 export default{
@@ -64,6 +100,10 @@ export default{
         if(body.length>200000)return risposta(req,JSON.stringify({errore:'Lista troppo lunga'}),413);
         const up=await fetch(API+'/find-my-combos',{method:'POST',body,headers:{'Content-Type':'application/json',Accept:'application/json','User-Agent':'LibreriaCarte/1.0'}});
         return risposta(req,await up.text(),up.ok?200:502);
+      }
+      if(req.method==='POST'&&u.pathname.replace(/\/?$/,'/')==='/chiedi/'){
+        try{const b=JSON.parse((await req.text()).slice(0,2000)||'{}');return risposta(req,JSON.stringify(await chiedi(env,b.q)),200)}
+        catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
       }
       if(req.method==='GET'&&u.pathname.replace(/\/?$/,'/')==='/deck/'){
         try{return risposta(req,JSON.stringify(await mazzo(u.searchParams.get('url')||'')),200)}
