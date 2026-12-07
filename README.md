@@ -46,11 +46,14 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - **Anteprima 3D** della carta: si gira entrando e si inclina seguendo il dito; le copie foil hanno un riflesso iridescente.
 - Importazione del CSV di UrzaGatherer, esportazione e importazione di backup in JSON.
 
-### Scansiona (v3.8)
+### Scansiona (v3.8 – 3.9)
 - Fotocamera posteriore con la sagoma della carta: in **Raffica** la lettura parte da sola quando la carta è ferma (vibrazione a ogni carta letta), in manuale con il tasto.
 - Il testo si legge **sul telefono** con Tesseract.js (gratuito; al primo uso scarica il lettore, poi resta sul dispositivo). Legge solo due piccole zone: la riga in basso con **sigla, numero e lingua** e, per le carte vecchie, il **nome**.
 - Stampa esatta da Scryfall (anche nella lingua letta, con il nome italiano); dal solo nome propone le stampe possibili da scegliere con un tocco.
 - **Coda di conferma**: sicura / da controllare / già posseduta, foil, quantità e scatola per ogni carta; la stessa carta letta due volte di fila diventa ×2. La coda resta salvata se chiudi l'app.
+- **Copie multiple**: ogni copia letta si somma alla riga con stessa stampa, foil e scatola (8 Fulmini = Fulmine ×8), anche se in mezzo passano altre carte. Una nuova copia conta dopo che la carta precedente è stata tolta o coperta.
+- **Sto scansionando**: tutte le espansioni, un blocco (es. Tempest, Stronghold, Exodus) o una sola espansione. La ricerca resta dentro quelle espansioni (utile per le carte vecchie senza sigla) e una carta di fuori non entra in coda: compare un avviso con "Aggiungi comunque".
+- Le carte confermate finiscono da sole nella loro espansione, in base alla sigla della stampa.
 - **Foil** vale per tutte le carte successive finché non lo spegni; torcia se il telefono la supporta. Tasto rapido in Home e nella Collezione.
 
 ### Campo del mazzo (v3.7)
@@ -244,6 +247,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.9 | Scansiona: copie multiple sommate, scansione limitata a un blocco o a un'espansione |
 | 3.8 | Scansiona: scansione a raffica con la fotocamera, lettura del testo sul telefono, stampa esatta da Scryfall, coda di conferma con scatola e foil |
 
 ---

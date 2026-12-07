@@ -600,3 +600,6 @@ body:has(#shSp.on) .mzmain{padding-right:440px}
 #shScq .grab,.scqb{display:none}
 #scql{max-height:calc(100vh - var(--topH) - 200px)}
 }
+.scsco{margin:0 0 8px}.scsco label{display:flex;gap:8px;align-items:center;width:100%;font-size:13px;color:var(--muted)}.scsco select{flex:1;min-width:0}
+.scbig{font-size:17px}
+.scrd .sctg{min-height:32px;padding:2px 10px;font-size:12px}
