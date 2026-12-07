@@ -63,7 +63,7 @@ function mzMain(){
     ${d.k!='w'?`<button class="ib" data-a="ren" aria-label="Rinomina">${MZSVG.pen}</button>`:''}
   </div>
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Pile'],['l','Elenco']],MZ.view,'v')}${MZ.view=='p'?cwSl():''}</div>
-  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
+  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button><button class="mzia" data-a="ia">✦ IA</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
   <div class="mzadd"><input id="mzin" placeholder="Nome (anche in parte), link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
   <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
   ${cs.length?(MZ.view=='p'?mzPiles(d,cs,z):mzList(d,cs,z))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
@@ -108,6 +108,7 @@ async function mzAct(a,d){
   if(a=='new'){const n=prompt('Nome della nuova bozza','Nuova bozza');if(!n||!n.trim())return;const id=mzId();mzD()[id]={id,k:'b',n:n.trim(),lg:'it',cards:[],up:0};MZ.dk=id;MZ.msg='';mzNav();mzSave(mzD()[id]);return}
   if(a=='unpend'){MZ.pend=null;mzRender();return}
   if(!d)return;
+  if(a=='ia'){if(d.k!='w'){IA.t=d.k=='b'?'b':'c';openSheet('shIa');iaDraw()}return}
   if(a=='back'){if(H&&H.state&&H.state.dk)H.back();else{MZ.dk=null;mzRender()}return}
   if(a=='ren'){const n=prompt('Nuovo nome',d.n);if(n&&n.trim()){d.n=n.trim();mzSave(d)}return}
   if(a=='del'){
@@ -281,6 +282,7 @@ function mzCardDraw(d,c){
     <div class="mzlbl">Nome e immagine</div>${mzSeg([['','Come il mazzo'],['it','Italiano'],['en','Inglese']],c.lg||'','cl')}${c.it?'':'<small>Nessuna stampa italiana: resta in inglese.</small>'}
     ${d.k=='b'&&c.z=='b'?`<button data-ca="pick" class="${c.p?'p glow':''}">${c.p?'✓ Scelta per il mazzo':'Scegli per il mazzo'}</button>`:''}
     ${zs.length?`<div class="mzlbl">Sposta in</div><div class="row">${zs.map(x=>`<button data-cz="${x}">${ZN[x]}</button>`).join('')}</div>`:''}
+    <button class="mzia" data-ca="spg">✦ Spiegami</button>
     ${d.id!='W'?'<button data-ca="wish">✦ Copia nella wishlist generale</button>':''}
     <button class="dng" data-ca="rm">Togli la carta</button>
   </div></div>`;
@@ -293,6 +295,7 @@ $('#shCard').addEventListener('click',e=>{
   if(b.dataset.cl!=null){if(b.dataset.cl)c.lg=b.dataset.cl;else delete c.lg}
   else if(b.dataset.cz){c.z=b.dataset.cz;delete c.p;MZ.msg=`Carta spostata in ${ZN[c.z]}.`;mzSave(d);closeSheet(true);return}
   else if(a=='1'||a=='-1'){if(mzStep(d,c,+a))closeSheet(true);else mzCardDraw(d,c);return}
+  else if(a=='spg'){iaSpiega(d,c);return}
   else if(a=='pick')c.p=!c.p;
   else if(a=='wish'){
     const W=mzWish(),ex=W.cards.find(x=>x.i==c.i);

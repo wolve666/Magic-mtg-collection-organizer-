@@ -3,7 +3,8 @@
    Passa solo: GET /variants/ (combo di una carta), POST /find-my-combos (analisi del mazzo)
    e GET /deck?url=... (importa una lista da Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall).
    Dalla v3.10.0: POST /chiedi traduce una richiesta in linguaggio naturale in filtri Scryfall o in un elenco di nomi
-   con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall. */
+   con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall.
+   Dalla v3.11.0 /chiedi accetta anche tipo "mazzo" (costruisci una bozza), "completa" (cosa manca) e "spiega" (spiega una carta). */
 const ORIGINI=['https://wolve666.github.io','http://localhost','http://127.0.0.1'];
 const API='https://backend.commanderspellbook.com';
 
@@ -58,22 +59,73 @@ Example: "creature verdi sotto i 3 mana con travolgere che ho nella scatola 12" 
 Example: "le migliori rimozioni bianche per commander che non ho" -> {"modo":"filtri","q":"c=w otag:removal f:commander","carte":[],"carta":"","possesso":"miss","scatola":"","ordine":"edhrec","spiega":"Rimozioni bianche legali in Commander"}
 Example: "sostituti economici di Rhystic Study" -> {"modo":"elenco","q":"","carte":["Mystic Remora","Esper Sentinel","Phyrexian Arena","Sylvan Library","Trouble in Pairs"],"carta":"","possesso":"all","scatola":"","ordine":"name","spiega":"Alternative a Rhystic Study per pescare"}
 Example: "combo con Thassa's Oracle" -> {"modo":"combo","q":"","carte":[],"carta":"Thassa's Oracle","possesso":"all","scatola":"","ordine":"name","spiega":"Combo con Thassa's Oracle"}`;
-async function chiedi(env,q){
-  if(!env.AI)throw new Error('Workers AI non collegata al Worker (Bindings → Workers AI, nome AI)');
-  q=String(q||'').trim().slice(0,300);if(q.length<3)throw new Error('Richiesta troppo corta');
+const AI_MAZZO=`You are an expert Magic: The Gathering deck builder helping with a personal card library app.
+Reply with ONE JSON object only, no other text:
+{"comandante":"","formato":"commander","ruoli":[{"r":"Rampa","n":10,"carte":["English card name"]}],"spiega":""}
+- Build the deck the user asks for (Italian or English request). Default format: commander (99 cards + commander) unless they say otherwise; for 60-card formats use 4-ofs logic but still list each name once.
+- "ruoli": roles in Italian, typically: Rampa, Pescata, Rimozioni, Rimozioni di massa, Sinergie, Minacce, Protezione, Terre (only non-basic lands; basics are added by the user). "n" = how many slots the role should take in the final deck.
+- For every role list n+4 real card names in English (extra candidates, the app keeps the ones the user owns first). Only real, existing cards legal in the format and in the commander's color identity.
+- If the user names a commander (Italian or English), put its English name in "comandante" and build around it. If they name only a theme, choose a fitting commander.
+- "spiega": the deck plan in Italian, at most 25 words.`;
+const AI_COMPLETA=`You are an expert Magic: The Gathering deck builder. The user gives the cards already in a draft deck (names in English) and maybe a note.
+Reply with ONE JSON object only, no other text:
+{"comandante":"","formato":"commander","ruoli":[{"r":"Rimozioni","n":3,"carte":["English card name"]}],"spiega":""}
+- Work out the plan and the colors of the draft, then list ONLY the roles that are missing or too thin (Rampa, Pescata, Rimozioni, Rimozioni di massa, Sinergie, Minacce, Protezione, Terre non base), with "n" = how many cards to add and n+3 real candidate names in English for each role.
+- Never suggest cards already in the draft. Respect the draft's colors.
+- "spiega": in Italian, at most 25 words, what the draft is missing.`;
+const AI_SPIEGA=`You explain Magic: The Gathering cards in simple, friendly Italian to an experienced casual player.
+You get the card name, its official rules text, its official rulings and maybe the names of the cards in the user's draft deck.
+Reply with ONE JSON object only, no other text:
+{"cosa":"","come":"","ruling":[""],"lega":[""],"consiglio":""}
+- "cosa": what the card does, plainly, 1-3 sentences. Use official Italian Magic terms (tappa, stappa, pedina, segnalino, cimitero, esilio, mana, lancia, innesco...).
+- "come": how and when to play it well, common interactions or traps, 1-3 sentences.
+- "ruling": up to 4 of the given rulings rewritten as short Italian sentences, only the useful ones. Empty array if none are given.
+- "lega": names (exactly as given) of up to 6 cards from the draft that work especially well with it. Empty if no draft is given.
+- "consiglio": one short tip about this card in that draft, or empty.
+Never invent rules: rely on the given text and rulings.`;
+async function ia(env,sys,user,max){
   let ult;
   for(const m of AI_MOD){
     try{
-      const r=await env.AI.run(m,{messages:[{role:'system',content:AI_SYS},{role:'user',content:q}],max_tokens:400,temperature:0.1});
+      const r=await env.AI.run(m,{messages:[{role:'system',content:sys},{role:'user',content:user}],max_tokens:max,temperature:0.2});
       let o=r&&r.response;
       if(typeof o=='string'){const a=o.indexOf('{'),b=o.lastIndexOf('}');o=JSON.parse(o.slice(a,b+1))}
       if(!o||typeof o!='object')throw new Error('Risposta IA vuota');
-      const s=v=>String(v==null?'':v).slice(0,400);
-      return{modo:['filtri','elenco','combo'].includes(o.modo)?o.modo:'filtri',q:s(o.q),carte:(Array.isArray(o.carte)?o.carte:[]).map(s).filter(Boolean).slice(0,25),
-        carta:s(o.carta),possesso:['all','own','miss'].includes(o.possesso)?o.possesso:'all',scatola:s(o.scatola).slice(0,20),ordine:s(o.ordine)||'name',spiega:s(o.spiega).slice(0,120),modello:m};
+      return[o,m];
     }catch(e){ult=e}
   }
   throw ult||new Error('IA non disponibile');
+}
+const ST=(v,n)=>String(v==null?'':v).slice(0,n||400);
+const ruoli=o=>(Array.isArray(o.ruoli)?o.ruoli:[]).slice(0,10).map(x=>({r:ST(x&&x.r,40)||'Altro',n:Math.max(1,Math.min(40,parseInt(x&&x.n)||1)),carte:(Array.isArray(x&&x.carte)?x.carte:[]).map(c=>ST(c,80)).filter(Boolean).slice(0,45)})).filter(x=>x.carte.length);
+async function chiedi(env,b){
+  if(!env.AI)throw new Error('Workers AI non collegata al Worker (Bindings → Workers AI, nome AI)');
+  const tipo=b&&b.tipo||'filtri';
+  if(tipo=='mazzo'||tipo=='completa'){
+    const q=ST(b.q,300).trim(),cs=(Array.isArray(b.carte)?b.carte:[]).map(c=>ST(c,80)).slice(0,130);
+    if(tipo=='mazzo'&&q.length<3)throw new Error('Richiesta troppo corta');
+    if(tipo=='completa'&&cs.length<3)throw new Error('La bozza ha troppe poche carte');
+    const u=tipo=='mazzo'?q:`Draft deck cards:\n${cs.join('\n')}${q?`\nNote: ${q}`:''}`;
+    const[o,m]=await ia(env,tipo=='mazzo'?AI_MAZZO:AI_COMPLETA,u,tipo=='mazzo'?1800:900);
+    return{tipo,comandante:ST(o.comandante,80),formato:ST(o.formato,20),ruoli:ruoli(o),spiega:ST(o.spiega,300),modello:m};
+  }
+  if(tipo=='spiega'){
+    const n=ST(b.carta,100).trim();if(!n)throw new Error('Carta mancante');
+    const ru=(Array.isArray(b.ruling)?b.ruling:[]).map(x=>ST(x,400)).slice(0,10),cs=(Array.isArray(b.bozza)?b.bozza:[]).map(c=>ST(c,80)).slice(0,100);
+    const u=`Card: ${n}\nRules text:\n${ST(b.testo,1500)}\nRulings:\n${ru.join('\n')||'(none)'}${cs.length?`\nDraft deck:\n${cs.join('\n')}`:''}`;
+    const[o,m]=await ia(env,AI_SPIEGA,u,700);
+    const A=(v,k,l)=>(Array.isArray(v)?v:[]).map(x=>ST(x,l)).filter(Boolean).slice(0,k);
+    return{tipo,cosa:ST(o.cosa,700),come:ST(o.come,700),ruling:A(o.ruling,4,400),lega:A(o.lega,6,80).filter(x=>cs.includes(x)),consiglio:ST(o.consiglio,400),modello:m};
+  }
+  const q=ST(b&&b.q,300).trim();if(q.length<3)throw new Error('Richiesta troppo corta');
+  {
+    {
+      const[o,m]=await ia(env,AI_SYS,q,400);
+      const s=v=>ST(v);
+      return{modo:['filtri','elenco','combo'].includes(o.modo)?o.modo:'filtri',q:s(o.q),carte:(Array.isArray(o.carte)?o.carte:[]).map(s).filter(Boolean).slice(0,25),
+        carta:s(o.carta),possesso:['all','own','miss'].includes(o.possesso)?o.possesso:'all',scatola:s(o.scatola).slice(0,20),ordine:s(o.ordine)||'name',spiega:s(o.spiega).slice(0,120),modello:m};
+    }
+  }
 }
 
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
@@ -102,7 +154,7 @@ export default{
         return risposta(req,await up.text(),up.ok?200:502);
       }
       if(req.method==='POST'&&u.pathname.replace(/\/?$/,'/')==='/chiedi/'){
-        try{const b=JSON.parse((await req.text()).slice(0,2000)||'{}');return risposta(req,JSON.stringify(await chiedi(env,b.q)),200)}
+        try{const b=JSON.parse((await req.text()).slice(0,20000)||'{}');return risposta(req,JSON.stringify(await chiedi(env,b)),200)}
         catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
       }
       if(req.method==='GET'&&u.pathname.replace(/\/?$/,'/')==='/deck/'){

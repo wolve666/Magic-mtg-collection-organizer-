@@ -185,7 +185,7 @@ function rqDetail(){
   const sp=RQ.sel?`${esc(RQ.sel.set_name)} #${esc(RQ.sel.collector_number)}`:'scegli una stampa qui sotto';
   $('#sd').innerHTML=`${rqHd(nm)}${nm!=c.name?`<small class="rqen">${esc(c.name)}</small>`:''}
   <div class="rqdw"><div class="rqim">${img?`<img class="card" src="${esc(img)}" alt="">`:''}${faces?'<button data-ra="flip">Gira la carta</button>':''}</div>
-  <div class="rqinfo">${txt}<div class="mzlbl">Legalità</div><div class="rqlgs">${leg}</div></div></div>
+  <div class="rqinfo">${txt}<div class="mzlbl">Legalità</div><div class="rqlgs">${leg}</div><button class="mzia" data-ra="spg">✦ Spiegami</button><div id="rqsp">${RQ.spx&&RQ.spx.n==c.name?RQ.spx.h:''}</div></div></div>
   <div class="rqact"><div class="mzlbl">Aggiungi · ${sp}</div>
     <div class="row"><input id="rqloc" placeholder="Scatola" size="6" value="${esc(ES.loc||'')}"><label class="rqck"><input type="checkbox" id="rqfoil"> Foil</label><button class="p" data-ra="col">+ Collezione</button></div>
     <div class="row"><select id="rqdk">${dopts.map(([v,l])=>`<option value="${esc(v)}"${v==last?' selected':''}>${esc(l)}</option>`).join('')}</select><button data-ra="deck">+ Mazzo</button></div>
@@ -314,6 +314,7 @@ $('#sd').addEventListener('click',e=>{
   const a=b.dataset.ra;
   if(a=='close')rqClose();
   else if(a=='flip'){RQ.face++;rqDetail()}
+  else if(a=='spg')iaSpiegaRq(false);
   else if(a=='col')rqAddCol();
   else if(a=='deck')rqAddDeck();
 });
