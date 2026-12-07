@@ -48,6 +48,7 @@ let curTab='home';
 const H=typeof history!='undefined'&&history.pushState?history:null;
 function go(t,fromPop){
   if(t=='col'&&typeof esOpenCol=='function')return esOpenCol();
+  if(t!='scn'&&typeof scStop=='function')scStop();
   if(!fromPop&&t!==curTab&&H)H.pushState({t},'');
   curTab=t;
   if(document.body&&document.body.dataset)document.body.dataset.tab=t;
@@ -61,19 +62,20 @@ function go(t,fromPop){
     if(t=='es'&&typeof esShow=='function')esShow(fromPop);
     if(t=='lab')renderLab(true);
     if(t=='cld'&&typeof renderBk=='function')renderBk();
+    if(t=='scn'&&typeof scnShow=='function')scnShow();
   });
   if(window.scrollTo)window.scrollTo(0,0);
 }
 
 /* Scorrimento tra le schede con uno swipe orizzontale */
-const ORD=['home','pre','mz','es','ric','cld'];
+const ORD=['home','pre','mz','es','ric','scn','cld'];
 let swipeDir=null,sw0=null;
 if(typeof addEventListener=='function'){
   addEventListener('touchstart',e=>{
     sw0=null;if(e.touches.length!==1)return;
     const p=e.touches[0],el=e.target;
     if(p.clientX<24||p.clientX>innerWidth-24)return;           /* i bordi restano al gesto "indietro" del telefono */
-    if(el&&el.closest&&el.closest('input,textarea,select,.tw,#pv,.bsheet,#selbar,nav,.lbx'))return;
+    if(el&&el.closest&&el.closest('input,textarea,select,.tw,#pv,.bsheet,#selbar,nav,.lbx,.scam'))return;
     if((typeof openSh!='undefined'&&openSh)||($('#pv').style.display&&$('#pv').style.display!='none'))return;
     sw0={x:p.clientX,y:p.clientY,t:Date.now()};
   },{passive:true});
