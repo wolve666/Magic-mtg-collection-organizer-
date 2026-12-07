@@ -63,7 +63,7 @@ function mzMain(){
     ${d.k!='w'?`<button class="ib" data-a="ren" aria-label="Rinomina">${MZSVG.pen}</button>`:''}
   </div>
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Pile'],['l','Elenco']],MZ.view,'v')}${MZ.view=='p'?cwSl():''}</div>
-  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
+  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
   <div class="mzadd"><input id="mzin" placeholder="Link Scryfall, nome della carta o lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button></div>
   <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
   ${cs.length?(MZ.view=='p'?mzPiles(d,cs,z):mzList(d,cs,z))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
@@ -72,15 +72,16 @@ function mzGroups(cs){
   const g={};cs.forEach(c=>{const k=c.t||'Non classificata';(g[k]=g[k]||[]).push(c)});
   return Object.keys(g).sort((a,b)=>MZCATS.indexOf(a)-MZCATS.indexOf(b)).map(k=>[k,g[k].sort((a,b)=>(a.c||0)-(b.c||0)||nat(a.n,b.n))]);
 }
+const mzIb=c=>`<button class="mzib" data-sp="${esc(c.id)}" aria-label="Spunti su questa carta">i</button>`;
 const mzPick=(c,z)=>z=='b'?`<button class="mzpk" data-pk="${esc(c.id)}" aria-label="${c.p?'Togli dalla scelta':'Scegli per il mazzo'}">✓</button>`:'';
 function mzPiles(d,cs,z){
   return `<div class="mzcols">${mzGroups(cs).map(([k,a])=>`<div class="mzcol"><div class="mzch">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>{
     const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
-    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span><span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span></div></div>`}).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span><span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span>${d.k!='w'?mzIb(c):''}</div></div>`}).join('')}</div></div>`).join('')}</div>`;
 }
 function mzList(d,cs,z){
   return `<div class="mzl">${mzGroups(cs).map(([k,a])=>`<div class="mzlh">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div>`+a.map(c=>{const o=mzOwn(c);
-    return `<div class="mzr${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}">${mzPick(c,z)}<span class="mzrq">×${c.q}</span><span class="mzrn">${esc(mzName(d,c))}</span><span class="mzrm">${mzMana(c.m)}</span><span class="mzrs">${ssi(c.s)}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>${o.q<c.q?`<small class="no">ne hai ${o.q}</small>`:''}`:'<small class="no">non posseduta</small>'}<span class="mzqb"><button data-st="-1" data-id="${esc(c.id)}" aria-label="Togli una copia">−</button><button data-st="1" data-id="${esc(c.id)}" aria-label="Aggiungi una copia">+</button></span></div>`}).join('')).join('')}</div>`;
+    return `<div class="mzr${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}">${mzPick(c,z)}<span class="mzrq">×${c.q}</span><span class="mzrn">${esc(mzName(d,c))}</span><span class="mzrm">${mzMana(c.m)}</span><span class="mzrs">${ssi(c.s)}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>${o.q<c.q?`<small class="no">ne hai ${o.q}</small>`:''}`:'<small class="no">non posseduta</small>'}${d.k!='w'?mzIb(c):''}<span class="mzqb"><button data-st="-1" data-id="${esc(c.id)}" aria-label="Togli una copia">−</button><button data-st="1" data-id="${esc(c.id)}" aria-label="Aggiungi una copia">+</button></span></div>`}).join('')).join('')}</div>`;
 }
 function mzCurve(cs,z){
   const pool=z=='b'&&cs.some(c=>c.p)?cs.filter(c=>c.p):cs,sp=pool.filter(c=>c.t!='Terra'),b=[0,0,0,0,0,0,0,0];
@@ -125,6 +126,7 @@ async function mzAct(a,d){
     $('#list').value=mzText(cs);go('pre');$('#load').onclick();return}
   if(a=='copy'){const t=mzText(d.cards.filter(c=>c.z==mzZone(d)));try{await navigator.clipboard.writeText(t);mzMsg('Lista copiata.')}catch(e){prompt('Copia la lista:',t)}return}
   if(a=='add'){const i=$('#mzin'),v=i.value;i.value='';mzAdd(d,v)}
+  if(a=='an')anOpen(d);
 }
 function mzStep(d,c,v){
   c.q+=v;
@@ -143,7 +145,15 @@ $('#mz').addEventListener('click',e=>{
   if(T.dataset.z){MZ.zone[d.id]=T.dataset.z;MZ.msg='';mzRender();return}
   if(T.dataset.lg){d.lg=T.dataset.lg;mzSave(d);return}
   if(T.dataset.v){MZ.view=T.dataset.v;try{localStorage.setItem('libmzv',MZ.view)}catch(_){}mzRender();return}
-  if(T.dataset.c!=null)mzCard(d,d.cards.find(x=>x.id==T.dataset.c));
+  if(T.dataset.sp!=null){if(d.k!='w')spOpen(d,d.cards.find(x=>x.id==T.dataset.sp));return}
+  if(T.dataset.c!=null){
+    /* Doppio tocco: spunti. Tocco singolo: scheda della carta (con un breve ritardo per riconoscere il doppio) */
+    const id=T.dataset.c,t=MZ.tap;
+    if(d.k=='w'){mzCard(d,d.cards.find(x=>x.id==id));return}
+    if(t&&t.id==id&&Date.now()-t.t<330){clearTimeout(t.h);MZ.tap=null;spOpen(d,d.cards.find(x=>x.id==id));return}
+    if(t)clearTimeout(t.h);
+    MZ.tap={id,t:Date.now(),h:setTimeout(()=>{MZ.tap=null;mzCard(d,d.cards.find(x=>x.id==id))},280)};
+  }
 });
 $('#mz').addEventListener('keydown',e=>{if(e.target.id=='mzin'&&e.key=='Enter'){e.preventDefault();mzAct('add',mzD()[MZ.dk])}});
 /* Una lista incollata nel campo resta su più righe (un campo a riga singola le unirebbe) */

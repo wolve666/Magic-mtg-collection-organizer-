@@ -28,7 +28,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v3.5</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v3.6</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="navbg"></div>
 <div id="top">
 <nav>
@@ -72,6 +72,8 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <section id="mz">
 <div class="mzw"><aside class="mzside" id="mzside"></aside><div class="mzmain" id="mzmain"></div></div>
 <div class="bsheet" id="shCard" role="dialog" aria-label="Carta"><div class="grab"></div><div id="mzcd"></div></div>
+<div class="bsheet spsh" id="shSp" role="dialog" aria-label="Spunti"><div class="grab"></div><div id="spx"></div></div>
+<div class="bsheet ansh" id="shAn" role="dialog" aria-label="Analisi mazzo"><div id="anx"></div></div>
 </section>
 
 
@@ -151,6 +153,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <script src="home.js"></script>
 <script src="etichette.js"></script>
 <script src="mazzi.js"></script>
+<script src="spunti.js"></script>
 <script src="loghi.js"></script>
 <script src="espansioni.js"></script>
 <script src="ui.js"></script>
