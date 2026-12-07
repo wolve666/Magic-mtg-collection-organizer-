@@ -637,3 +637,28 @@ body:has(#shSp.on) .mzmain{padding-right:440px}
 .iasp b{color:var(--softt)}
 .iasp ul{margin:4px 0 8px;padding-left:18px}
 #rqsp{margin-top:8px}
+/* Bibliotecario e commento dell'analisi (v3.12.0) */
+.bib{margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px 14px}
+.bibh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bibh h3{margin:4px 0;color:var(--ac);font-family:'Cinzel',serif}
+.bibcap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.bibcap input{width:80px}
+.bibx{margin-top:10px}
+.bibg{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:800px){.bibg{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.bibr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.bibr .n{flex:1;min-width:0}
+.bibr.done{opacity:.5}
+.bibsrc{font-size:12px;color:var(--muted);white-space:nowrap}
+.bibin{width:64px;text-align:center}
+.softt{color:var(--softt)}
+.bibb{margin:6px 0 10px;font-size:13px}
+.bibb .fill,.box .fill{display:block;height:6px;background:var(--border);border-radius:3px;margin-top:4px;overflow:hidden}
+.bibb .fill i{display:block;height:100%;background:var(--good);border-radius:3px}
+.bibb .fill i.hi,.box .fill i.hi{background:var(--warn)}
+.bibb .fill i.ov,.box .fill i.ov{background:var(--bad)}
+.bibt{color:var(--softt);font-family:'Cinzel',serif;margin:4px 0}
+.anai p{line-height:1.5}
+.answ{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.answ .n{flex:1;min-width:0}
+.answ s{color:var(--muted)}

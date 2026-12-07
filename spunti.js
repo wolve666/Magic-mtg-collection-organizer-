@@ -244,7 +244,7 @@ function anDraw(){
   const roles=R.roles?SPROLES.map(([k,l,,t])=>{const a=R.roles[k],v=mzQ(pool.filter(c=>a.includes(c.n))),tg=k=='cnt'?(pip.U?3:0):t;
     return `<button class="anrole${AN.role==k?' on':''}" data-ar="${k}"><span>${l}</span><span class="spbar${tg&&v<tg?' w':''}"><i style="width:${tg?Math.min(100,Math.round(v/tg*100)):v?100:0}%"></i></span><b>${v}${tg?` / ${tg}`:''}</b></button>`+
       (AN.role==k?`<div class="anlist">${a.length?a.map(x=>{const c=pool.find(y=>y.n==x);return esc(c?mzName(d,c):x)}).join(' · '):'Nessuna carta con questo ruolo.'}</div>`:'')}).join(''):'<small class="spw">Leggo i ruoli da Scryfall…</small>';
-  el.innerHTML=head+`<div class="antiles">${tiles.map(([b,s])=>`<div class="antile"><b>${b}</b><small>${s}</small></div>`).join('')}</div>
+  el.innerHTML=head+`<div class="antiles">${tiles.map(([b,s])=>`<div class="antile"><b>${b}</b><small>${s}</small></div>`).join('')}</div>${anIaH(d,{n,avg,nl,own,pip,ptot})}
   <div class="angrid">
    <div class="anbox"><h3>Ruoli <small>riferimento Commander</small></h3>${roles}<small class="spw">Ruoli dalle etichette funzionali di Scryfall. Tocca un ruolo per vedere le carte.</small></div>
    <div class="anbox"><h3>Colori</h3>${ptot?`<div class="anpips">${Object.keys(pip).filter(k=>pip[k]).map(k=>`<i style="flex:${pip[k]};background:${PC[k]}"></i>`).join('')}</div>
@@ -256,10 +256,51 @@ function anDraw(){
     (cmb.inc.length?cmb.inc.map(v=>spCombo(v,dk)).join(''):'<small class="spw">Nessuna combo completa.</small>')+(cmb.alm.length?`<h3 class="mt">Quasi combo <small>manca un pezzo</small></h3>`+cmb.alm.map(v=>spCombo(v,dk)).join(''):'')}</div>
   <div class="anbox"><h3>Carte consigliate per questo mazzo <small>EDHREC, somma delle tue carte</small></h3>${R.sug?R.sug.map(x=>spRow(x,dk,wk,`legata a ${x.k} tue carte`)).join(''):'<small class="spw">Leggo EDHREC per le carte del mazzo…</small>'}</div>`;
 }
+/* Commento dell'IA sull'analisi (v3.12.0): numeri dell'app, parole e scambi dell'IA, scambi verificati su Scryfall */
+function anIaH(d,S){
+  const X=AN.res.ia;let h='<div class="anbox anai"><h3>✦ Commento dell\'IA</h3>';
+  if(!X)return h+`<small class="spw">L'IA legge i numeri qui sotto e la lista, poi ti dice come gira il mazzo e cosa cambiare.</small><div class="iaft"><button class="p" data-aa="ia"${AN.res.roles?'':' disabled'}>${AN.res.roles?'Commenta il mazzo':'Aspetto i ruoli…'}</button></div></div>`;
+  if(X.busy)return h+`<p class="iabz">${esc(X.busy)}</p></div>`;
+  if(X.err)return h+`<p class="no">${esc(X.err)}</p><div class="iaft"><button data-aa="ia">Riprova</button></div></div>`;
+  const r=X.r,pool=spPool(d),nm=n=>{const c=pool.find(y=>key(y.n)==key(n));return c?mzName(d,c):n};
+  h+=`<p>${esc(r.giudizio||'')}</p>${(r.punti||[]).length?`<ul>${r.punti.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
+  if(X.sw&&X.sw.length)h+='<div class="mzlbl">Scambi proposti</div>'+X.sw.map((x,i)=>{const o=mzOwn(x.c);
+    return `<div class="answ"><span class="n"><s>${esc(nm(x.togli))}</s> → <b>${esc(x.c.it||x.c.n)}</b><br><small>${esc(x.perche||'')}</small></span>${o.q?`<span class="loc">${esc(o.locs.join(', '))} ×${o.q}</span>`:'<small class="no">manca</small>'}${x.done?'<small>✓ fatto</small>':`<button data-aa="sw" data-i="${i}">Scambia</button>`}</div>`}).join('');
+  if(X.ko&&X.ko.length)h+=`<small class="spw">Scartati perché non trovati: ${esc(X.ko.join(', '))}</small>`;
+  return h+'<div class="iaft"><button class="lnk" data-aa="ia" data-f="1">Rifai il commento</button></div></div>';
+}
+async function anIa(d,force){
+  const pool=spPool(d),R=AN.res;if(!pool.length||!R.roles)return;
+  R.ia={busy:'Leggo il mazzo… (circa 10-20 secondi)'};anDraw();
+  const n=mzQ(pool),sp=pool.filter(c=>c.t!='Terra'),nsp=mzQ(sp),pip={W:0,U:0,B:0,R:0,G:0};
+  sp.forEach(c=>{(String(c.m||'').match(/\{[^}]+\}/g)||[]).forEach(s=>{for(const k in pip)if(s.includes(k))pip[k]+=(c.q||1)})});
+  const pt=Object.values(pip).reduce((a,b)=>a+b,0)||1;
+  const dati={formato:d.fmt||'commander',carte:n,costo_medio:nsp?+(sp.reduce((s,c)=>s+(c.c||0)*(c.q||1),0)/nsp).toFixed(2):0,terre:n-nsp,
+    ruoli:Object.fromEntries(SPROLES.map(([k,l,,t])=>[l,{carte:mzQ(pool.filter(c=>R.roles[k].includes(c.n))),obiettivo:t}])),
+    colori_percento:Object.fromEntries(Object.keys(pip).filter(k=>pip[k]).map(k=>[k,Math.round(pip[k]/pt*100)])),
+    combo:R.combo?{complete:R.combo.inc.length,quasi:R.combo.alm.length}:null,lista:pool.map(c=>`${c.q||1} ${c.n}`)};
+  try{
+    const r=await iaCall({tipo:'analisi',dati},force?'':'an|'+d.id+'|'+pool.map(c=>c.n+c.q).join(',').length+'|'+n);
+    if(AN.d!==d)return;
+    R.ia={busy:'Verifico gli scambi su Scryfall…'};anDraw();
+    const ver=await iaVerify((r.scambi||[]).map(x=>x.metti)),dk=new Set(pool.map(c=>key(c.n))),ko=[];
+    const sw=(r.scambi||[]).filter(x=>dk.has(key(x.togli))).map(x=>{const c=ver.get(key(x.metti));if(!c){ko.push(x.metti);return null}return dk.has(key(c.n))?null:{...x,c}}).filter(Boolean);
+    mzIdx=mzIndex();if(AN.d===d){R.ia={r,sw,ko};anDraw()}
+  }catch(e){if(AN.d===d){R.ia={err:'L\'IA non risponde: '+String(e.message||e)};anDraw()}}
+}
+function anSwap(d,x){
+  const z=d.k=='b'?'b':'l',o=d.cards.find(c=>c.z==z&&key(c.n)==key(x.togli)&&(d.k!='b'||c.p))||d.cards.find(c=>c.z==z&&key(c.n)==key(x.togli));
+  if(!confirm(`Togliere ${o?mzName(d,o):x.togli} e mettere ${x.c.it||x.c.n}?`))return;
+  if(o){if((o.q||1)>1)o.q--;else d.cards.splice(d.cards.indexOf(o),1)}
+  const ex=d.cards.find(c=>c.i==x.c.i&&c.z==z);if(ex)ex.q++;else d.cards.push({...x.c,id:mzId(),z,q:1,...(d.k=='b'&&o&&o.p?{p:true}:{})});
+  x.done=true;mzSave(d);anDraw();
+}
 $('#shAn').addEventListener('click',async e=>{
   const im=e.target.closest('img[data-zoom]');if(im&&im.dataset.zoom){im.classList.toggle('big');if(im.classList.contains('big'))im.src=spNm(im.dataset.zoom);return}
   const b=e.target.closest('button');if(!b)return;const d=AN.d;if(!d)return;
   if(b.dataset.aa=='close'){closeSheet(true);return}
+  if(b.dataset.aa=='ia'){anIa(d,!!b.dataset.f);return}
+  if(b.dataset.aa=='sw'){const x=AN.res.ia&&AN.res.ia.sw&&AN.res.ia.sw[+b.dataset.i];if(x&&!x.done)anSwap(d,x);return}
   if(b.dataset.ar){AN.role=AN.role==b.dataset.ar?null:b.dataset.ar;anDraw();return}
   if(b.dataset.sa=='wk'){const v=($('#spwk').value||'').trim();SP.w=/^https:\/\//i.test(v)?v:SPWK;try{if(SP.w==SPWK)localStorage.removeItem('libspw');else localStorage.setItem('libspw',SP.w)}catch(_){}SPC.clear();anOpen(d);return}
   if(b.dataset.add||b.dataset.addm){b.disabled=true;b.textContent='…';spZoneTo(d);await mzAdd(d,b.dataset.add||b.dataset.addm);b.textContent='✓ Aggiunta';return}

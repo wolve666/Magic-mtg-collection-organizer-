@@ -24,6 +24,10 @@ Il piano gratuito dà 10.000 neuroni al giorno: una domanda ne costa circa 50 (c
 Basta ricopiare il nuovo `worker.js` (Edit code → incolla → Deploy): il collegamento `AI` resta quello già fatto.
 Consumi indicativi: Costruisci circa 150-250 neuroni, Completa circa 100, Spiegami circa 60. Le risposte restano salvate nell'app.
 
+## Bibliotecario e commento dell'analisi (dalla v3.12.0)
+
+Ricopia il nuovo `worker.js` (Edit code → incolla → Deploy). Consumi indicativi: Nuove carte e Riordina circa 100-150 neuroni, Racconta circa 80, Commento del mazzo circa 150.
+
 ## Note
 
 - Il Worker accetta solo l'app su `wolve666.github.io` (e `localhost` per le prove). Se un giorno l'app cambia indirizzo, aggiungilo in `ORIGINI` in cima al file.

@@ -4,7 +4,9 @@
    e GET /deck?url=... (importa una lista da Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall).
    Dalla v3.10.0: POST /chiedi traduce una richiesta in linguaggio naturale in filtri Scryfall o in un elenco di nomi
    con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall.
-   Dalla v3.11.0 /chiedi accetta anche tipo "mazzo" (costruisci una bozza), "completa" (cosa manca) e "spiega" (spiega una carta). */
+   Dalla v3.11.0 /chiedi accetta anche tipo "mazzo" (costruisci una bozza), "completa" (cosa manca) e "spiega" (spiega una carta).
+   Dalla v3.12.0 anche "posto" (scatola per le espansioni nuove), "riordina" (spostamenti tra scatole), "racconta" (la collezione
+   in parole) e "analisi" (commento dell'Analisi mazzo). All'IA arrivano solo conteggi e nomi di espansioni o carte del mazzo. */
 const ORIGINI=['https://wolve666.github.io','http://localhost','http://127.0.0.1'];
 const API='https://backend.commanderspellbook.com';
 
@@ -83,6 +85,34 @@ Reply with ONE JSON object only, no other text:
 - "lega": names (exactly as given) of up to 6 cards from the draft that work especially well with it. Empty if no draft is given.
 - "consiglio": one short tip about this card in that draft, or empty.
 Never invent rules: rely on the given text and rulings.`;
+const AI_POSTO=`You help organize a physical Magic: The Gathering collection stored in numbered boxes.
+You get the box capacity, the boxes with their sets (code, name, year, block, card count) and the NEW sets that have no box yet.
+Reply with ONE JSON object only, no other text:
+{"assegna":[{"c":"SET CODE","b":"box number","perche":""}],"spiega":""}
+- Give every new set a box. Prefer the box that holds the same block or sets released close in time, so the shelf stays in chronological/block order.
+- Never exceed the capacity of a box: if the natural box is too full, use the nearest box with room or the next new number after the highest box.
+- "perche": Italian, max 12 words. "spiega": Italian, max 25 words. Use only the given set codes and box numbers (or one new number).`;
+const AI_RIORDINA=`You help organize a physical Magic: The Gathering collection stored in numbered boxes.
+You get the box capacity and the boxes with their sets (code, name, year, block, card count).
+Reply with ONE JSON object only, no other text:
+{"mosse":[{"c":"SET CODE","da":"box","a":"box","perche":""}],"spiega":""}
+- Propose at most 8 moves of whole sets between boxes so that: no box exceeds the capacity, sets of the same block stay together, boxes follow release order where it is cheap to do.
+- Prefer few moves of small sets. If everything is already fine, return an empty "mosse" and say so.
+- A move can target a new box number (next after the highest) only if needed.
+- "perche": Italian, max 12 words. "spiega": Italian, max 30 words. Use only the given codes and boxes.`;
+const AI_RACCONTA=`You describe a Magic: The Gathering collection to its owner, in warm, lively Italian, like a friendly librarian.
+You get statistics computed by the app. Reply with ONE JSON object only, no other text:
+{"titolo":"","testo":"","curiosita":[""]}
+- "titolo": max 8 words. "testo": 4-6 sentences about what stands out (colors, eras, most complete sets, rarities, boxes). "curiosita": 2-4 short fun facts taken from the numbers.
+- Use only the given numbers, never invent figures.`;
+const AI_ANALISI=`You are an expert Magic: The Gathering deck builder reviewing a deck for its owner, in clear Italian.
+You get the deck statistics computed by the app (card count, average mana value, lands, roles with targets, colors, combos) and the card list in English.
+Reply with ONE JSON object only, no other text:
+{"giudizio":"","punti":[""],"scambi":[{"togli":"","metti":"","perche":""}]}
+- "giudizio": 2-3 sentences on how the deck plays and its main weakness.
+- "punti": 3-5 short concrete observations (curve, ramp, card draw, removal, mana base, win conditions).
+- "scambi": 3-5 swaps. "togli" must be a card name exactly as in the given list; "metti" a real card in English that fits the deck's colors and format. "perche": max 15 words.
+- Rely on the given numbers, do not invent them.`;
 async function ia(env,sys,user,max){
   let ult;
   for(const m of AI_MOD){
@@ -108,6 +138,16 @@ async function chiedi(env,b){
     const u=tipo=='mazzo'?q:`Draft deck cards:\n${cs.join('\n')}${q?`\nNote: ${q}`:''}`;
     const[o,m]=await ia(env,tipo=='mazzo'?AI_MAZZO:AI_COMPLETA,u,tipo=='mazzo'?1800:900);
     return{tipo,comandante:ST(o.comandante,80),formato:ST(o.formato,20),ruoli:ruoli(o),spiega:ST(o.spiega,300),modello:m};
+  }
+  if(tipo=='posto'||tipo=='riordina'||tipo=='racconta'||tipo=='analisi'){
+    const dati=JSON.stringify(b.dati||{}).slice(0,14000);
+    const SY={posto:AI_POSTO,riordina:AI_RIORDINA,racconta:AI_RACCONTA,analisi:AI_ANALISI}[tipo];
+    const[o,m]=await ia(env,SY,dati,tipo=='racconta'?700:1000);
+    const A=(v,k)=>(Array.isArray(v)?v:[]).slice(0,k);
+    if(tipo=='posto')return{tipo,assegna:A(o.assegna,60).map(x=>({c:ST(x&&x.c,10).toUpperCase(),b:ST(x&&x.b,20),perche:ST(x&&x.perche,160)})),spiega:ST(o.spiega,300),modello:m};
+    if(tipo=='riordina')return{tipo,mosse:A(o.mosse,8).map(x=>({c:ST(x&&x.c,10).toUpperCase(),da:ST(x&&x.da,20),a:ST(x&&x.a,20),perche:ST(x&&x.perche,160)})),spiega:ST(o.spiega,300),modello:m};
+    if(tipo=='racconta')return{tipo,titolo:ST(o.titolo,80),testo:ST(o.testo,1200),curiosita:A(o.curiosita,4).map(x=>ST(x,200)),modello:m};
+    return{tipo,giudizio:ST(o.giudizio,600),punti:A(o.punti,5).map(x=>ST(x,240)),scambi:A(o.scambi,5).map(x=>({togli:ST(x&&x.togli,80),metti:ST(x&&x.metti,80),perche:ST(x&&x.perche,200)})),modello:m};
   }
   if(tipo=='spiega'){
     const n=ST(b.carta,100).trim();if(!n)throw new Error('Carta mancante');

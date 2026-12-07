@@ -22,8 +22,9 @@ function renderHome(){
   const named=Object.keys(box).filter(k=>k).sort(nat),mx=Math.max(1,...Object.values(box).map(b=>b.q)),f=v=>v.toLocaleString('it-IT');
   $('#hn').textContent=f(n);
   $('#hs').innerHTML=[['Stampe diverse',cs.length],['Espansioni',sets.size],['Scatole',named.length],['Senza posizione',free]].map(([l,v])=>`<div class="stat"><b>${f(v)}</b><span>${l}</span></div>`).join('')+'<div class="stat" id="hmem"><b>…</b><span>Archivio locale</span></div>';updMem();
-  const tile=k=>`<button class="box" data-loc="${esc(k)}"><span class="plate">${esc(k||'–')}</span><span class="bq">${f(box[k].q)} carte${k?'':' senza scatola'}</span><span class="fill"><i style="width:${Math.round(box[k].q/mx*100)}%"></i></span></button>`;
+  const cap=k=>typeof capOf=='function'?capOf(k):mx,tile=k=>`<button class="box" data-loc="${esc(k)}"><span class="plate">${esc(k||'–')}</span><span class="bq">${f(box[k].q)}${k&&typeof capOf=='function'?' / '+f(cap(k)):''} carte${k?'':' senza scatola'}</span><span class="fill"><i class="${k&&box[k].q>cap(k)?'ov':k&&box[k].q>cap(k)*.9?'hi':''}" style="width:${Math.min(100,Math.round(box[k].q/(k?cap(k):mx)*100))}%"></i></span></button>`;
   $('#hshelf').innerHTML=cs.length?named.map(tile).join('')+(box['']?tile(''):''):'<small>Importa o aggiungi delle carte per vedere le scatole.</small>';
+  if(typeof bibDraw=='function')bibDraw();
   if(typeof boxSets=='function'){const n=labChanged(boxSets()).length;$('#labgo').textContent='Etichette'+(n?' ('+n+' da stampare)':'')}
 }
 $('#hshelf').onclick=e=>{
