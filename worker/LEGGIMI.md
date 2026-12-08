@@ -32,3 +32,9 @@ Ricopia il nuovo `worker.js` (Edit code → incolla → Deploy). Consumi indicat
 
 - Il Worker accetta solo l'app su `wolve666.github.io` (e `localhost` per le prove). Se un giorno l'app cambia indirizzo, aggiungilo in `ORIGINI` in cima al file.
 - Chiamate: combo di una carta (`/variants/`), analisi del mazzo (`/find-my-combos`), import mazzo (`/deck`) e domande all'IA (`/chiedi`). Nessun dato personale viene salvato: all'IA arriva solo il testo della domanda, mai la collezione.
+
+## Pubblicazione automatica da GitHub (dalla v3.12.1)
+
+Non serve più incollare `worker.js`: ogni modifica alla cartella `worker/` caricata su GitHub viene pubblicata da sola (GitHub Actions, file `.github/workflows/worker.yml`). Il collegamento `AI` è scritto in `wrangler.toml`, quindi resta sempre attivo.
+Segreti del repo (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (modello "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`.
+Per ripubblicare a mano: scheda Actions → "Pubblica Worker libreria-combo" → Run workflow.

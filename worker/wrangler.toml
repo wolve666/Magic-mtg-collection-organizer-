@@ -1,0 +1,9 @@
+# Configurazione del Worker libreria-combo, pubblicato da GitHub Actions (.github/workflows/worker.yml)
+name = "libreria-combo"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Collegamento Workers AI usato da /chiedi
+[ai]
+binding = "AI"
