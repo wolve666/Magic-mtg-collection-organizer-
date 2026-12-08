@@ -36,5 +36,29 @@ Ricopia il nuovo `worker.js` (Edit code → incolla → Deploy). Consumi indicat
 ## Pubblicazione automatica da GitHub (dalla v3.12.1)
 
 Non serve più incollare `worker.js`: ogni modifica alla cartella `worker/` caricata su GitHub viene pubblicata da sola (GitHub Actions, file `.github/workflows/worker.yml`). Il collegamento `AI` è scritto in `wrangler.toml`, quindi resta sempre attivo.
-Segreti del repo (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (modello "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`.
-Per ripubblicare a mano: scheda Actions → "Pubblica Worker libreria-combo" → Run workflow.
+
+Funziona solo dopo aver aggiunto **due segreti** al repository. Senza, il workflow resta verde ma salta la pubblicazione e lo segnala con un avviso giallo.
+
+### 1. Token di Cloudflare
+
+1. https://dash.cloudflare.com → icona del profilo in alto a destra → **Profile** → **API Tokens** → **Create Token**.
+2. Accanto al modello **Edit Cloudflare Workers** premi **Use template**.
+3. In **Account Resources** scegli il tuo account; in **Zone Resources** lascia **All zones** (non hai domini, va bene così).
+4. **Continue to summary** → **Create Token** e copia il token (si vede una volta sola).
+
+### 2. ID dell'account
+
+Nella Dashboard → **Workers & Pages**: a destra c'è **Account ID** (32 caratteri) → copialo.
+
+### 3. Segreti su GitHub
+
+Repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+
+| Nome | Valore |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | il token del punto 1 |
+| `CLOUDFLARE_ACCOUNT_ID` | l'ID del punto 2 |
+
+### 4. Prova
+
+Scheda **Actions** → **Pubblica Worker libreria-combo** → **Run workflow**. Dopo la pubblicazione il workflow apre l'indirizzo del Worker e controlla che risponda `{"ok":true,...}`: se è verde, il Worker online è uguale a quello del repository.

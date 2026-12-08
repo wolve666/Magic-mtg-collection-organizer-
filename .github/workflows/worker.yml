@@ -18,7 +18,9 @@ jobs:
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$T" ] || [ -z "$A" ]; then
-            echo "::notice::Segreti Cloudflare mancanti: pubblicazione saltata"
+            echo "::warning::Segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID mancanti: Worker NON pubblicato. Guida: worker/LEGGIMI.md"
+            echo "### Worker non pubblicato" >> "$GITHUB_STEP_SUMMARY"
+            echo "Mancano i segreti Cloudflare. Guida: \`worker/LEGGIMI.md\`, sezione *Pubblicazione automatica da GitHub*." >> "$GITHUB_STEP_SUMMARY"
             echo "ok=0" >> "$GITHUB_OUTPUT"
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
@@ -31,3 +33,9 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
           command: deploy
+
+      - name: Controllo che il Worker risponda
+        if: steps.chk.outputs.ok == '1'
+        run: |
+          sleep 5
+          curl -fsS --retry 3 --retry-delay 5 https://libreria-combo.wolve666.workers.dev/ | tee /dev/stderr | grep -q '"ok":true'
