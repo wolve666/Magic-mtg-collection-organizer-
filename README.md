@@ -78,7 +78,7 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 
 ### App per Android (v3.13)
 
-L'APK (cartella `android/`, compilata da GitHub Actions) apre l'app di GitHub Pages: i contenuti si aggiornano da soli. Gli aggiornamenti dell'APK compaiono come finestra o come versione colorata in alto e si installano dentro l'app. Senza i segreti di firma (`KEYSTORE_B64`, `KEYSTORE_PASS`) il workflow produce un'APK di prova scaricabile da Actions; con i segreti pubblica la release ufficiale. Istruzioni passo passo in `android/LEGGIMI.md`. Per una nuova APK: cambia `android/versione.txt` (e `android/novita.txt`).
+L'APK (cartella `android/`, compilata da GitHub Actions) apre l'app di GitHub Pages: i contenuti si aggiornano da soli. Gli aggiornamenti dell'APK compaiono come finestra o come versione colorata in alto e si installano dentro l'app. Segreti del repo: `KEYSTORE_B64`, `KEYSTORE_PASS`. Per una nuova APK: cambia `android/versione.txt` (e `android/novita.txt`).
 
 ### Ricerca
 - **Tre colonne** (v3.4): al centro le carte trovate su Scryfall, a destra, più stretta, le stampe che possiedi con la scatola. Toccando una carta si apre a sinistra la scheda completa: testo in italiano e inglese ufficiale, legalità, tutte le stampe divise per espansione e sottoespansione con la tua scatola, carte collegate, rulings. Dalla scheda aggiungi la stampa scelta alla collezione (scatola e foil) o a una bozza, un mazzo o la wishlist.

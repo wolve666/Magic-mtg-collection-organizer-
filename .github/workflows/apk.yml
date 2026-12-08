@@ -6,9 +6,6 @@ on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/apk.yml']
-  # Nelle pull request compila solo l'APK di prova: niente firma, niente release.
-  pull_request:
-    paths: ['android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -49,50 +46,15 @@ jobs:
 
       - run: npx cap sync android
 
+      - name: Compilo
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
       - name: Controllo i segreti di firma
         id: k
         env:
           K: ${{ secrets.KEYSTORE_B64 }}
-          P: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "Pull request: solo APK di prova"
-            echo "ok=0" >> $GITHUB_OUTPUT
-          elif [ -z "$K" ] || [ -z "$P" ]; then
-            echo "::warning::Segreti KEYSTORE_B64 e KEYSTORE_PASS mancanti: compilo solo un'APK di prova (scaricabile in fondo a questa esecuzione), nessuna release. Guida: android/LEGGIMI.md"
-            echo "ok=0" >> $GITHUB_OUTPUT
-          else
-            echo "ok=1" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Compilo (versione firmata)
-        if: steps.k.outputs.ok == '1'
-        run: cd android && ./gradlew assembleRelease --no-daemon
-
-      # Senza segreti: APK di prova firmata con la chiave di debug, installabile ma non aggiornabile
-      # sopra la versione ufficiale (serve disinstallarla prima).
-      - name: Compilo (versione di prova)
-        if: steps.k.outputs.ok != '1'
-        run: |
-          cd android && ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../LibreriaCarte-prova.apk
-
-      - name: Salvo l'APK di prova
-        if: steps.k.outputs.ok != '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: LibreriaCarte-prova-v${{ steps.v.outputs.ver }}
-          path: android/LibreriaCarte-prova.apk
-          retention-days: 14
-
-      - name: Riepilogo
-        if: steps.k.outputs.ok != '1'
-        run: |
-          {
-            echo "### APK di prova v${{ steps.v.outputs.ver }}"
-            echo "Mancano i segreti di firma: nessuna release pubblicata."
-            echo "L'APK di prova è in **Artifacts**, qui sotto. Per la versione ufficiale segui \`android/LEGGIMI.md\`."
-          } >> $GITHUB_STEP_SUMMARY
+          if [ -z "$K" ]; then echo "::notice::Segreti KEYSTORE_B64 e KEYSTORE_PASS mancanti: APK compilata ma non firmata né pubblicata"; echo "ok=0" >> $GITHUB_OUTPUT; else echo "ok=1" >> $GITHUB_OUTPUT; fi
 
       - name: Firmo
         if: steps.k.outputs.ok == '1'
@@ -103,21 +65,8 @@ jobs:
           $BT/apksigner sign --ks ks.jks --ks-pass "pass:${{ secrets.KEYSTORE_PASS }}" --out LibreriaCarte.apk aligned.apk
           rm ks.jks
 
-      - name: Controllo che la release non esista già
-        if: steps.k.outputs.ok == '1'
-        id: rel
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "apk-v${{ steps.v.outputs.ver }}" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::warning::La release apk-v${{ steps.v.outputs.ver }} esiste già: cambia android/versione.txt per pubblicarne una nuova"
-            echo "nuova=0" >> $GITHUB_OUTPUT
-          else
-            echo "nuova=1" >> $GITHUB_OUTPUT
-          fi
-
       - name: Pubblico la release
-        if: steps.k.outputs.ok == '1' && steps.rel.outputs.nuova == '1'
+        if: steps.k.outputs.ok == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-v${{ steps.v.outputs.ver }}
