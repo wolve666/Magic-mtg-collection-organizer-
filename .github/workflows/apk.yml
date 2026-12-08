@@ -1,0 +1,76 @@
+name: Compila APK Android
+
+# L'APK carica l'app da GitHub Pages: i contenuti si aggiornano da soli.
+# Si ricompila solo quando cambia la cartella android/ (versione in android/versione.txt).
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Leggo la versione
+        id: v
+        run: echo "ver=$(tr -d ' \n\r' < versione.txt)" >> $GITHUB_OUTPUT
+
+      - run: npm install
+      - run: npx cap add android
+
+      - name: Codice nativo, icone, manifest, versione
+        run: |
+          J=android/app/src/main/java/it/educk/libreria
+          mkdir -p $J
+          cp native/java/*.java $J/
+          rm -rf android/app/src/main/res/mipmap-*
+          cp -r native/res/* android/app/src/main/res/
+          python3 native/patch_manifest.py
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"${{ steps.v.outputs.ver }}\"/" android/app/build.gradle
+
+      - run: npx cap sync android
+
+      - name: Compilo
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Controllo i segreti di firma
+        id: k
+        env:
+          K: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$K" ]; then echo "::notice::Segreti KEYSTORE_B64 e KEYSTORE_PASS mancanti: APK compilata ma non firmata né pubblicata"; echo "ok=0" >> $GITHUB_OUTPUT; else echo "ok=1" >> $GITHUB_OUTPUT; fi
+
+      - name: Firmo
+        if: steps.k.outputs.ok == '1'
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > ks.jks
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass "pass:${{ secrets.KEYSTORE_PASS }}" --out LibreriaCarte.apk aligned.apk
+          rm ks.jks
+
+      - name: Pubblico la release
+        if: steps.k.outputs.ok == '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-v${{ steps.v.outputs.ver }}
+          name: Libreria Carte per Android v${{ steps.v.outputs.ver }}
+          body_path: android/novita.txt
+          files: android/LibreriaCarte.apk
+          make_latest: true

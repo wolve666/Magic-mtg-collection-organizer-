@@ -68,6 +68,7 @@ async function fbStart0(user){
   later();stat(db.cards.length+' righe');
   autoBackup();renderBk();
   if(typeof mzCloudStart=='function')mzCloudStart();
+  if(typeof casCloudStart=='function')casCloudStart();
 }
 const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
 const fbErr=e=>{const c=String((e&&e.code)||'')+' '+String((e&&e.message)||'');
@@ -82,7 +83,7 @@ async function fbInit(cfg){
   firebase.database().ref('.info/connected').on('value',x=>{fb.conn=!!x.val();if(fb.on)stat()});
   firebase.auth().onAuthStateChanged(u=>{
     if(u)fbStart(u).catch(e=>gmsg(fbErr(e)));
-    else{fb.on=false;fb.uid=null;if(fb.ref)fb.ref.off();if(typeof mzCloudStop=='function')mzCloudStop();stat()}
+    else{fb.on=false;fb.uid=null;if(fb.ref)fb.ref.off();if(typeof mzCloudStop=='function')mzCloudStop();if(typeof casCloudStop=='function')casCloudStop();stat()}
   });
 }
 function parseCfg(t){const o={};for(const m of t.matchAll(/([A-Za-z]\w*)\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];return o}

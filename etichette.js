@@ -21,18 +21,18 @@ function renderLab(fresh){
   const bs=boxSets(),keys=Object.keys(bs),ch=new Set(labChanged(bs));
   if(fresh){labSel.clear();ch.forEach(l=>labSel.add(l))}
   [...labSel].forEach(l=>{if(!bs[l])labSel.delete(l)});
-  $('#labBoxes').innerHTML=keys.length?keys.map(l=>`<label class="lbx"><input type="checkbox" data-l="${esc(l)}" ${labSel.has(l)?'checked':''}><span class="plate">${esc(l)}</span><span>${bs[l].map(ssi).join(' ')} <small>${bs[l].length} espansion${bs[l].length==1?'e':'i'}${ch.has(l)?' · nuova o cambiata':''}</small></span></label>`).join(''):'<small>Assegna prima una posizione alle carte: le scatole compaiono qui.</small>';
+  $('#labBoxes').innerHTML=keys.length?keys.map(l=>`<label class="lbx"><input type="checkbox" data-l="${esc(l)}" ${labSel.has(l)?'checked':''}><span class="plate" title="${esc(posName(l))}">${esc(l)}</span><span>${bs[l].map(ssi).join(' ')} <small>${bs[l].length} espansion${bs[l].length==1?'e':'i'}${ch.has(l)?' · nuova o cambiata':''}</small></span></label>`).join(''):'<small>Assegna prima una posizione alle carte: file e scatole compaiono qui.</small>';
   const sel=keys.filter(l=>labSel.has(l)),L=$('#labL').checked,S=$('#labS').checked;
   let h='';
   if(L&&sel.length){
-    h+='<div class="lb-h">Loghi per scatola (1 × 1 cm)</div>';
-    sel.forEach(l=>{h+=`<div class="lb-h" style="font-weight:600;margin-top:2mm">Scatola ${esc(l)}</div><div class="lb-row">${bs[l].map(s=>`<div class="lb-logo">${lsym(s)}</div>`).join('')}</div>`});
+    h+='<div class="lb-h">Loghi per fila o scatola (1 × 1 cm)</div>';
+    sel.forEach(l=>{h+=`<div class="lb-h" style="font-weight:600;margin-top:2mm">${esc(posName(l))}</div><div class="lb-row">${bs[l].map(s=>`<div class="lb-logo">${lsym(s)}</div>`).join('')}</div>`});
   }
   if(S&&sel.length){
     h+='<div class="lb-h" style="margin-top:5mm">Separatori (4 × 0,9 cm)</div><div class="lb-row">'+
       sel.map(l=>bs[l].map(s=>{const n=setName(s);return `<div class="lb-sep">${lsym(s)}<span class="${n.length>30?'sm':''}">${esc(n)}</span></div>`}).join('')).join('')+'</div>';
   }
-  $('#labPrev').innerHTML=h||'<small style="color:#555">Seleziona almeno una scatola e un tipo di etichetta.</small>';
+  $('#labPrev').innerHTML=h||'<small style="color:#555">Seleziona almeno una fila o scatola e un tipo di etichetta.</small>';
   $('#labPrint').disabled=!h;
   fixSym();
 }
@@ -44,7 +44,7 @@ $('#labNone').onclick=()=>{labSel.clear();renderLab()};
 $('#labPrint').onclick=()=>{
   const bs=boxSets(),p=labPrinted();
   $('#lab-print').innerHTML=$('#labPrev').innerHTML;
-  if(window.print)window.print();
+  if(typeof NAT!='undefined'&&NAT&&NAT.stampa)NAT.stampa().catch(()=>{});else if(window.print)window.print();
   labSel.forEach(l=>{if(bs[l])p[l]=bs[l]});
   try{localStorage.setItem('liblab',JSON.stringify(p))}catch(e){}
   renderLab();renderHome();

@@ -44,7 +44,7 @@ function rqOwned(){
   const f=rqK($('#sq').value),S=$('#ss').value.trim().toUpperCase(),N=$('#sn').value.trim().toLowerCase();
   const inf=c=>(db.info||{})[ik(c)]||{},act=f.length>=2||S||N||RQ.F.loc||(RQ.on&&rqFq()),B=RQ.F.loc;
   let m=[];
-  if(act)m=db.cards.filter(c=>(f.length<2?(!RQ.on||!rqFq()||RQ.on.has(c.name)):(rqK(c.name).includes(f)||(RQ.on&&RQ.on.has(c.name))))&&(!S||(c.set||'').toUpperCase()==S)&&(!N||String(c.num||'').toLowerCase()==N)&&(!B||String(c.loc||'')==B));
+  if(act)m=db.cards.filter(c=>(f.length<2?(!RQ.on||!rqFq()||RQ.on.has(c.name)):(rqK(c.name).includes(f)||(RQ.on&&RQ.on.has(c.name))))&&(!S||(c.set||'').toUpperCase()==S)&&(!N||String(c.num||'').toLowerCase()==N)&&(!B||posIn(c.loc,B)));
   m.sort((a,b)=>key(a.name).localeCompare(key(b.name))||String(a.set||'').localeCompare(String(b.set||''))||nat(a.num||'',b.num||''));
   const it=n=>{const r=RQ.res.find(x=>x.en==n);return r&&r.it&&r.it!=n?r.it:''};
   let h=`<small class="rqh">In collezione${act?` · ${m.length} stamp${m.length==1?'a':'e'}`:''}</small>`;
@@ -58,10 +58,10 @@ function rqOwned(){
 /* Colonna centrale: risultati da Scryfall */
 function rqList(){
   const f=rqK($('#sq').value),fq=rqFq(),el=$('#sr');
-  if(f.length<3&&!fq){el.innerHTML='<small class="rqh">Carte su Scryfall</small><small class="rqhint">'+(RQ.F.loc?'Nella colonna delle possedute trovi il contenuto della scatola '+esc(RQ.F.loc)+'.':'Scrivi almeno 3 lettere del nome, in italiano o in inglese, oppure usa i Filtri o Chiedi alla libreria.')+'</small>';return}
+  if(f.length<3&&!fq){el.innerHTML='<small class="rqh">Carte su Scryfall</small><small class="rqhint">'+(RQ.F.loc?'Nella colonna delle possedute trovi il contenuto di '+esc(/^C\d+$/.test(posNorm(RQ.F.loc))?'Cassetto '+posNorm(RQ.F.loc).slice(1):posName(posNorm(RQ.F.loc)))+'.':'Scrivi almeno 3 lettere del nome, in italiano o in inglese, oppure usa i Filtri o Chiedi alla libreria.')+'</small>';return}
   const sig=f+'|'+fq;
   if(RQ.q!=sig){el.innerHTML='<small class="rqh">Carte su Scryfall</small><small>Cerco su Scryfall…</small>';return}
-  const own=new Map(),B=RQ.F.loc;db.cards.forEach(c=>{if(B&&String(c.loc||'')!=B)return;const o=own.get(c.name)||{q:0,l:new Set()};o.q+=c.qty||0;if(c.loc)o.l.add(c.loc);own.set(c.name,o)});
+  const own=new Map(),B=RQ.F.loc;db.cards.forEach(c=>{if(B&&!posIn(c.loc,B))return;const o=own.get(c.name)||{q:0,l:new Set()};o.q+=c.qty||0;if(c.loc)o.l.add(c.loc);own.set(c.name,o)});
   const om=B&&RQ.F.own=='all'?'own':RQ.F.own,r=RQ.res.filter(x=>om=='all'||(om=='own')==own.has(x.en));
   let h=`<small class="rqh">Carte su Scryfall · ${r.length}${RQ.more?'+':''}</small>`;
   if(RQ.err)h+=`<p class="no">${esc(RQ.err)}</p>`;
@@ -127,7 +127,7 @@ function rqFdraw(){
     <label>Parola chiave<input data-rf="kw" value="${esc(F.kw)}" placeholder="Flying, Haste"></label>
     <label>Artista<input data-rf="a" value="${esc(F.a)}" placeholder="Rebecca Guay"></label></div>
   <div class="rqfg"><div class="mzlbl">Possesso</div>${mzSeg([['all','Tutte'],['own','Possedute'],['miss','Mancanti']],F.own,'rfo')}
-    <div class="rqfr"><label>Scatola<input data-rf="loc" value="${esc(F.loc)}" placeholder="12" inputmode="numeric"></label></div></div>
+    <div class="rqfr"><label>Posizione<input data-rf="loc" value="${esc(F.loc)}" placeholder="C2 o 2-3"></label></div></div>
   <div class="rqfg rqfr"><label>Ordina per<select data-rf="ord">${RQORD.map(([v,l])=>`<option value="${v}"${v==F.ord?' selected':''}>${l}</option>`).join('')}</select></label>
     <label>Verso<select data-rf="dir"><option value="auto"${F.dir=='auto'?' selected':''}>Automatico</option><option value="asc"${F.dir=='asc'?' selected':''}>Crescente</option><option value="desc"${F.dir=='desc'?' selected':''}>Decrescente</option></select></label></div>
   <div class="rqfg"><label>Sintassi Scryfall libera<input data-rf="raw" value="${esc(F.raw)}" placeholder="es. is:fullart o:&quot;+1/+1 counter&quot;"></label></div>
@@ -187,7 +187,7 @@ function rqDetail(){
   <div class="rqdw"><div class="rqim">${img?`<img class="card" src="${esc(img)}" alt="">`:''}${faces?'<button data-ra="flip">Gira la carta</button>':''}</div>
   <div class="rqinfo">${txt}<div class="mzlbl">Legalità</div><div class="rqlgs">${leg}</div><button class="mzia" data-ra="spg">✦ Spiegami</button><div id="rqsp">${RQ.spx&&RQ.spx.n==c.name?RQ.spx.h:''}</div></div></div>
   <div class="rqact"><div class="mzlbl">Aggiungi · ${sp}</div>
-    <div class="row"><input id="rqloc" placeholder="Scatola" size="6" value="${esc(ES.loc||'')}"><label class="rqck"><input type="checkbox" id="rqfoil"> Foil</label><button class="p" data-ra="col">+ Collezione</button></div>
+    <div class="row"><input id="rqloc" placeholder="Posizione" size="7" value="${esc(ES.loc||'')}"><label class="rqck"><input type="checkbox" id="rqfoil"> Foil</label><button class="p" data-ra="col">+ Collezione</button></div>
     <div class="row"><select id="rqdk">${dopts.map(([v,l])=>`<option value="${esc(v)}"${v==last?' selected':''}>${esc(l)}</option>`).join('')}</select><button data-ra="deck">+ Mazzo</button></div>
     <small id="rqmsg"></small></div>
   <div class="mzlbl">Stampe · ${RQ.pr.length||'…'}</div><div class="rqprs">${prints}</div>
@@ -197,13 +197,13 @@ function rqDetail(){
 function rqMsg(t){const m=$('#rqmsg');if(m)m.textContent=t}
 function rqAddCol(){
   const x=RQ.sel;if(!x){rqMsg('Prima scegli la stampa dall\'elenco qui sotto.');return}
-  const l=$('#rqloc').value.trim(),foil=$('#rqfoil').checked,S=x.set.toUpperCase();
+  const l=posNorm($('#rqloc').value),foil=$('#rqfoil').checked,S=x.set.toUpperCase();
   if(l!==ES.loc){ES.loc=l;try{localStorage.setItem('libesloc',l)}catch(_){}}
   let r=db.cards.find(c=>(c.sid==x.id||((c.set||'').toUpperCase()==S&&String(c.num||'')==x.collector_number&&key(c.name)==key(x.name)))&&(c.loc||'')==l);
   if(!r){r={sid:x.id,name:x.name,set:S,num:x.collector_number,qty:0,foil:0,loc:l};db.cards.push(r)}
   r.qty+=1;if(foil)r.foil=(r.foil||0)+1;
   db.info=db.info||{};db.info[ik(r)]={t:cat(x.type_line),i:rqImg(x)};db.sn=db.sn||{};db.sn[S]=x.set_name;
-  save();rqDetail();rqOwned();rqList();rqMsg(`Aggiunta in collezione${l?' nella scatola '+l:''}.`);
+  save();rqDetail();rqOwned();rqList();rqMsg(`Aggiunta in collezione${l?' in '+posName(l):''}.`);
 }
 async function rqAddDeck(){
   const v=$('#rqdk').value;if(!v)return;
@@ -219,7 +219,7 @@ function rqClose(fromPop){RQ.rc=null;RQ.cd=null;RQ.tok++;rqSetW();ricerca();if(!
 
 /* Chiedi alla libreria: l'IA (Workers AI tramite il Worker) traduce la richiesta in filtri o nomi,
    poi tutto viene verificato su Scryfall e sulla collezione come una ricerca normale. */
-const RQAIEX=['rimozioni bianche per commander che non ho','terre che producono due colori del blocco Tempest','creature verdi sotto i 3 mana con travolgere che ho','combo con Thassa\'s Oracle','sostituti economici di Rhystic Study','cosa c\'è nella scatola 12'];
+const RQAIEX=['rimozioni bianche per commander che non ho','terre che producono due colori del blocco Tempest','creature verdi sotto i 3 mana con travolgere che ho','combo con Thassa\'s Oracle','sostituti economici di Rhystic Study','cosa c\'è nel cassetto 2'];
 const rqAiW=()=>((typeof SP!='undefined'&&SP.w)||'https://libreria-combo.wolve666.workers.dev').replace(/\/+$/,'');
 function rqAiC(){try{return JSON.parse(localStorage.getItem('libai')||'{}')}catch(e){return{}}}
 function rqAiSave(k,v){try{const c=rqAiC();c[k]=v;const ks=Object.keys(c);if(ks.length>150)delete c[ks[0]];localStorage.setItem('libai',JSON.stringify(c))}catch(e){}}
@@ -232,7 +232,7 @@ function rqAiDraw(){
   if(r.modo=='elenco')ch.push(`Elenco di ${A.nomi.length} carte`);
   if(r.modo=='combo')ch.push(`Pezzi di combo con ${r.carta}`+(A.nc?` · ${A.nc} combo`:''));
   if(RQ.F.own=='own'||RQ.F.loc)ch.push('Solo possedute');if(RQ.F.own=='miss')ch.push('Solo mancanti');
-  if(RQ.F.loc)ch.push('Scatola '+RQ.F.loc);
+  if(RQ.F.loc)ch.push(/^C\d+$/.test(posNorm(RQ.F.loc))?'Cassetto '+posNorm(RQ.F.loc).slice(1):posName(posNorm(RQ.F.loc)));
   const ON={edhrec:'Più giocate',cmc:'Per costo di mana',released:'Più recenti',rarity:'Per rarità'};if(ON[RQ.F.ord])ch.push(ON[RQ.F.ord]);
   el.innerHTML=`<small class="rqhint">Ho capito: ${esc(r.spiega||'')}</small><div class="rqach">${ch.map(x=>`<span>${esc(x)}</span>`).join('')}<button class="lnk" data-qa="edit">Modifica nei Filtri</button><button class="lnk" data-qa="clr">Cancella</button></div>${r.modo=='filtri'&&r.q?`<code class="rqaq">${esc(r.q)}</code>`:''}`;
 }
@@ -247,7 +247,7 @@ async function rqAsk(txt){
   }
   if(id!=RQ.atok)return;
   const F=RQ.F,A={r,nomi:null};
-  Object.assign(F,{c:new Set(),cm:'eq',r:new Set(),t:'',st:'',mv:'',pw:'',tg:'',fmt:'',cmd:false,o:'',kw:'',a:'',own:r.possesso||'all',loc:String(r.scatola||'').trim(),ord:RQORD.some(([v])=>v==r.ordine)?r.ordine:'name',dir:'auto',raw:''});
+  Object.assign(F,{c:new Set(),cm:'eq',r:new Set(),t:'',st:'',mv:'',pw:'',tg:'',fmt:'',cmd:false,o:'',kw:'',a:'',own:r.possesso||'all',loc:posNorm(r.scatola||''),ord:RQORD.some(([v])=>v==r.ordine)?r.ordine:'name',dir:'auto',raw:''});
   let nomi=null;
   if(r.modo=='combo'&&r.carta){
     try{const cb=await spCombos(r.carta);A.nc=cb.length;const s=new Set();cb.forEach(v=>v.pcs.forEach(p=>{if(key(p.n)!=key(r.carta))s.add(p.n)}));nomi=[r.carta,...[...s].slice(0,30)]}
@@ -295,7 +295,7 @@ $('#rqf').addEventListener('click',e=>{
   else return;
   rqFdraw();rqGo();
 });
-const rqFin=e=>{const t=e.target,k=t.dataset&&t.dataset.rf;if(!k)return;RQ.F[k]=t.type=='checkbox'?t.checked:(k=='loc'?t.value.trim():t.value);rqGo()};
+const rqFin=e=>{const t=e.target,k=t.dataset&&t.dataset.rf;if(!k)return;RQ.F[k]=t.type=='checkbox'?t.checked:(k=='loc'?posNorm(t.value):t.value);rqGo()};
 $('#rqf').addEventListener('change',rqFin);
 $('#rqf').addEventListener('input',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='checkbox')rqFin(e)});
 $('#sr').onclick=e=>{

@@ -662,3 +662,73 @@ body:has(#shSp.on) .mzmain{padding-right:440px}
 .answ{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
 .answ .n{flex:1;min-width:0}
 .answ s{color:var(--muted)}
+/* v3.13.0: cassetti e file */
+.casg{margin:0 0 14px}
+.casgh{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding:0 2px}
+.casgh b{font-family:'Cinzel',serif;font-size:15px;color:var(--softt,var(--ac))}
+.casgh small{color:var(--muted);font-size:12px}
+.shelf .box.vuota{opacity:.6}
+.shelf .box.vuota .plate{background:var(--surface2);color:var(--muted)}
+.bibb .plate,.bibr .plate,.casr .plate,.lbx .plate{display:inline-flex;height:24px;min-width:26px;font-size:12px;padding:0 6px;vertical-align:middle;margin:0}
+.cash{max-width:760px}
+.cas3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.cas3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.cas3 input{width:100%}
+.casd{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:10px 0;background:var(--surface2)}
+.casdh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.casdh b{font-family:'Cinzel',serif}
+.casdh label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.casdh input{width:64px;text-align:center}
+.casrw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.casr{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.casr input{width:70px;text-align:center;min-height:34px;padding:4px}
+.casr.ov small{color:var(--bad)}
+.cast{margin:16px 0 4px}
+.casconv .bibr select{flex:0 0 auto;max-width:56%}
+@media(max-width:520px){.cas3{grid-template-columns:1fr 1fr}.cas3 label:last-child{grid-column:1/-1}}
+/* v3.13.0: intestazione con il nome della sezione */
+#bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdl{display:flex;align-items:center;gap:11px;min-width:0}
+.hico{flex:0 0 36px;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--ac);color:var(--onac);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.25)}
+.hico svg{width:20px;height:20px;stroke:currentColor}
+.hico svg *{animation:none!important}
+.hdt{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.hdt .ttl{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdt .ttl.in{animation:hdin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes hdin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#bar .ver{all:unset;cursor:pointer;margin-top:3px;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+#bar .ver:hover,#bar .ver:focus-visible{color:var(--softt)}
+#bar .ver.nuova{color:var(--onac);background:var(--good);border-radius:4px;padding:1px 6px;margin-left:-2px}
+.hdr{display:flex;align-items:center;flex:0 0 auto}
+/* finestra di aggiornamento */
+.updw{position:fixed;inset:0;z-index:40;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}
+.updw.on{display:flex}
+.updb{width:min(420px,100%);background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--ac);border-radius:14px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.updb h3{margin:0 0 8px}
+.updb p{white-space:pre-line;font-size:14px;max-height:40vh;overflow:auto}
+.updbar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:10px 0 4px}
+.updbar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+/* nell'APK la barra di navigazione di Android non copre i tasti */
+html.apk body{padding-bottom:env(safe-area-inset-bottom)}
+#hshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;align-items:start}
+#hshelf>small{grid-column:1/-1}
+.casg{margin:0;background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid var(--border);border-radius:12px;padding:10px 10px 12px}
+.casg .shelf{grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.casg .box{min-height:78px;padding:8px 8px 10px}
+.casg .box .plate{margin-top:8px;min-width:34px;height:28px;font-size:14px}
+.casg .box .bq{font-size:11px}
+/* v3.13.0: telefono, barre di ricerca su due righe ordinate */
+@media(max-width:560px){
+  #escol .tbar{flex-wrap:wrap}
+  #escol .tbar .srch{flex:1 1 100%}
+  #escol .tbar .ib{flex:1 1 0}
+  #ric>.row:has(#sq){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+  #ric>.row #sq{grid-column:1/-1}
+  #ric>.row #ss,#ric>.row #sn{width:100%;min-width:0}
+  #home>.row:has(#casgo){flex-wrap:wrap;gap:8px}
+  #home>.row:has(#casgo) h3{flex:1 1 100%}
+  #home>.row:has(#casgo)>.row{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #home>.row:has(#casgo)>.row button{padding-left:6px;padding-right:6px;font-size:13px}
+  .hdt .ttl{font-size:17px}
+}
+html.apk .noapk{display:none}

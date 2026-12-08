@@ -3,7 +3,7 @@
 ['#cn','#sq'].forEach(s=>$(s).addEventListener('input',e=>ac(e.target)));
 $('#add').onclick=()=>{
   const n=$('#cn').value.trim();if(!n)return;
-  const s=$('#cs').value.trim().toUpperCase(),nu=$('#cnu').value.trim(),l=$('#cl').value.trim(),q=+$('#cq').value||1;
+  const s=$('#cs').value.trim().toUpperCase(),nu=$('#cnu').value.trim(),l=posNorm($('#cl').value),q=+$('#cq').value||1;
   const e=db.cards.find(c=>key(c.name)==key(n)&&c.set==s&&(c.num||'')==nu&&c.loc==l);
   e?e.qty+=q:db.cards.push({name:n,set:s,num:nu,qty:q,loc:l});
   save();$('#cn').value='';$('#cs').value='';$('#cnu').value='';renderCol();$('#cn').focus();
@@ -110,13 +110,13 @@ $('#pv').onpointerleave=$('#pv').onpointerup=()=>{const t=$('#tl');if(t)t.style.
 ['#cfl','#cfe','#cfc','#cg'].forEach(x=>$(x).onchange=renderCol);
 $('#enr').onclick=async()=>{try{await enrich();renderCol()}catch(x){alert(x.message)}};
 $('#ct').onchange=e=>{
-  if(e.target.className=='le'){db.cards[+e.target.dataset.i].loc=e.target.value.trim();save()}
+  if(e.target.className=='le'){db.cards[+e.target.dataset.i].loc=e.target.value=posNorm(e.target.value);save()}
   else if(e.target.className=='pk'){const c=db.cards[+e.target.dataset.i];e.target.checked?picked.add(c):picked.delete(c);const cc=e.target.closest&&e.target.closest('.cc');if(cc)cc.classList.toggle('on',e.target.checked);updSel()}
 };
 $('#selall').onclick=()=>{shown.forEach(c=>picked.add(c));closeSheet(true);renderCol()};
 $('#selnone').onclick=()=>{picked.clear();renderCol()};
 $('#ba').onclick=()=>{
-  const l=$('#bl').value.trim();
+  const l=posNorm($('#bl').value);$('#bl').value=l;
   if(!picked.size){alert('Seleziona prima qualche carta.');return}
   if(!l&&!confirm('Posizione vuota: tolgo la posizione alle carte selezionate?'))return;
   const had=[...picked].filter(c=>c.loc&&c.loc!=l).length;
@@ -141,6 +141,7 @@ $('#clr').onclick=()=>{
   db={cards:[]};picked.clear();save();$('#prog').textContent='';renderCol();
 };
 $('#exp').onclick=()=>{
+  if(typeof NAT!='undefined'&&NAT&&NAT.salva){NAT.salva({nome:'libreria.json',testo:JSON.stringify(db)}).then(r=>alert('Salvato in Download: '+(r&&r.nome||'libreria.json'))).catch(e=>alert('Esportazione non riuscita: '+(e.message||e)));return}
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
   a.download='libreria.json';a.click();

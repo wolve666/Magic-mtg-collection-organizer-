@@ -240,7 +240,7 @@ function anDraw(){
   const pip={W:0,U:0,B:0,R:0,G:0};sp.forEach(c=>{(String(c.m||'').match(/\{[^}]+\}/g)||[]).forEach(s=>{for(const k in pip)if(s.includes(k))pip[k]+=(c.q||1)})});
   const ptot=Object.values(pip).reduce((a,b)=>a+b,0),PC={W:'#efe7c8',U:'#3b82c4',B:'#6f5f68',R:'#d24b33',G:'#3f9b5a'},PN={W:'bianche',U:'blu',B:'nere',R:'rosse',G:'verdi'},nl=mzQ(lands);
   const cmb=R.combo;
-  const tiles=[[n,`carte${d.k=='b'?' nel pool':''}`],[avg.toFixed(2).replace('.',','),'costo medio'],[nl,'terre'],[`${own}/${n}`,`possedute${miss.length?` · ${n-own} mancanti`:''}`],[locs.size,'scatole da aprire'],[cmb?`${cmb.inc.length} + ${cmb.alm.length}`:SP.w?'…':'—','combo · quasi combo']];
+  const tiles=[[n,`carte${d.k=='b'?' nel pool':''}`],[avg.toFixed(2).replace('.',','),'costo medio'],[nl,'terre'],[`${own}/${n}`,`possedute${miss.length?` · ${n-own} mancanti`:''}`],[locs.size,'posizioni da aprire'],[cmb?`${cmb.inc.length} + ${cmb.alm.length}`:SP.w?'…':'—','combo · quasi combo']];
   const roles=R.roles?SPROLES.map(([k,l,,t])=>{const a=R.roles[k],v=mzQ(pool.filter(c=>a.includes(c.n))),tg=k=='cnt'?(pip.U?3:0):t;
     return `<button class="anrole${AN.role==k?' on':''}" data-ar="${k}"><span>${l}</span><span class="spbar${tg&&v<tg?' w':''}"><i style="width:${tg?Math.min(100,Math.round(v/tg*100)):v?100:0}%"></i></span><b>${v}${tg?` / ${tg}`:''}</b></button>`+
       (AN.role==k?`<div class="anlist">${a.length?a.map(x=>{const c=pool.find(y=>y.n==x);return esc(c?mzName(d,c):x)}).join(' · '):'Nessuna carta con questo ruolo.'}</div>`:'')}).join(''):'<small class="spw">Leggo i ruoli da Scryfall…</small>';

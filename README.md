@@ -1,6 +1,6 @@
 # Libreria Carte
 
-![versione](https://img.shields.io/badge/versione-2.5.1-1d3a6b) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
+![versione](https://img.shields.io/badge/versione-3.13.0-e0791f) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
 
 App personale per gestire una collezione di carte **Magic: The Gathering** organizzata in scatole: sai sempre **se possiedi una carta, in quale stampa e in quale scatola si trova**, prepari i mazzi spuntando le carte man mano che le prendi e stampi le etichette per le scatole.
 
@@ -69,6 +69,16 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - Più stretta. Il menu con i nomi si apre a tendina **sopra** la sezione, senza spostare niente, e si chiude toccando fuori o con il tasto indietro.
 - Un tocco su un'altra icona apre quella sezione; un secondo tocco sull'icona già scelta apre il menu.
 - Icone animate alla selezione: la casa saltella, le spunte si disegnano, le carte si aprono a ventaglio, i livelli delle espansioni si aprono e si reimpilano, la lente manda un riflesso, la nuvola fluttua e sincronizza.
+
+### Cassetti e file (v3.13)
+
+- Le posizioni si scrivono **C2-F3** (cassetto 2, fila 3); si può digitare anche `2-3`, `2.3` o `2 3`. Nella Ricerca `C2` mostra tutto il cassetto.
+- Home → **Cassetti**: numero di cassetti, file per cassetto, capienza di ogni fila (anche fila per fila), conversione delle vecchie scatole con "Proponi in ordine" e "Annulla l'ultima conversione". Le impostazioni si sincronizzano con Firebase.
+- Pressione lunga su una fila nella Home: capienza di quella fila.
+
+### App per Android (v3.13)
+
+L'APK (cartella `android/`, compilata da GitHub Actions) apre l'app di GitHub Pages: i contenuti si aggiornano da soli. Gli aggiornamenti dell'APK compaiono come finestra o come versione colorata in alto e si installano dentro l'app. Segreti del repo: `KEYSTORE_B64`, `KEYSTORE_PASS`. Per una nuova APK: cambia `android/versione.txt` (e `android/novita.txt`).
 
 ### Ricerca
 - **Tre colonne** (v3.4): al centro le carte trovate su Scryfall, a destra, più stretta, le stampe che possiedi con la scatola. Toccando una carta si apre a sinistra la scheda completa: testo in italiano e inglese ufficiale, legalità, tutte le stampe divise per espansione e sottoespansione con la tua scatola, carte collegate, rulings. Dalla scheda aggiungi la stampa scelta alla collezione (scatola e foil) o a una bozza, un mazzo o la wishlist.

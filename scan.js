@@ -175,7 +175,7 @@ function scDraw(scroll){
     const o=scOwn(x),oq=o.reduce((a,c)=>a+c.qty,0),st=x.alts?'dub':o.length?'own':'ok',ob=[...new Set(o.map(c=>c.loc||'–'))].sort(nat).join(', ');
     return `<div class="scit${x.alts?' dub':''}"><div class="scth">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}</div>
     <div><div class="scn">${esc(x.pn||x.name)}<span class="scst ${st}">${{ok:'sicura',dub:'da controllare',own:'già posseduta'}[st]}</span></div>
-    <small>${ssi(x.set)} ${esc(x.set)}${x.num?' #'+esc(x.num):''} · ${esc(String(x.lang).toUpperCase())}${x.pn?' · '+esc(x.name):''}${oq?` · già ${oq} in scatola ${esc(ob)}`:''}</small></div>
+    <small>${ssi(x.set)} ${esc(x.set)}${x.num?' #'+esc(x.num):''} · ${esc(String(x.lang).toUpperCase())}${x.pn?' · '+esc(x.name):''}${oq?` · già ${oq} in ${esc(ob)}`:''}</small></div>
     <div class="scac"><button class="f${x.f?' on':''}" data-a="f" data-i="${i}" aria-label="Foil">✦</button><button data-a="m" data-i="${i}" aria-label="Una in meno">−</button><b>${x.q}</b><button data-a="p" data-i="${i}" aria-label="Una in più">+</button><input data-a="b" data-i="${i}" value="${esc(x.b||'')}" placeholder="Box" aria-label="Scatola"><button data-a="x" data-i="${i}" aria-label="Scarta">✕</button></div>
     ${x.alts?`<div class="scal"><small>Quale stampa?</small>${x.alts.map((a,j)=>`<button data-a="s" data-i="${i}" data-j="${j}" title="${esc(a.sn)}">${ssi(a.set)} ${esc(a.set)} #${esc(a.num)}</button>`).join('')}</div>`:''}</div>`}).join('')
     :'<p class="scem">Nessuna carta in coda: inquadra una carta per iniziare.</p>';
@@ -188,8 +188,8 @@ $('#scql').onclick=e=>{
       const d=SC.q.find(y=>y!==x&&!y.alts&&y.sid==x.sid&&!!y.f==!!x.f&&(y.b||'')==(x.b||''));if(d){d.q+=x.q;SC.q.splice(i,1)}}})[b.dataset.a]();
   scSave();scDraw();
 };
-$('#scql').onchange=e=>{const t=e.target;if(t.dataset.a=='b'&&SC.q[+t.dataset.i]){SC.q[+t.dataset.i].b=t.value.trim();scSave()}};
-$('#scall').onclick=()=>{const v=$('#scbox').value.trim();SC.q.forEach(x=>x.b=v);scSave();scDraw()};
+$('#scql').onchange=e=>{const t=e.target;if(t.dataset.a=='b'&&SC.q[+t.dataset.i]){SC.q[+t.dataset.i].b=t.value=posNorm(t.value);scSave()}};
+$('#scall').onclick=()=>{const v=posNorm($('#scbox').value);$('#scbox').value=v;SC.q.forEach(x=>x.b=v);scSave();scDraw()};
 $('#scclr').onclick=()=>{if(!SC.q.length)return;if($('#scclr').dataset.c!='1'){$('#scclr').dataset.c='1';$('#scclr').textContent='Tocca ancora per svuotare';setTimeout(()=>{$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'},2500);return}
   SC.q=[];scSave();scDraw();$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'};
 $('#scok').onclick=()=>{
@@ -218,7 +218,7 @@ $('#scmode').onchange=e=>{SC.mode=e.target.value;$('#scam').dataset.m=SC.mode;tr
 $('#scgo').onclick=scStart;
 $('#scsc').onchange=e=>{SC.sc=e.target.value;try{localStorage.setItem('libscansc',SC.sc)}catch(_){}scMsg(SC.sc?'Scansiono solo: '+esc(scScName()):'Scansiono tutte le espansioni')};
 $('#sctor').onclick=()=>{const t=SC.st&&SC.st.getVideoTracks()[0];if(!t)return;SC.torch=!SC.torch;t.applyConstraints({advanced:[{torch:SC.torch}]}).catch(()=>{});$('#sctor').classList.toggle('on',SC.torch)};
-$('#scbox').onchange=e=>{const l=e.target.value.trim();if(typeof ES!='undefined'){ES.loc=l;try{localStorage.setItem('libesloc',l)}catch(_){}}};
+$('#scbox').onchange=e=>{const l=e.target.value=posNorm(e.target.value);if(typeof ES!='undefined'){ES.loc=l;try{localStorage.setItem('libesloc',l)}catch(_){}}};
 $('#scqb').onclick=()=>openSheet('shScq');
 ['#scgoH','#scanbtn'].forEach(s=>{const b=$(s);if(b)b.onclick=()=>go('scn')});
 function scnShow(){

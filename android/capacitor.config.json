@@ -1,0 +1,12 @@
+{
+  "appId": "it.educk.libreria",
+  "appName": "Libreria Carte",
+  "webDir": "www",
+  "server": {
+    "url": "https://wolve666.github.io/Magic-mtg-collection-organizer-/",
+    "allowNavigation": ["wolve666.github.io"],
+    "errorPath": "offline.html"
+  },
+  "android": { "allowMixedContent": false, "appendUserAgent": "LibreriaCarteApp", "backgroundColor": "#1d1714" },
+  "plugins": { "CapacitorHttp": { "enabled": false } }
+}

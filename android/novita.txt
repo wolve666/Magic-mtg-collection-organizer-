@@ -1,0 +1,1 @@
+Prima versione per Android: la Libreria Carte in un'app, con i contenuti che si aggiornano da soli, fotocamera per la scansione, stampa delle etichette e aggiornamenti dentro l'app.

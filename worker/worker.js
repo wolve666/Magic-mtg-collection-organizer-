@@ -6,7 +6,7 @@
    con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall.
    Dalla v3.11.0 /chiedi accetta anche tipo "mazzo" (costruisci una bozza), "completa" (cosa manca) e "spiega" (spiega una carta).
    Dalla v3.12.0 anche "posto" (scatola per le espansioni nuove), "riordina" (spostamenti tra scatole), "racconta" (la collezione
-   in parole) e "analisi" (commento dell'Analisi mazzo). All'IA arrivano solo conteggi e nomi di espansioni o carte del mazzo. */
+   in parole) e "analisi" (commento dell'Analisi mazzo). Dalla v3.13.0 le posizioni possono essere file di cassetto (C2-F3). All'IA arrivano solo conteggi e nomi di espansioni o carte del mazzo. */
 const ORIGINI=['https://wolve666.github.io','http://localhost','http://127.0.0.1'];
 const API='https://backend.commanderspellbook.com';
 
@@ -54,7 +54,7 @@ Reply with ONE JSON object only, no other text:
 - "elenco": the user wants recommendations, opinions or similarity ("migliori", "alternative a", "sostituti economici di", "carte simili a") that syntax cannot express. Put up to 20 real card names in English in "carte". Prefer well-known cards.
 - "combo": the user asks for combos with one card. Put its English name in "carta".
 - Translate Italian card names to the official English name. Italian colors: bianco w, blu u, nero b, rosso r, verde g, incolore c.
-- "possesso": "own" if the user says ho, possiedo, mie, in collezione, nella scatola; "miss" if non ho, mi mancano, da comprare; otherwise "all". If a box number (scatola) is named, set "scatola" to it and "possesso" to "own".
+- "possesso": "own" if the user says ho, possiedo, mie, in collezione, nella scatola; "miss" if non ho, mi mancano, da comprare; otherwise "all". If a storage position is named, set "scatola" to it and "possesso" to "own": a box number as is ("scatola 12" -> "12"), a drawer row as C<drawer>-F<row> ("cassetto 2 fila 3" -> "C2-F3"), a whole drawer as C<drawer> ("cassetto 2" -> "C2").
 - "ordine": "edhrec" for migliori, più giocate, popolari; "cmc" for più economiche di mana; otherwise "name".
 - "spiega": what you understood, in Italian, at most 10 words.
 Example: "creature verdi sotto i 3 mana con travolgere che ho nella scatola 12" -> {"modo":"filtri","q":"t:creature c=g mv<=2 kw:trample","carte":[],"carta":"","possesso":"own","scatola":"12","ordine":"name","spiega":"Creature verdi, mana 2 o meno, travolgere"}
@@ -79,27 +79,30 @@ const AI_SPIEGA=`You explain Magic: The Gathering cards in simple, friendly Ital
 You get the card name, its official rules text, its official rulings and maybe the names of the cards in the user's draft deck.
 Reply with ONE JSON object only, no other text:
 {"cosa":"","come":"","ruling":[""],"lega":[""],"consiglio":""}
-- "cosa": what the card does, plainly, 1-3 sentences. Use official Italian Magic terms (tappa, stappa, pedina, segnalino, cimitero, esilio, mana, lancia, innesco...).
+- "cosa": what the card does, plainly, 1-3 sentences. Use official Italian Magic terms (tappa, stappa, segnalino, cimitero, esilio, mana, lancia, abilità innescata...).
+- Name the card by its real card type from the type line (artefatto, creatura, incantesimo, istantaneo, stregoneria, terra, planeswalker): "pedina" means ONLY a token created by an effect, never the card itself.
 - "come": how and when to play it well, common interactions or traps, 1-3 sentences.
 - "ruling": up to 4 of the given rulings rewritten as short Italian sentences, only the useful ones. Empty array if none are given.
 - "lega": names (exactly as given) of up to 6 cards from the draft that work especially well with it. Empty if no draft is given.
 - "consiglio": one short tip about this card in that draft, or empty.
 Never invent rules: rely on the given text and rulings.`;
-const AI_POSTO=`You help organize a physical Magic: The Gathering collection stored in numbered boxes.
-You get the box capacity, the boxes with their sets (code, name, year, block, card count) and the NEW sets that have no box yet.
+const AI_POSTO=`You help organize a physical Magic: The Gathering collection.
+Cards live in positions: drawer rows coded C<drawer>-F<row> (C2-F3 = drawer 2, row 3; the order is C1-F1, C1-F2, ... then C2-F1, ...) and, for older parts of the collection, plain numbered boxes.
+You get the default capacity, the positions in use with their sets (code, name, year, block, card count) and own capacity, the empty positions ready to use ("posizioni_libere") and the NEW sets that have no position yet.
 Reply with ONE JSON object only, no other text:
-{"assegna":[{"c":"SET CODE","b":"box number","perche":""}],"spiega":""}
-- Give every new set a box. Prefer the box that holds the same block or sets released close in time, so the shelf stays in chronological/block order.
-- Never exceed the capacity of a box: if the natural box is too full, use the nearest box with room or the next new number after the highest box.
-- "perche": Italian, max 12 words. "spiega": Italian, max 25 words. Use only the given set codes and box numbers (or one new number).`;
-const AI_RIORDINA=`You help organize a physical Magic: The Gathering collection stored in numbered boxes.
-You get the box capacity and the boxes with their sets (code, name, year, block, card count).
+{"assegna":[{"c":"SET CODE","b":"position","perche":""}],"spiega":""}
+- Give every new set a position. Prefer the position that holds the same block or sets released close in time, so the storage stays in chronological/block order.
+- Never exceed the capacity of a position: if the natural one is too full, use the nearest position with room or the first of "posizioni_libere" (or, if that list is empty, the given "prossima_scatola_nuova").
+- "perche": Italian, max 12 words. "spiega": Italian, max 25 words. Use only the given set codes and positions.`;
+const AI_RIORDINA=`You help organize a physical Magic: The Gathering collection.
+Cards live in positions: drawer rows coded C<drawer>-F<row> (C2-F3 = drawer 2, row 3; the order is C1-F1, C1-F2, ... then C2-F1, ...) and, for older parts of the collection, plain numbered boxes.
+You get the default capacity, the positions in use with their sets (code, name, year, block, card count) and own capacity, and the empty positions ready to use ("posizioni_libere").
 Reply with ONE JSON object only, no other text:
-{"mosse":[{"c":"SET CODE","da":"box","a":"box","perche":""}],"spiega":""}
-- Propose at most 8 moves of whole sets between boxes so that: no box exceeds the capacity, sets of the same block stay together, boxes follow release order where it is cheap to do.
+{"mosse":[{"c":"SET CODE","da":"position","a":"position","perche":""}],"spiega":""}
+- Propose at most 8 moves of whole sets between positions so that: no position exceeds its capacity, sets of the same block stay together, positions follow release order where it is cheap to do.
 - Prefer few moves of small sets. If everything is already fine, return an empty "mosse" and say so.
-- A move can target a new box number (next after the highest) only if needed.
-- "perche": Italian, max 12 words. "spiega": Italian, max 30 words. Use only the given codes and boxes.`;
+- A move can target an empty position from "posizioni_libere" (or "prossima_scatola_nuova") only if needed.
+- "perche": Italian, max 12 words. "spiega": Italian, max 30 words. Use only the given codes and positions.`;
 const AI_RACCONTA=`You describe a Magic: The Gathering collection to its owner, in warm, lively Italian, like a friendly librarian.
 You get statistics computed by the app. Reply with ONE JSON object only, no other text:
 {"titolo":"","testo":"","curiosita":[""]}

@@ -4,6 +4,7 @@
 <title>Libreria Carte</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d1714">
+<meta name="app-version" content="3.13.0">
 <link rel="icon" href="libreria.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,7 +29,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div><span class="ttl">Libreria Carte</span><span class="ver">v3.12.0</span></div><div><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div class="hdl"><span class="hico" id="hico" aria-hidden="true"></span><div class="hdt"><span class="ttl" id="hsec">La tua libreria</span><button class="ver" id="verb" title="Verifica aggiornamenti">Libreria Carte · v<span id="vern">3.13.0</span></button></div></div><div class="hdr"><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="navbg"></div>
 <div id="top">
 <nav>
@@ -46,14 +47,14 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <section id="home" class="on">
 <div class="hero"><img src="icon-192.png" alt=""><div><div class="hn" id="hn">0</div><small>carte in collezione</small></div></div>
 <div class="stats" id="hs"></div>
-<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Le tue scatole</h3><div class="row" style="margin:0"><button id="scgoH" class="p">Scansiona</button><button id="labgo">Etichette</button></div></div>
+<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cassetti e file</h3><div class="row" style="margin:0"><button id="scgoH" class="p">Scansiona</button><button id="labgo">Etichette</button><button id="casgo">Cassetti</button></div></div>
 <div class="shelf" id="hshelf"></div>
 <div class="bib" id="bib"></div>
 </section>
 
 <section id="lab">
-<h3>Etichette per le scatole</h3>
-<p><small>Loghi 1 × 1 cm: uno per ogni espansione presente nella scatola, da attaccare fuori. Separatori 4 × 0,9 cm: simbolo e nome, uno per ogni espansione dentro la scatola.</small></p>
+<h3>Etichette per scatole e file</h3>
+<p><small>Loghi 1 × 1 cm: uno per ogni espansione presente nella fila (o nella scatola), da attaccare sul fronte. Separatori 4 × 0,9 cm: simbolo e nome, uno per ogni espansione.</small></p>
 <div class="row"><label><input type="checkbox" id="labL" checked> Loghi 1 × 1 cm</label><label><input type="checkbox" id="labS" checked> Separatori 4 × 0,9 cm</label></div>
 <div class="row"><button id="labNew">Nuove o cambiate</button><button id="labAll">Tutte</button><button id="labNone">Nessuna</button></div>
 <div id="labBoxes"></div>
@@ -102,7 +103,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="ct"></div>
 <div id="selbar">
 <div class="srow"><b id="selc"></b><button class="lnk" id="selnone">Deseleziona</button></div>
-<div class="srow"><input id="bl" placeholder="Posizione da assegnare"><button class="p" id="ba">Assegna</button></div>
+<div class="srow"><input id="bl" placeholder="Posizione da assegnare (es. 2-3)"><button class="p" id="ba">Assegna</button></div>
 </div>
 <div class="bsheet" id="shFilt" role="dialog" aria-label="Filtri">
 <div class="grab"></div><h3>Filtri <button class="lnk shx">Chiudi</button></h3>
@@ -113,8 +114,8 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div class="grab"></div><h3>Aggiungi carta <button class="lnk shx">Chiudi</button></h3>
 <div class="row"><input id="cn" list="ac" placeholder="Nome carta" style="flex:1 1 100%"></div>
 <div class="row"><input id="cs" placeholder="Set" aria-label="Set"><input id="cnu" placeholder="N°" aria-label="Numero"><input id="cq" type="number" min="1" value="1" aria-label="Quantità"></div>
-<div class="row"><input id="cl" placeholder="Posizione (es. 12)" aria-label="Posizione"><button class="p" id="add">Aggiungi</button></div>
-<small>La posizione resta compilata dopo ogni aggiunta: cambiala solo quando passi alla scatola successiva.</small>
+<div class="row"><input id="cl" placeholder="Posizione (es. 2-3)" aria-label="Posizione"><button class="p" id="add">Aggiungi</button></div>
+<small>La posizione resta compilata dopo ogni aggiunta: cambiala solo quando passi alla fila successiva.</small>
 </div>
 <div class="bsheet" id="shMore" role="dialog" aria-label="Altre azioni">
 <div class="grab"></div><h3>Altre azioni <button class="lnk shx">Chiudi</button></h3>
@@ -142,10 +143,10 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div class="scfl" id="scfl"></div>
 <div class="scoff" id="scoff"><button class="p" id="scgo">Avvia fotocamera</button></div>
 </div>
-<div class="row scopt"><label>Scatola <input id="scbox" size="5" placeholder="es. 12"></label><label>Lettura <select id="scmode"><option value="a">Automatica</option><option value="n">Sigla e numero</option><option value="o">Solo nome (carte vecchie)</option></select></label><button id="scqb" class="scqb">Coda · 0</button></div>
+<div class="row scopt"><label>Posizione <input id="scbox" size="6" placeholder="es. 2-3"></label><label>Lettura <select id="scmode"><option value="a">Automatica</option><option value="n">Sigla e numero</option><option value="o">Solo nome (carte vecchie)</option></select></label><button id="scqb" class="scqb">Coda · 0</button></div>
 </div>
 <div class="bsheet scqs" id="shScq" role="dialog" aria-label="Carte da confermare"><div class="grab"></div>
-<div class="scqh"><h3>Da confermare <small id="scqc"></small></h3><button id="scall">Tutte nella scatola scelta</button></div>
+<div class="scqh"><h3>Da confermare <small id="scqc"></small></h3><button id="scall">Tutte nella posizione scelta</button></div>
 <div id="scql"></div>
 <div class="row scft"><button id="scclr">Svuota coda</button><button class="p" id="scok">Aggiungi alla collezione</button></div>
 <small id="scmsg"></small>
@@ -163,10 +164,12 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <small>Una copia al giorno nel cloud, al primo collegamento della giornata. Si tengono gli ultimi 7 giorni.</small>
 <div id="bklist"></div>
 <div class="row"><button id="bknow">Fai un backup adesso</button></div>
-<div class="row"><button id="fix">Aggiorna l'app (svuota la copia salvata)</button></div>
+<div class="row"><button id="fix">Aggiorna l'app (svuota la copia salvata)</button><button id="apkdl" class="noapk">Scarica l'app per Android</button></div>
 <small>Se l'app resta ferma sul logo, apri nel browser l'indirizzo dell'app seguito da <b>?reset=1</b> (cancella solo i dati di questa app su questo dispositivo: tornano dal cloud) oppure <b>?safe=1</b> (parte senza collegarsi al cloud).</small>
 </section>
 <div id="shbg"></div>
+<div class="updw" id="updw" role="dialog" aria-label="Aggiornamento"><div class="updb"><h3 id="updt">Nuova versione</h3><p id="updn"></p><div class="updbar" id="updbar" hidden><i id="updp"></i></div><small id="upds"></small><div class="row"><button id="upddo" class="p">Aggiorna</button><button id="updno">Più tardi</button></div></div></div>
+<div class="bsheet cash" id="shCas" role="dialog" aria-label="Cassetti e file"><div class="grab"></div><h3>Cassetti e file <button class="lnk shx">Chiudi</button></h3><div id="casx"></div></div>
 <div id="pv" style="display:none;position:fixed;inset:0;background:#000c;z-index:9;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center"></div>
 <datalist id="ac"></datalist>
 <div id="lab-print"></div>
@@ -181,9 +184,11 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <script src="mazzi.js"></script>
 <script src="spunti.js"></script>
 <script src="ia.js"></script>
+<script src="cassetti.js"></script>
 <script src="bib.js"></script>
 <script src="loghi.js"></script>
 <script src="espansioni.js"></script>
 <script src="scan.js"></script>
 <script src="ui.js"></script>
+<script src="apk.js"></script>
 </body></html>

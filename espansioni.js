@@ -186,4 +186,4 @@ $('#es').addEventListener('click',e=>{
 });
 $('#esq').addEventListener('input',e=>{ES.q=e.target.value;esList()});
 $('#esord').addEventListener('change',e=>{ES.ord=e.target.value;esList()});
-$('#es').addEventListener('change',e=>{if(e.target.id=='essub'){ES.sub=e.target.value;esMain();return}if(e.target.id=='esloc'){ES.loc=e.target.value.trim();try{localStorage.setItem('libesloc',ES.loc)}catch(_){}}});
+$('#es').addEventListener('change',e=>{if(e.target.id=='essub'){ES.sub=e.target.value;esMain();return}if(e.target.id=='esloc'){ES.loc=e.target.value=posNorm(e.target.value);try{localStorage.setItem('libesloc',ES.loc)}catch(_){}}});
