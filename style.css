@@ -732,3 +732,15 @@ html.apk body{padding-bottom:env(safe-area-inset-bottom)}
   .hdt .ttl{font-size:17px}
 }
 html.apk .noapk{display:none}
+/* v3.13.1: telefono, niente più zone fuori schermo */
+.split,.mzw{grid-template-columns:minmax(0,1fr)}
+@media(min-width:720px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:900px){.mzw{grid-template-columns:250px minmax(0,1fr)}}
+#hshelf{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
+.bsheet:not(.ansh):not(.spsh){max-height:85dvh}
+.bsheet{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+@media(max-height:480px) and (orientation:landscape){nav button,body.navw nav button{height:42px;min-height:42px}}
+#dl .item{flex-wrap:wrap;row-gap:6px}
+#dl .item .n{flex:1 1 9em;min-width:0;overflow-wrap:anywhere}
+#dl .item .loc{white-space:normal;max-width:100%}
+#dl .item .st{margin-left:auto;min-width:0}
