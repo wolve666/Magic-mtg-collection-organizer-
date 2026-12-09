@@ -25,12 +25,41 @@ jobs:
           else
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
+
+      # Prima di pubblicare controllo token e ID account, con messaggi chiari se qualcosa non va
+      - name: Controlla token e ID account
+        if: steps.chk.outputs.ok == '1'
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          T=$(printf '%s' "$T" | tr -d '[:space:]')
+          A=$(printf '%s' "$A" | tr -d '[:space:]')
+          echo "::add-mask::$T"; echo "::add-mask::$A"
+          fallo(){ echo "::error::$1"; { echo "### Worker non pubblicato"; echo "$1"; echo "Guida: \`worker/LEGGIMI.md\`."; } >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "$A" | grep -Eq '^[0-9a-fA-F]{32}$' || fallo "CLOUDFLARE_ACCOUNT_ID non è un ID account valido: deve essere di 32 caratteri tra 0-9 e a-f (ne ha ${#A}). Copialo da Cloudflare, Workers & Pages, riquadro Account ID a destra, e reinseriscilo nel segreto."
+          V=$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          echo "$V" | grep -q '"status":"active"' || fallo "CLOUDFLARE_API_TOKEN non è valido o non è attivo. Crea un nuovo token (modello Edit Cloudflare Workers) e reinseriscilo nel segreto."
+          L=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts")
+          if ! echo "$L" | grep -q '"success":true'; then
+            C=$(echo "$L" | grep -o '"code":[0-9]*' | head -1 | cut -d: -f2)
+            case "$C" in
+              7003|7000) fallo "L'ID account in CLOUDFLARE_ACCOUNT_ID non esiste su Cloudflare (errore $C). Di solito è l'ID di una zona o di un altro elemento al posto dell'Account ID: ricopialo da Workers & Pages, riquadro Account ID a destra." ;;
+              10000|9109) fallo "Il token non ha accesso a questo account (errore $C). Nel token, in Account Resources, scegli l'account giusto e il permesso Workers Scripts Edit." ;;
+              *) fallo "Cloudflare ha rifiutato la richiesta (errore ${C:-sconosciuto}). Controlla i due segreti." ;;
+            esac
+          fi
+          echo "CF_TOKEN=$T" >> "$GITHUB_ENV"
+          echo "CF_ACCOUNT=$A" >> "$GITHUB_ENV"
+          echo "Token e ID account corretti"
+
       - name: Pubblica su Cloudflare
         if: steps.chk.outputs.ok == '1'
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          apiToken: ${{ env.CF_TOKEN }}
+          accountId: ${{ env.CF_ACCOUNT }}
           workingDirectory: worker
           command: deploy
 
