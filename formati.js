@@ -9,9 +9,10 @@ const FMCMD=new Set(['commander','paupercommander','brawl','standardbrawl','oath
 const FMTTL=3*864e5;
 const BRK=[null,['Exhibition','mazzi a tema, senza pretese'],['Core','come un buon precon'],['Upgraded','mazzo potenziato'],['Optimized','alta potenza'],['cEDH','competitivo']];
 const FM={c:new Map(),busy:new Set(),gc:null,cb:{},cbBusy:{},fail:0};
-try{const o=JSON.parse(localStorage.getItem('libfm')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('libfm2')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
+try{localStorage.removeItem('libfm')}catch(e){}
 let fmSt=0;
-function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
+function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm2',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
 const fmK=n=>key(String(n).split(' // ')[0]);
 const fmInf=n=>FM.c.get(fmK(n));
 
@@ -26,7 +27,17 @@ function fmPack(j){
   FMS.forEach(([f])=>{const v=(j.legalities||{})[f];if(v&&v!='legal')l[f]=v=='not_legal'?'n':v=='banned'?'b':'r'});
   return{ts:Date.now(),n:j.name,l,g:j.game_changer===true?1:j.game_changer===false?0:-1,
     x:FMX.test(t)?1:0,m:FMMLD.test(t)?1:0,tu:FMTUT.test(t)&&!/\bLand\b/.test(tl.split(' // ')[0])?1:0,
-    a:/\bBasic\b/.test(tl)||FMANY.test(t)?1:0,cm:/\bLegendary\b.*\bCreature\b/.test(tl.split(' // ')[0])||/can be your commander/i.test(t)?1:0};
+    a:/\bBasic\b/.test(tl)||FMANY.test(t)?1:0,pm:fmProd(j,t),cm:/\bLegendary\b.*\bCreature\b/.test(tl.split(' // ')[0])||/can be your commander/i.test(t)?1:0};
+}
+/* Mana prodotto (terre e fonti di mana, per terre.js): le fetch cercano tipi base, "basic land" = qualsiasi colore base */
+const FMBT={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
+function fmProd(j,t){
+  const p=new Set((j.produced_mana||[]).filter(c=>'WUBRG'.includes(c)));
+  if(!p.size&&/\bLand\b/.test(j.type_line||'')){
+    const m=t.match(/search your library for an? ([^.]*?)card/i);
+    if(m){if(/\bbasic land\b/i.test(m[1]))return '*';Object.keys(FMBT).forEach(k=>{if(m[1].includes(k))p.add(FMBT[k])})}
+  }
+  return [...p].join('');
 }
 /* Scryfall /cards/collection: 75 carte per richiesta, con la stessa coda di sf() */
 async function fmPost(ids){
