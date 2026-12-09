@@ -1,6 +1,6 @@
 # Libreria Carte
 
-![versione](https://img.shields.io/badge/versione-3.14.0-e0791f) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
+![versione](https://img.shields.io/badge/versione-3.15.0-e0791f) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
 
 App personale per gestire una collezione di carte **Magic: The Gathering** organizzata in scatole: sai sempre **se possiedi una carta, in quale stampa e in quale scatola si trova**, prepari i mazzi spuntando le carte man mano che le prendi e stampi le etichette per le scatole.
 
@@ -75,6 +75,12 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - In ogni bozza e mazzo un riquadro **Formato**: il formato si sceglie a mano oppure resta automatico, suggerito dall'analisi delle carte (numero di carte, copie singole, leggendari, legalità).
 - **Avvisi** per carte bandite, ristrette, non legali o con troppe copie nel formato, con un badge sulla carta (BAN, R, ✕, ×) e un riepilogo veloce degli altri formati. Dati di legalità da Scryfall, rinnovati ogni 3 giorni.
 - Per Commander e Brawl, **bracket stimato** (sistema ufficiale 1-5): Game Changers, turni extra, distruzione di terre di massa, tutor e combo a 2 carte (Commander Spellbook). Lo stesso riquadro, più dettagliato, è nell'Analisi mazzo.
+
+### Base di mana (v3.15)
+
+- Nell'Analisi mazzo il riquadro **Base di mana**: terre nel mazzo e terre consigliate (regressioni di Frank Karsten su costo medio e pescate/accelerazioni economiche).
+- **Fonti per colore**: quante fonti servono per lanciare in curva la magia più esigente di ogni colore (probabilità ipergeometrica, soglia 89 + costo %), confrontate con quelle del mazzo. Le fetch contano per i tipi che cercano.
+- **Terre doppie adatte** ai colori del mazzo e legali nel suo formato (Scryfall, ordinate per popolarità), divise in stappate, condizionate e tappate, prima quelle che possiedi, con il tasto per aggiungerle.
 
 ### Cassetti e file (v3.13)
 

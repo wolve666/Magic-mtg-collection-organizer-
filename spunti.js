@@ -247,6 +247,7 @@ function anDraw(){
       (AN.role==k?`<div class="anlist">${a.length?a.map(x=>{const c=pool.find(y=>y.n==x);return esc(c?mzName(d,c):x)}).join(' · '):'Nessuna carta con questo ruolo.'}</div>`:'')}).join(''):'<small class="spw">Leggo i ruoli da Scryfall…</small>';
   el.innerHTML=head+`<div class="antiles">${tiles.map(([b,s])=>`<div class="antile"><b>${b}</b><small>${s}</small></div>`).join('')}</div>${anIaH(d,{n,avg,nl,own,pip,ptot})}
   ${typeof fmHtml=='function'?`<div class="anbox anfm"><h3>Formato e bracket <small>Scryfall · Commander Spellbook</small></h3>${fmHtml(d,true)}</div>`:''}
+  ${typeof trHtml=='function'?`<div class="anbox antr"><h3>Base di mana <small>calcolo alla Karsten</small></h3>${trHtml(d)}</div>`:''}
   <div class="angrid">
    <div class="anbox"><h3>Ruoli <small>riferimento Commander</small></h3>${roles}<small class="spw">Ruoli dalle etichette funzionali di Scryfall. Tocca un ruolo per vedere le carte.</small></div>
    <div class="anbox"><h3>Colori</h3>${ptot?`<div class="anpips">${Object.keys(pip).filter(k=>pip[k]).map(k=>`<i style="flex:${pip[k]};background:${PC[k]}"></i>`).join('')}</div>

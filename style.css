@@ -766,3 +766,13 @@ html.apk .noapk{display:none}
 .fmb{font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;color:#fff;background:#b3382f;line-height:16px;flex:0 0 auto}
 .fmb.fm-r,.fmb.fm-q{background:var(--warn);color:#2a1608}
 .fmb.fm-n{background:#6b5a55}
+/* Base di mana (v3.15.0) */
+.trtop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.trtop .trw b{color:var(--warn)}
+.trrow{display:grid;grid-template-columns:22px 1fr auto;gap:4px 8px;align-items:center;margin:6px 0}
+.trrow small{grid-column:2/4;color:var(--muted)}
+.trrow b.ok{color:#3f9b5a}.trrow b.no{color:#e0675d}
+.trf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.trf>button{min-height:38px;font-size:13px}
+.trsp{font-weight:600}.trs-u{color:#3f9b5a}.trs-c{color:var(--warn)}.trs-t{color:#e0675d}
+.trrow .spbar{height:8px;margin:0}
