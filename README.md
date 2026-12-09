@@ -1,6 +1,6 @@
 # Libreria Carte
 
-![versione](https://img.shields.io/badge/versione-3.13.1-e0791f) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
+![versione](https://img.shields.io/badge/versione-3.14.0-e0791f) ![tipo](https://img.shields.io/badge/app-PWA-7aa2ff) ![piattaforme](https://img.shields.io/badge/Android%20%7C%20PC-installabile-4f5b73)
 
 App personale per gestire una collezione di carte **Magic: The Gathering** organizzata in scatole: sai sempre **se possiedi una carta, in quale stampa e in quale scatola si trova**, prepari i mazzi spuntando le carte man mano che le prendi e stampi le etichette per le scatole.
 
@@ -69,6 +69,12 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - Più stretta. Il menu con i nomi si apre a tendina **sopra** la sezione, senza spostare niente, e si chiude toccando fuori o con il tasto indietro.
 - Un tocco su un'altra icona apre quella sezione; un secondo tocco sull'icona già scelta apre il menu.
 - Icone animate alla selezione: la casa saltella, le spunte si disegnano, le carte si aprono a ventaglio, i livelli delle espansioni si aprono e si reimpilano, la lente manda un riflesso, la nuvola fluttua e sincronizza.
+
+### Formati, ban e bracket (v3.14)
+
+- In ogni bozza e mazzo un riquadro **Formato**: il formato si sceglie a mano oppure resta automatico, suggerito dall'analisi delle carte (numero di carte, copie singole, leggendari, legalità).
+- **Avvisi** per carte bandite, ristrette, non legali o con troppe copie nel formato, con un badge sulla carta (BAN, R, ✕, ×) e un riepilogo veloce degli altri formati. Dati di legalità da Scryfall, rinnovati ogni 3 giorni.
+- Per Commander e Brawl, **bracket stimato** (sistema ufficiale 1-5): Game Changers, turni extra, distruzione di terre di massa, tutor e combo a 2 carte (Commander Spellbook). Lo stesso riquadro, più dettagliato, è nell'Analisi mazzo.
 
 ### Cassetti e file (v3.13)
 

@@ -212,6 +212,7 @@ async function anOpen(d){
   })();
   /* Combo complete e quasi combo */
   if(SP.w)spWk('/find-my-combos',{main:pool.map(c=>({card:c.n,quantity:c.q||1})),commanders:[]}).then(j=>{
+    if(typeof fmSetCombos=='function')fmSetCombos(d,pool,(j.results&&j.results.included||[]).map(spVar));
     if(!me())return;const r=j.results||{},dk=new Set(names.flatMap(n=>[key(n),key(spFront(n))]));
     const mk=v=>{const x=spVar(v);x.miss=x.pcs.filter(p=>!spIn(dk,p.n));return x};
     AN.res.combo={inc:(r.included||[]).map(mk),alm:(r.almostIncluded||[]).map(mk).filter(x=>x.miss.length==1).sort((a,b)=>(mzOwn(b.miss[0]).q?1:0)-(mzOwn(a.miss[0]).q?1:0)||b.pop-a.pop).slice(0,20)};anDraw();
@@ -245,6 +246,7 @@ function anDraw(){
     return `<button class="anrole${AN.role==k?' on':''}" data-ar="${k}"><span>${l}</span><span class="spbar${tg&&v<tg?' w':''}"><i style="width:${tg?Math.min(100,Math.round(v/tg*100)):v?100:0}%"></i></span><b>${v}${tg?` / ${tg}`:''}</b></button>`+
       (AN.role==k?`<div class="anlist">${a.length?a.map(x=>{const c=pool.find(y=>y.n==x);return esc(c?mzName(d,c):x)}).join(' · '):'Nessuna carta con questo ruolo.'}</div>`:'')}).join(''):'<small class="spw">Leggo i ruoli da Scryfall…</small>';
   el.innerHTML=head+`<div class="antiles">${tiles.map(([b,s])=>`<div class="antile"><b>${b}</b><small>${s}</small></div>`).join('')}</div>${anIaH(d,{n,avg,nl,own,pip,ptot})}
+  ${typeof fmHtml=='function'?`<div class="anbox anfm"><h3>Formato e bracket <small>Scryfall · Commander Spellbook</small></h3>${fmHtml(d,true)}</div>`:''}
   <div class="angrid">
    <div class="anbox"><h3>Ruoli <small>riferimento Commander</small></h3>${roles}<small class="spw">Ruoli dalle etichette funzionali di Scryfall. Tocca un ruolo per vedere le carte.</small></div>
    <div class="anbox"><h3>Colori</h3>${ptot?`<div class="anpips">${Object.keys(pip).filter(k=>pip[k]).map(k=>`<i style="flex:${pip[k]};background:${PC[k]}"></i>`).join('')}</div>
@@ -275,7 +277,7 @@ async function anIa(d,force){
   const n=mzQ(pool),sp=pool.filter(c=>c.t!='Terra'),nsp=mzQ(sp),pip={W:0,U:0,B:0,R:0,G:0};
   sp.forEach(c=>{(String(c.m||'').match(/\{[^}]+\}/g)||[]).forEach(s=>{for(const k in pip)if(s.includes(k))pip[k]+=(c.q||1)})});
   const pt=Object.values(pip).reduce((a,b)=>a+b,0)||1;
-  const dati={formato:d.fmt||'commander',carte:n,costo_medio:nsp?+(sp.reduce((s,c)=>s+(c.c||0)*(c.q||1),0)/nsp).toFixed(2):0,terre:n-nsp,
+  const dati={formato:(typeof fmCur=='function'&&fmCur(d))||d.fmt||'commander',carte:n,costo_medio:nsp?+(sp.reduce((s,c)=>s+(c.c||0)*(c.q||1),0)/nsp).toFixed(2):0,terre:n-nsp,
     ruoli:Object.fromEntries(SPROLES.map(([k,l,,t])=>[l,{carte:mzQ(pool.filter(c=>R.roles[k].includes(c.n))),obiettivo:t}])),
     colori_percento:Object.fromEntries(Object.keys(pip).filter(k=>pip[k]).map(k=>[k,Math.round(pip[k]/pt*100)])),
     combo:R.combo?{complete:R.combo.inc.length,quasi:R.combo.alm.length}:null,lista:pool.map(c=>`${c.q||1} ${c.n}`)};

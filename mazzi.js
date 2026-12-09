@@ -56,6 +56,8 @@ function mzMain(){
   const el=$('#mzmain'),d=mzD()[MZ.dk];
   if(!d){el.innerHTML=`<div class="mzempty"><h3>Scegli una bozza o un mazzo</h3><small>Oppure crea una nuova bozza: lì fai brainstorming, poi la trasformi in mazzo con un tasto.</small></div>`;return}
   const z=mzZone(d),cs=d.cards.filter(c=>c.z==z),zs=mzZones(d);
+  /* Formati (formati.js): stato per i badge delle carte e il riquadro sotto i tasti */
+  MZ.fs=d.k!='w'&&typeof fmState=='function'&&z==(d.k=='m'?'l':'b')?fmState(d):null;
   const cnt=zs.map(x=>`${ZN[x]} ${mzQ(d.cards.filter(c=>c.z==x))}`).join(' · ')+(d.k=='b'?` · scelte ${mzQ(d.cards.filter(c=>c.z=='b'&&c.p))}`:'');
   el.innerHTML=`<div class="mzhd">
     <button class="ib" data-a="back" aria-label="Indietro">${MZSVG.back}</button>
@@ -64,6 +66,7 @@ function mzMain(){
   </div>
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Pile'],['l','Elenco']],MZ.view,'v')}${MZ.view=='p'?cwSl():''}</div>
   <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button><button class="mzia" data-a="ia">✦ IA</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
+  ${d.k!='w'&&typeof fmHtml=='function'?`<div class="mzfm" id="mzfm">${fmHtml(d)}</div>`:''}
   <div class="mzadd"><input id="mzin" placeholder="Nome (anche in parte), link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
   <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
   ${cs.length?(MZ.view=='p'?mzPiles(d,cs,z):mzList(d,cs,z))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
@@ -77,11 +80,11 @@ const mzPick=(c,z)=>z=='b'?`<button class="mzpk" data-pk="${esc(c.id)}" aria-lab
 function mzPiles(d,cs,z){
   return `<div class="mzcols">${mzGroups(cs).map(([k,a])=>`<div class="mzcol"><div class="mzch">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>{
     const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
-    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span><span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span>${d.k!='w'?mzIb(c):''}</div></div>`}).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span>${MZ.fs?fmBadge(d,c,MZ.fs):''}<span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span>${d.k!='w'?mzIb(c):''}</div></div>`}).join('')}</div></div>`).join('')}</div>`;
 }
 function mzList(d,cs,z){
   return `<div class="mzl">${mzGroups(cs).map(([k,a])=>`<div class="mzlh">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div>`+a.map(c=>{const o=mzOwn(c);
-    return `<div class="mzr${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}">${mzPick(c,z)}<span class="mzrq">×${c.q}</span><span class="mzrn">${esc(mzName(d,c))}</span><span class="mzrm">${mzMana(c.m)}</span><span class="mzrs">${ssi(c.s)}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>${o.q<c.q?`<small class="no">ne hai ${o.q}</small>`:''}`:'<small class="no">non posseduta</small>'}${d.k!='w'?mzIb(c):''}<span class="mzqb"><button data-st="-1" data-id="${esc(c.id)}" aria-label="Togli una copia">−</button><button data-st="1" data-id="${esc(c.id)}" aria-label="Aggiungi una copia">+</button></span></div>`}).join('')).join('')}</div>`;
+    return `<div class="mzr${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}">${mzPick(c,z)}<span class="mzrq">×${c.q}</span><span class="mzrn">${esc(mzName(d,c))}</span>${MZ.fs?fmBadge(d,c,MZ.fs):''}<span class="mzrm">${mzMana(c.m)}</span><span class="mzrs">${ssi(c.s)}</span>${o.q?`<span class="plate">${esc(o.locs.join(' · '))}</span>${o.q<c.q?`<small class="no">ne hai ${o.q}</small>`:''}`:'<small class="no">non posseduta</small>'}${d.k!='w'?mzIb(c):''}<span class="mzqb"><button data-st="-1" data-id="${esc(c.id)}" aria-label="Togli una copia">−</button><button data-st="1" data-id="${esc(c.id)}" aria-label="Aggiungi una copia">+</button></span></div>`}).join('')).join('')}</div>`;
 }
 function mzCurve(cs,z){
   const pool=z=='b'&&cs.some(c=>c.p)?cs.filter(c=>c.p):cs,sp=pool.filter(c=>c.t!='Terra'),b=[0,0,0,0,0,0,0,0];
