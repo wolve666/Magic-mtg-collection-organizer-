@@ -1,4 +1,4 @@
-/* Libreria Carte - bib.js (v3.13.0: cassetti e file)
+/* Libreria Carte - bib.js (v3.16.0: espansioni intere nelle file)
    Bibliotecario nella Home: Nuove carte (scatola per le carte senza posizione), Riordina (spostamenti tra scatole)
    e Racconta (la collezione in parole). Le espansioni già in una scatola si assegnano senza IA; all'IA arrivano
    solo conteggi e nomi di espansioni, mai le singole carte. Ogni modifica chiede conferma. */
@@ -20,51 +20,117 @@ const bibNext=B=>(casOn()&&casFree(B))||String(Math.max(0,...Object.keys(B).map(
 const bibBar=(b,q,add)=>{const cap=capOf(b),t=q+(add||0),w=Math.min(100,Math.round(t/cap*100));
   return `<div class="bibb"><span><span class="plate">${esc(b)}</span> ${bibF(q)}${add?` → <b>${bibF(t)}</b>`:''} / ${bibF(cap)}${t>cap?' <small class="no">troppo piena</small>':''}</span><span class="fill"><i class="${t>cap?'ov':t>cap*.9?'hi':''}" style="width:${w}%"></i></span></div>`};
 
-/* Nuove carte: proposta per ogni espansione senza scatola */
+/* Nuove carte: ogni espansione va in una fila INTERA, mai a metà tra due file.
+   Un'espansione = il set principale con i suoi set collegati (Commander, pedine, promo dello stesso set).
+   Ordine di calcolo: prima le tue scelte, poi le espansioni che hanno già una fila, poi le nuove dalla più vecchia.
+   Per ogni espansione: resta nella sua fila se c'è posto; altrimenti si sposta TUTTA (vecchie + nuove) nella prima
+   fila con posto sufficiente; se è più grande di una fila occupa file vuote consecutive, dall'inizio della prima. */
+const BRC={S:null,m:new Map()};
+const bibRoot=c=>{const S=ES.sets;if(!S)return c;if(BRC.S!==S){BRC.S=S;BRC.m=new Map(S.map(x=>[x.c,x]))}let s=BRC.m.get(c),g=0;while(s&&s.p&&g++<3){const p=BRC.m.get(s.p);if(!p)break;s=p}return s?s.c:c};
+const bibDate=c=>{const s=(ES.sets||[]).find(x=>x.c==c);return s?s.d:''};
+function bibPlan(){
+  const{B,free}=bibBoxes(),rows=casAll(),inR=new Set(rows),used={},cap=r=>casCap(r),G=new Map();
+  rows.forEach(r=>used[r]=B[r]?B[r].q:0);
+  Object.entries(free).forEach(([c,q])=>{const k=bibRoot(c);let g=G.get(k);if(!g)G.set(k,g={k,codes:[],q:0,rows:[],mv:[],hq:0,src:''});g.codes.push(c);g.q+=q});
+  G.forEach(g=>{g.home={};rows.forEach(r=>{if(!B[r])return;let n=0;Object.entries(B[r].s).forEach(([c,q])=>{if(bibRoot(c)==g.k)n+=q});if(n)g.home[r]=n});
+    g.hl=Object.keys(g.home).sort(nat);g.hq=g.hl.reduce((s,r)=>s+g.home[r],0);g.d=bibDate(g.k)});
+  const ov=(BIB.nw&&BIB.nw.ov)||{},list=[...G.values()];
+  const rank=g=>ov[g.k]!=null?0:g.hl.length?1:2;
+  list.sort((a,b)=>rank(a)-rank(b)||(a.d||'9999').localeCompare(b.d||'9999')||bibSet(a.k).n.localeCompare(bibSet(b.k).n));
+  const fit=n=>rows.find(r=>used[r]+n<=cap(r));
+  /* file vuote consecutive (preferendo lo stesso cassetto) che bastano per n carte */
+  const run=n=>{for(const same of[1,0])for(let i=0;i<rows.length;i++){if(used[rows[i]])continue;let t=0,j=i,o=[];
+    while(j<rows.length&&!used[rows[j]]&&(!same||posParse(rows[j]).c==posParse(rows[i]).c)){o.push(rows[j]);t+=cap(rows[j]);if(t>=n)return o;j++}}return null};
+  list.forEach(g=>{
+    if(ov[g.k]!=null){if(ov[g.k]){g.rows=[{r:ov[g.k],room:Infinity}];g.src='tu';if(inR.has(ov[g.k]))used[ov[g.k]]+=g.q}return}
+    if(g.hl.length==1){const r=g.hl[0];if(used[r]+g.q<=cap(r)){g.rows=[{r,room:Infinity}];g.src='casa';used[r]+=g.q;return}}
+    const tot=g.q+g.hq;g.hl.forEach(r=>used[r]-=g.home[r]);
+    const r=fit(tot);
+    if(r){g.rows=[{r,room:Infinity}];g.mv=g.hl.slice();g.src=g.hl.length?'sposta':'nuova';used[r]+=tot;return}
+    const o=run(tot);
+    if(o){let left=tot;g.rows=o.map((x,i)=>{const n=i==o.length-1?left:cap(x);left-=n;used[x]+=n;return{r:x,room:i==o.length-1?Infinity:cap(x)}});g.mv=g.hl.slice();g.src='grande';return}
+    g.hl.forEach(r=>used[r]+=g.home[r]);
+    const h=g.hl.find(r=>used[r]+g.q<=cap(r));   /* già divisa da prima: le nuove vanno in una delle sue file */
+    if(h){g.rows=[{r:h,room:Infinity}];g.src='casa';used[h]+=g.q;return}
+    const ai=BIB.nw&&BIB.nw.a&&BIB.nw.a[g.k];if(ai){g.rows=[{r:ai.b,room:Infinity}];g.src='ia';g.perche=ai.perche;if(inR.has(ai.b))used[ai.b]+=g.q;return}
+    g.src='';
+  });
+  return{B,used,list,rows};
+}
+/* Senza cassetti (solo vecchie scatole): proposta semplice per espansione */
 function bibNuove(){
   const{B,free}=bibBoxes(),rows=Object.entries(free).sort((a,b)=>b[1]-a[1]).map(([c,q])=>{
     let home='',mx=0;Object.keys(B).forEach(b=>{const v=B[b].s[c]||0;if(v>mx){mx=v;home=b}});
-    const ai=BIB.nw&&BIB.nw.a&&BIB.nw.a[c];
-    const ov=BIB.nw&&BIB.nw.ov&&BIB.nw.ov[c];
-    return{c,q,b:ov!=null?ov:home||(ai&&ai.b)||'',src:ov!=null?'tu':home?'casa':ai?'ia':'',perche:!home&&ai?ai.perche:''};
+    const ai=BIB.nw&&BIB.nw.a&&BIB.nw.a[c],ov=BIB.nw&&BIB.nw.ov&&BIB.nw.ov[c],b=ov!=null?ov:home||(ai&&ai.b)||'';
+    return{k:c,codes:[c],q,hq:0,mv:[],rows:b?[{r:b,room:Infinity}]:[],src:ov!=null?'tu':home?'casa':ai?'ia':'',perche:!home&&ai?ai.perche:''};
   });
-  return{B,rows};
+  return{B,list:rows};
+}
+const bibGet=()=>casOn()?bibPlan():bibNuove();
+function bibWhy(g){
+  const R=g.rows.map(x=>x.r);
+  if(g.src=='casa')return 'già lì: c\'è ancora posto';
+  if(g.src=='nuova')return 'fila con posto per tutta l\'espansione';
+  if(g.src=='sposta')return `nella sua fila non c'entra più: sposto tutta l'espansione (${bibF(g.hq)} già lì + ${bibF(g.q)} nuove)`;
+  if(g.src=='grande')return `più grande di una fila: occupa ${R.length} file di seguito, da ${R[0]} a ${R[R.length-1]}${g.hq?` (sposto anche le ${bibF(g.hq)} già in collezione)`:''}`;
+  if(g.src=='tu')return 'scelta da te';
+  if(g.src=='ia')return 'IA'+(g.perche?': '+g.perche:'');
+  return casOn()?'nessuna fila ha posto per tutta l\'espansione: aggiungi file o cassetti':'';
 }
 function bibDrawN(){
-  const{B,rows}=bibNuove(),tot=rows.reduce((s,r)=>s+r.q,0),unk=rows.filter(r=>!r.b);
-  if(!rows.length)return '<small class="rqhint">Tutte le carte hanno una posizione.</small>';
-  const add={};rows.forEach(r=>{if(r.b)add[r.b]=(add[r.b]||0)+r.q});
-  const S=BIB.nw||{};
-  let h=`<div class="bibg"><div><small class="rqh">${bibF(tot)} carte senza posizione · ${rows.length} espansioni</small>`;
-  h+=rows.map(r=>{const s=bibSet(r.c);return `<div class="bibr"><span class="n">${ssi(r.c)} ${esc(s.n)} <small>· ${bibF(r.q)}${s.anno?' · '+esc(s.anno):''}</small>${r.perche?`<br><small class="softt">IA: ${esc(r.perche)}</small>`:''}</span><span class="bibsrc">${r.src=='casa'?'già nella':r.src=='ia'?'IA':r.src=='tu'?'tua scelta':'nuova'}</span><input class="bibin" data-bn="${esc(r.c)}" value="${esc(r.b)}" placeholder="?" size="4" aria-label="Posizione per ${esc(s.n)}"></div>`}).join('');
+  const P=bibGet(),L=P.list,tot=L.reduce((s,g)=>s+g.q,0),unk=L.filter(g=>!g.rows.length);
+  if(!L.length)return '<small class="rqhint">Tutte le carte hanno una posizione.</small>';
+  const S=BIB.nw||{},add={};
+  if(casOn())P.rows.forEach(r=>{const d=P.used[r]-(P.B[r]?P.B[r].q:0);if(d)add[r]=d});
+  else L.forEach(g=>{if(g.rows[0])add[g.rows[0].r]=(add[g.rows[0].r]||0)+g.q});
+  L.forEach(g=>{if(g.src=='tu'||g.src=='ia'){const r=g.rows[0].r;if(!(r in add)&&!(casOn()&&P.rows.includes(r)))add[r]=(add[r]||0)+g.q}});
+  let h=`<div class="bibg"><div><small class="rqh">${bibF(tot)} carte senza posizione · ${L.length} espansioni</small>`;
+  if(casOn())h+=`<small class="rqhint">Ogni espansione va in una fila intera, mai divisa tra due file. Le più grandi di una fila occupano file vuote di seguito.</small>`;
+  h+=L.map(g=>{const s=bibSet(g.k),R=g.rows.map(x=>x.r),why=bibWhy(g),sub=g.codes.filter(c=>c!=g.k).length;
+    return `<div class="bibr"><span class="n">${ssi(g.k)} ${esc(s.n)} <small>· ${bibF(g.q)}${s.anno?' · '+esc(s.anno):''}${sub?` · +${sub} collegat${sub==1?'o':'i'}`:''}</small>${why?`<br><small class="softt${g.src==''?' no':''}">${esc(why)}</small>`:''}</span><span class="bibsrc">${R.length>1?esc(R.join(' + ')):g.src=='casa'?'già nella':g.src=='ia'?'IA':g.src=='tu'?'tua scelta':g.src=='sposta'?'sposto':g.src?'nuova':'?'}</span><input class="bibin" data-bn="${esc(g.k)}" value="${esc(R[0]||'')}" placeholder="?" size="4" aria-label="Posizione per ${esc(s.n)}"></div>`}).join('');
   if(S.busy)h+=`<p class="iabz">${esc(S.busy)}</p>`;else if(S.err)h+=`<p class="no">${esc(S.err)}</p>`;
   if(S.spiega)h+=`<p class="iapl">${esc(S.spiega)}</p>`;
-  h+=`<div class="iaft">${unk.length?`<button data-bi="nai">✦ Chiedi all'IA la posizione per ${unk.length} espansion${unk.length==1?'e':'i'} nuov${unk.length==1?'a':'e'}</button>`:''}<button class="p" data-bi="nap">Assegna tutte</button></div></div>`;
-  h+=`<div><small class="rqh">Posizioni coinvolte</small>${Object.keys(add).sort(nat).map(b=>bibBar(b,B[b]?B[b].q:0,add[b])).join('')||'<small class="rqhint">Scrivi o fatti proporre una posizione (es. 2-3).</small>'}</div></div>`;
+  h+=`<div class="iaft">${unk.length?`<button data-bi="nai">✦ Chiedi all'IA la posizione per ${unk.length} espansion${unk.length==1?'e':'i'} senza posto</button>`:''}<button class="p" data-bi="nap">Assegna tutte</button></div></div>`;
+  h+=`<div><small class="rqh">Posizioni coinvolte</small>${Object.keys(add).sort(nat).map(b=>bibBar(b,P.B[b]?P.B[b].q:0,add[b])).join('')||'<small class="rqhint">Scrivi o fatti proporre una posizione (es. 2-3).</small>'}</div></div>`;
   return h;
 }
 async function bibAskN(){
-  const{B,rows}=bibNuove(),unk=rows.filter(r=>!r.b);if(!unk.length)return;
-  const id=++BIB.n;BIB.nw={...(BIB.nw||{}),busy:'Scelgo le posizioni per le espansioni nuove…',err:''};bibDraw();
+  const{B,list}=bibGet(),unk=list.filter(g=>!g.rows.length);if(!unk.length)return;
+  const id=++BIB.n;BIB.nw={...(BIB.nw||{}),busy:'Scelgo le posizioni per le espansioni senza posto…',err:''};bibDraw();
   try{
     await esSets().catch(()=>{});
-    const dati={...bibData(B),nuove:unk.map(r=>({...bibSet(r.c),q:r.q})),prossima_scatola_nuova:bibNext(B)};
+    const dati={...bibData(B),nuove:unk.map(g=>({...bibSet(g.k),q:g.q})),prossima_scatola_nuova:bibNext(B)};
     const r=await iaCall({tipo:'posto',dati},'');if(id!=BIB.n)return;
     const a={...((BIB.nw&&BIB.nw.a)||{})};
-    (r.assegna||[]).forEach(x=>{const b=posNorm(x.b);if(unk.some(u=>u.c==x.c)&&/^[\w.\-]{1,12}$/.test(b))a[x.c]={b,perche:x.perche}});
+    (r.assegna||[]).forEach(x=>{const b=posNorm(x.b);if(unk.some(u=>u.k==x.c)&&/^[\w.\-]{1,12}$/.test(b))a[x.c]={b,perche:x.perche}});
     BIB.nw={...(BIB.nw||{}),a,busy:'',spiega:r.spiega||''};
   }catch(e){if(id!=BIB.n)return;BIB.nw={...(BIB.nw||{}),busy:'',err:'L\'IA non risponde: '+String(e.message||e)}}
   bibDraw();
 }
+/* Mette le carte dell'espansione nelle file del piano: in ordine di set e numero; se le file sono più d'una
+   riempie ciascuna fino alla capienza (una riga di carte con più copie può essere divisa tra due file). */
+function bibPut(g){
+  const codes=new Set(casOn()?null:g.codes),isG=c=>{const s=String(c.set||'?').toUpperCase();return casOn()?bibRoot(s)==g.k:codes.has(s)};
+  const cs=db.cards.filter(c=>{const l=String(c.loc||'').trim();return isG(c)&&(!l||g.mv.includes(l))});
+  cs.sort((a,b)=>((a.set||'').toUpperCase()==g.k?0:1)-((b.set||'').toUpperCase()==g.k?0:1)||nat(a.set||'',b.set||'')||nat(a.num||'',b.num||'')||String(a.name).localeCompare(String(b.name)));
+  let i=0,room=g.rows[0].room;
+  cs.forEach(c=>{
+    let q=c.qty||0;
+    while(i<g.rows.length-1&&room<=0){i++;room=g.rows[i].room}
+    while(q>room&&i<g.rows.length-1){
+      const nf=Math.min(c.foil||0,room),cp={...c,qty:room,loc:g.rows[i].r};if(nf)cp.foil=nf;else delete cp.foil;
+      db.cards.push(cp);c.qty-=room;if(nf)c.foil-=nf;q-=room;i++;room=g.rows[i].room;
+    }
+    c.loc=g.rows[i].r;room-=q;
+  });
+}
 function bibApplyN(){
-  const{rows}=bibNuove(),ok=rows.filter(r=>r.b);if(!ok.length)return;
-  const n=ok.reduce((s,r)=>s+r.q,0);
-  if(!confirm(`Assegnare una posizione a ${bibF(n)} carte di ${ok.length} espansioni?`+(ok.length<rows.length?`\n${rows.length-ok.length} espansioni restano senza posizione.`:'')))return;
-  const m=new Map(ok.map(r=>[r.c,r.b]));
-  db.cards.forEach(c=>{if(!String(c.loc||'').trim()){const b=m.get(String(c.set||'?').toUpperCase());if(b)c.loc=b}});
+  const{list}=bibGet(),ok=list.filter(g=>g.rows.length);if(!ok.length)return;
+  const n=ok.reduce((s,g)=>s+g.q,0),mv=ok.filter(g=>g.mv.length),mq=mv.reduce((s,g)=>s+g.hq,0);
+  if(!confirm(`Assegnare una posizione a ${bibF(n)} carte di ${ok.length} espansioni?`+(mv.length?`\nSposto anche ${bibF(mq)} carte già in collezione di ${mv.length} espansion${mv.length==1?'e':'i'}, così restano intere.`:'')+(ok.length<list.length?`\n${list.length-ok.length} espansioni restano senza posizione.`:'')))return;
+  ok.forEach(bibPut);
   BIB.nw=null;save();renderHome();
 }
-
 /* Riordina */
 function bibDrawR(){
   const{B}=bibBoxes(),bs=Object.keys(B).sort(nat),S=BIB.rd||{};
@@ -126,6 +192,7 @@ async function bibAskC(){
 
 function bibDraw(){
   const el=$('#bib');if(!el)return;
+  if(casOn()&&!ES.sets&&!BIB.ls){BIB.ls=1;esSets().then(()=>{if(BIB.t=='n')bibDraw()}).catch(()=>{})}   /* serve per unire i set collegati */
   const body=BIB.t=='n'?bibDrawN():BIB.t=='r'?bibDrawR():bibDrawC(),fr=Object.values(bibBoxes().free).reduce((a,b)=>a+b,0);
   el.innerHTML=`<div class="bibh"><h3>✦ Bibliotecario</h3>${casOn()?'<button id="bibcas" class="lnk">Cassetti e capienze</button>':`<label class="bibcap">Capienza scatola <input id="bibcap" type="number" min="50" step="50" value="${bibCap()}"></label>`}</div>
   ${mzSeg([['n',`Nuove carte${fr?' · '+bibF(fr):''}`],['r','Riordina'],['c','Racconta']],BIB.t,'bt')}<div class="bibx">${body}</div>
