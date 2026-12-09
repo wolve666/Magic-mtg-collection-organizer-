@@ -101,7 +101,9 @@ if(NAT){
   if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bars);
   const ib=$('#inst');if(ib)ib.remove();
   /* tasto indietro del telefono: torna indietro nell'app (menu, fogli, finestre, sezioni); alla Home esce */
-  if(CAPP.App)CAPP.App.addListener('backButton',e=>{if(UW.open||(H&&H.state&&(H.state.sh||H.state.upd||H.state.pv))||e.canGoBack)history.back();else if(curTab!='home')go('home');else CAPP.App.exitApp()});
+  /* si torna indietro solo dentro la pagina aperta: una voce di una copia precedente dell'app la ricaricherebbe mostrando il logo */
+  const backIn=e=>{try{const N=window.navigation;if(!N||!N.currentEntry)return!!e.canGoBack;const i=N.currentEntry.index;return i>0&&N.entries()[i-1].sameDocument}catch(_){return false}};
+  if(CAPP.App)CAPP.App.addListener('backButton',e=>{if(UW.open||(H&&H.state&&(H.state.sh||H.state.upd||H.state.pv))||backIn(e))history.back();else if(curTab!='home')go('home');else CAPP.App.exitApp()});
 }
 $('#apkdl').onclick=()=>window.open('https://github.com/'+REPO+'/releases/latest','_blank');
 setTimeout(()=>verCheck(false),4000);
