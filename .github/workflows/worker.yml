@@ -42,7 +42,8 @@ jobs:
           echo "$V" | grep -q '"status":"active"' || fallo "CLOUDFLARE_API_TOKEN non è valido o non è attivo. Crea un nuovo token (modello Edit Cloudflare Workers) e reinseriscilo nel segreto."
           L=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts")
           if ! echo "$L" | grep -q '"success":true'; then
-            C=$(echo "$L" | grep -o '"code":[0-9]*' | head -1 | cut -d: -f2)
+            echo "Risposta di Cloudflare:"; echo "$L" | head -c 800; echo
+            C=$(echo "$L" | grep -o '"code": *[0-9]*' | head -1 | tr -dc 0-9)
             case "$C" in
               7003|7000) fallo "L'ID account in CLOUDFLARE_ACCOUNT_ID non esiste su Cloudflare (errore $C). Di solito è l'ID di una zona o di un altro elemento al posto dell'Account ID: ricopialo da Workers & Pages, riquadro Account ID a destra." ;;
               10000|9109) fallo "Il token non ha accesso a questo account (errore $C). Nel token, in Account Resources, scegli l'account giusto e il permesso Workers Scripts Edit." ;;
