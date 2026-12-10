@@ -6,7 +6,7 @@
    con Cloudflare Workers AI (collegamento "AI" nelle Bindings del Worker). L'app verifica poi tutto su Scryfall.
    Dalla v3.11.0 /chiedi accetta anche tipo "mazzo" (costruisci una bozza), "completa" (cosa manca) e "spiega" (spiega una carta).
    Dalla v3.12.0 anche "posto" (scatola per le espansioni nuove), "riordina" (spostamenti tra scatole), "racconta" (la collezione
-   in parole) e "analisi" (commento dell'Analisi mazzo). Dalla v3.13.0 le posizioni possono essere file di cassetto (C2-F3). All'IA arrivano solo conteggi e nomi di espansioni o carte del mazzo. */
+   in parole) e "analisi" (commento dell'Analisi mazzo). Dalla v3.17.0 POST /vedi legge una carta da una foto (scansione). Dalla v3.13.0 le posizioni possono essere file di cassetto (C2-F3). All'IA arrivano solo conteggi e nomi di espansioni o carte del mazzo. */
 const ORIGINI=['https://wolve666.github.io','http://localhost','http://127.0.0.1'];
 const API='https://backend.commanderspellbook.com';
 
@@ -171,6 +171,33 @@ async function chiedi(env,b){
   }
 }
 
+/* Scansione (v3.17.0): l'IA guarda la foto di UNA carta e legge nome, sigla, numero e lingua. L'app poi verifica tutto su Scryfall. */
+const VIS_MOD=['@cf/mistralai/mistral-small-3.1-24b-instruct','@cf/google/gemma-3-12b-it'];
+const AI_VEDI=`This photo shows one Magic: The Gathering card. Read it carefully and reply with ONE JSON object only, no other text:
+{"nome":"","inglese":"","sigla":"","numero":"","lingua":""}
+- "nome": the card name exactly as printed in the title bar at the top (any language).
+- "inglese": the official English name of the card if you know it, otherwise "".
+- "sigla": the set code printed in the bottom-left corner (3 to 5 letters or digits, e.g. "DMU", "M21", "2X2"), only if clearly readable, otherwise "".
+- "numero": the collector number printed in the bottom-left corner (the digits before the slash, e.g. "123" from "123/281"), only if clearly readable, otherwise "".
+- "lingua": the two-letter language code printed next to the set code (EN, IT, DE, FR, ES, PT, JA, ...); if missing, the language of the card text.
+Never guess set code or number: leave them empty when unsure.`;
+async function vedi(env,b){
+  if(!env.AI)throw new Error('Workers AI non collegata al Worker (Bindings → Workers AI, nome AI)');
+  const img=String(b&&b.img||'');
+  if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)||img.length>1500000)throw new Error('Immagine non valida');
+  let ult;
+  for(const m of VIS_MOD){
+    try{
+      const r=await env.AI.run(m,{messages:[{role:'user',content:[{type:'text',text:AI_VEDI},{type:'image_url',image_url:{url:img}}]}],max_tokens:200,temperature:0});
+      let o=r&&(r.response!=null?r.response:r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content);
+      if(typeof o=='string'){const a=o.indexOf('{'),z=o.lastIndexOf('}');o=JSON.parse(o.slice(a,z+1))}
+      if(!o||typeof o!='object'||!(o.nome||o.inglese))throw new Error('Risposta IA vuota');
+      return{nome:ST(o.nome,120),inglese:ST(o.inglese,120),sigla:ST(o.sigla,8),numero:ST(o.numero,10),lingua:ST(o.lingua,4),modello:m};
+    }catch(e){ult=e}
+  }
+  throw ult||new Error('IA non disponibile');
+}
+
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
 
 export default{
@@ -198,6 +225,11 @@ export default{
       }
       if(req.method==='POST'&&u.pathname.replace(/\/?$/,'/')==='/chiedi/'){
         try{const b=JSON.parse((await req.text()).slice(0,20000)||'{}');return risposta(req,JSON.stringify(await chiedi(env,b)),200)}
+        catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
+      }
+      if(req.method==='POST'&&u.pathname.replace(/\/?$/,'/')==='/vedi/'){
+        const t=await req.text();if(t.length>1600000)return risposta(req,JSON.stringify({errore:'Foto troppo grande'}),413);
+        try{return risposta(req,JSON.stringify(await vedi(env,JSON.parse(t||'{}'))),200)}
         catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
       }
       if(req.method==='GET'&&u.pathname.replace(/\/?$/,'/')==='/deck/'){

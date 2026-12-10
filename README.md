@@ -55,6 +55,10 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - **Sto scansionando**: tutte le espansioni, un blocco (es. Tempest, Stronghold, Exodus) o una sola espansione. La ricerca resta dentro quelle espansioni (utile per le carte vecchie senza sigla) e una carta di fuori non entra in coda: compare un avviso con "Aggiungi comunque".
 - Le carte confermate finiscono da sole nella loro espansione, in base alla sigla della stampa.
 - **Foil** vale per tutte le carte successive finché non lo spegni; torcia se il telefono la supporta. Tasto rapido in Home e nella Collezione.
+- **v3.17 · Tutto schermo**: sul telefono la fotocamera occupa tutto lo schermo (anche senza barra di stato), sagoma della carta più grande, comandi sopra l'immagine e ✕ per uscire.
+- **v3.17 · Lettura migliore**: testo ingrandito alla misura giusta, seconda prova in bianco e nero, correzione delle confusioni tipiche (O/0, I/1), **controllo incrociato** tra numero e nome (se non corrispondono vince il nome) e ricerca per parole quando il nome è letto con errori.
+- **v3.17 · IA come rinforzo**: se il testo non basta, la foto della carta va al Worker (`POST /vedi`, Workers AI con modello che vede le immagini) che legge nome, sigla, numero e lingua; l'app verifica sempre su Scryfall. Nuovo modo di lettura **Solo IA**.
+- **v3.17 · Calibrazione**: in coda il tasto ✎ corregge una carta sbagliata cercando il nome giusto. Le correzioni (sigla letta male → sigla giusta, nome letto male → nome giusto) vengono **imparate** e usate da sole la volta dopo. Con **Calibrazione** attiva ogni lettura (testo letto, risultato, piccola foto e correzioni) va in un registro sul telefono, da esportare con "Esporta registro".
 
 ### Campo del mazzo (v3.7)
 - Mentre scrivi compaiono i suggerimenti: nome anche in parte, in italiano o in inglese, con scatola se la possiedi. Invio aggiunge il primo.
@@ -269,6 +273,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.17 | Scansiona a tutto schermo, lettura migliore con controllo incrociato e IA, calibrazione con correzioni imparate e registro esportabile |
 | 3.9 | Scansiona: copie multiple sommate, scansione limitata a un blocco o a un'espansione |
 | 3.8 | Scansiona: scansione a raffica con la fotocamera, lettura del testo sul telefono, stampa esatta da Scryfall, coda di conferma con scatola e foil |
 

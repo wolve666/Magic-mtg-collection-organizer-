@@ -48,7 +48,7 @@ let curTab='home';
 const H=typeof history!='undefined'&&history.pushState?history:null;
 function go(t,fromPop){
   if(t=='col'&&typeof esOpenCol=='function')return esOpenCol();
-  if(t!='scn'&&typeof scStop=='function')scStop();
+  if(t!='scn'&&typeof scStop=='function')scStop(true);
   if(!fromPop&&t!==curTab&&H)H.pushState({t},'');
   curTab=t;
   if(document.body&&document.body.dataset)document.body.dataset.tab=t;
