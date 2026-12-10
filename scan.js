@@ -1,8 +1,17 @@
-/* Libreria Carte - scan.js (v3.9) */
-/* Scansione a raffica: fotocamera, lettura del testo sul telefono (Tesseract.js), stampa esatta da Scryfall, coda di conferma */
-const SC={st:null,on:false,busy:false,foil:false,burst:true,mode:'a',q:[],prev:null,moved:true,stable:0,tm:null,ocr:null,ocrP:null,torch:false,cap:null,armed:true,sc:'',pend:null};
-try{SC.q=JSON.parse(localStorage.getItem('libscanq')||'[]');SC.burst=localStorage.getItem('libscanbu')!=='0';SC.mode=localStorage.getItem('libscanmd')||'a';SC.sc=localStorage.getItem('libscansc')||''}catch(e){}
+/* Libreria Carte - scan.js (v3.17) */
+/* Scansione a raffica: fotocamera a tutto schermo, lettura del testo sul telefono (Tesseract.js), controllo incrociato
+   nome/numero, IA con la foto della carta quando il testo non basta (Worker /vedi), stampa esatta da Scryfall, coda di conferma.
+   Calibrazione: le correzioni fatte in coda vengono imparate (libscanlr) e, se attiva, ogni lettura finisce in un registro esportabile. */
+const SC={st:null,on:false,busy:false,foil:false,burst:true,mode:'a',q:[],prev:null,moved:true,stable:0,tm:null,ocr:null,ocrP:null,torch:false,cap:null,armed:true,sc:'',pend:null,cal:false,lr:{set:{},nm:{}},aiSig:null};
+try{SC.q=JSON.parse(localStorage.getItem('libscanq')||'[]');SC.burst=localStorage.getItem('libscanbu')!=='0';SC.mode=localStorage.getItem('libscanmd')||'a';SC.sc=localStorage.getItem('libscansc')||'';
+  SC.cal=localStorage.getItem('libscancal')==='1';SC.lr=Object.assign({set:{},nm:{}},JSON.parse(localStorage.getItem('libscanlr')||'{}'))}catch(e){}
 const scSave=()=>{try{localStorage.setItem('libscanq',JSON.stringify(SC.q))}catch(e){}};
+const scLrSave=()=>{try{localStorage.setItem('libscanlr',JSON.stringify(SC.lr))}catch(e){}};
+/* Somiglianza tra due nomi (0-1), senza accenti, maiuscole e punteggiatura */
+const scNorm=t=>String(t||'').split(' // ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function scLevD(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]==b[j-1]?0:1));p=c}return p[n]}
+const scSimT=(a,b)=>{a=scNorm(a);b=scNorm(b);if(!a||!b)return 0;return 1-scLevD(a,b)/Math.max(a.length,b.length)};
+const scSim=(nm,it)=>Math.max(scSimT(nm,it.name),it.pn?scSimT(nm,it.pn):0);
 /* Zone della carta (frazioni di larghezza/altezza): riga in basso con sigla, numero e lingua; barra del nome in alto */
 const SCZ={inf:[.03,.895,.94,.095],nam:[.05,.03,.74,.075]};
 const SCL={EN:'en',IT:'it',DE:'de',FR:'fr',ES:'es',SP:'es',PT:'pt',JA:'ja',JP:'ja',KO:'ko',RU:'ru',CS:'zhs',ZHS:'zhs',CT:'zht',ZHT:'zht'};
@@ -24,7 +33,7 @@ async function scStart(){
   if(SC.st)return;
   $('#scoff').style.display='none';scMsg('Avvio la fotocamera…');
   try{
-    SC.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    SC.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
     const v=$('#scv');v.srcObject=SC.st;await v.play();
     const tr=SC.st.getVideoTracks()[0],cp=tr.getCapabilities?tr.getCapabilities():{};
     $('#sctor').style.display=cp.torch?'':'none';SC.torch=false;
@@ -37,7 +46,14 @@ async function scStart(){
     scMsg(e&&e.name=='NotAllowedError'?'Permesso della fotocamera negato: abilitalo nelle impostazioni del browser':'Fotocamera non disponibile','bad');
   }
 }
-function scStop(){
+function scFs(on){
+  try{const d=document;
+    if(on&&!d.fullscreenElement&&d.documentElement.requestFullscreen&&matchMedia('(max-width:899px)').matches)d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+    if(!on&&d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(()=>{});
+  }catch(e){}
+}
+function scStop(leave){
+  if(leave)scFs(false);
   clearTimeout(SC.tm);SC.on=false;
   if(SC.st){SC.st.getTracks().forEach(t=>t.stop());SC.st=null}
   const v=$('#scv');if(v)v.srcObject=null;
@@ -49,6 +65,13 @@ function scRect(){
   const b=v.getBoundingClientRect(),r=f.getBoundingClientRect(),s=Math.max(b.width/vw,b.height/vh),ox=(b.width-vw*s)/2,oy=(b.height-vh*s)/2;
   return{x:(r.left-b.left-ox)/s,y:(r.top-b.top-oy)/s,w:r.width/s,h:r.height/s};
 }
+/* Soglia di Otsu: separa testo e sfondo in bianco e nero puro */
+function scOtsu(d){
+  const h=new Array(256).fill(0),n=d.length/4;for(let i=0;i<d.length;i+=4)h[d[i]|0]++;
+  let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sb=0,wb=0,best=0,t=128;
+  for(let i=0;i<256;i++){wb+=h[i];if(!wb)continue;const wf=n-wb;if(!wf)break;sb+=i*h[i];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>best){best=v;t=i}}
+  return t;
+}
 function scCrop(R,z,scale,prep){
   const v=$('#scv'),[zx,zy,zw,zh]=z,sx=R.x+zx*R.w,sy=R.y+zy*R.h,sw=zw*R.w,sh=zh*R.h;
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*scale));c.height=Math.max(1,Math.round(sh*scale));
@@ -58,6 +81,7 @@ function scCrop(R,z,scale,prep){
     for(let i=0;i<d.length;i+=4){const y=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=y;sum+=y;if(y<mn)mn=y;if(y>mx)mx=y}
     const inv=sum/(d.length/4)<128,k=255/Math.max(1,mx-mn);   /* testo chiaro su bordo nero: lo inverto */
     for(let i=0;i<d.length;i+=4){let y=(d[i]-mn)*k;if(inv)y=255-y;d[i]=d[i+1]=d[i+2]=y}
+    if(prep==2){const t=scOtsu(d);for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=d[i]>t?255:0}
     g.putImageData(im,0,0);
   }
   return c;
@@ -83,37 +107,90 @@ function scLoop(){
 }
 /* Lettura delle zone */
 function scParse(t){
-  t=t.toUpperCase().replace(/[|]/g,'I');
+  t=t.toUpperCase().replace(/[|]/g,'I').replace(/\b[1L]T\b/g,'IT').replace(/\bE[NM]\b/g,'EN')
+    .replace(/\b([0-9OIL]{1,4})\s*\/\s*([0-9OIL]{2,4})\b/g,(m,a,b)=>a.replace(/O/g,'0').replace(/[IL]/g,'1')+'/'+b.replace(/O/g,'0').replace(/[IL]/g,'1'));
   const r={};
-  const s=t.match(/\b([A-Z0-9]{3,5})\s*[•·.*+\-~°]?\s*(EN|IT|DE|FR|ES|SP|PT|JA|JP|KO|RU|CS|CT|ZHS|ZHT)\b/);
+  const s=t.match(/\b([A-Z0-9]{3,5})\s*[•·.*+\-~°★]?\s*(EN|IT|DE|FR|ES|SP|PT|JA|JP|KO|RU|CS|CT|ZHS|ZHT)\b/);
   if(s){r.set=s[1];r.lang=SCL[s[2]]}
   const n=t.match(/\b0*(\d{1,4})\s*\/\s*\d{2,4}\b/)||t.match(/\b0*(\d{1,4})\s+[CURMLSTP]\b/)||t.match(/\b[CURMLSTP]\s+0*(\d{1,4})\b/);
   if(n)r.num=n[1];
   return r;
 }
-async function scRead(R,z,wl,psm){
+async function scRead(R,z,wl,psm,prep){
   const w=await scOcr();
   await w.setParameters({tessedit_char_whitelist:wl,tessedit_pageseg_mode:psm});
-  const{data}=await w.recognize(scCrop(R,z,z==SCZ.inf?3:2,true));
+  const sw=z[2]*R.w,sc=Math.min(4,Math.max(1,(z==SCZ.inf?1800:1100)/Math.max(1,sw)));   /* testo abbastanza grande per il lettore, senza esagerare */
+  const{data}=await w.recognize(scCrop(R,z,sc,prep||1));
   return(data&&data.text||'').trim();
+}
+const SCWL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/•·.*+-★ ';
+const scNm=t=>String(t||'').split('\n')[0].replace(/[^\p{L}\s,'\-]/gu,' ').replace(/\s+/g,' ').trim();
+/* Foto per l'IA e per il registro di calibrazione */
+const scJpg=(R,z,w,q)=>{try{return scCrop(R,z,w/Math.max(1,z[2]*R.w),false).toDataURL('image/jpeg',q)}catch(e){return''}};
+async function scAi(R){
+  const ct=new AbortController(),tm=setTimeout(()=>ct.abort(),25000);
+  try{
+    const r=await fetch(rqAiW()+'/vedi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:scJpg(R,[0,0,1,1],720,.85)}),signal:ct.signal});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.errore)throw new Error(j.errore||'http '+r.status);return j;
+  }finally{clearTimeout(tm)}
+}
+/* Dalla risposta dell'IA alla stampa su Scryfall: sigla+numero se coerenti col nome, altrimenti il nome */
+async function scFromAi(a){
+  const r={set:String(a.sigla||'').toUpperCase().replace(/[^A-Z0-9]/g,''),num:String(a.numero||'').replace(/[^0-9A-Za-z★]/g,'').replace(/^0+(?=\d)/,''),lang:SCL[String(a.lingua||'').toUpperCase()]};
+  if(r.set.length<3||r.set.length>5)r.set='';if(!/^\d/.test(r.num))r.num='';
+  const ns=[a.inglese,a.nome].map(scNm).filter(n=>n.length>2);
+  let it=r.set&&r.num?await scResolve({...r},''):null;
+  if(it&&ns.length&&!ns.some(n=>scSim(n,it)>=.6))it=null;
+  for(const n of ns){if(it)break;it=await scResolve({set:r.set,lang:r.lang},n)}
+  return it;
 }
 async function scShot(auto){
   if(SC.busy||!SC.on)return;const R=scRect();if(!R)return;
   SC.busy=true;$('#scsh').classList.add('wk');
+  const t0=Date.now(),L={id:t0+'-'+Math.random().toString(36).slice(2,6),t:new Date(t0).toISOString(),md:SC.mode,auto:!!auto};
+  let keep=false;
   try{
     const fl=$('#scfl');fl.style.opacity=.5;setTimeout(()=>fl.style.opacity=0,110);
-    let r={},nm='';
-    if(SC.mode!='o'){r=scParse(await scRead(R,SCZ.inf,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/•·.*+- ','6'))}
-    if(!(r.set&&r.num)&&SC.mode!='n'){nm=(await scRead(R,SCZ.nam,'','7')).split('\n')[0].replace(/[^\p{L}\s,'\-]/gu,' ').replace(/\s+/g,' ').trim()}
-    if(!(r.set&&r.num)&&nm.length<3){if(!auto)scMsg('Non riesco a leggere: avvicina la carta e prova con più luce','warn');else scMsg('Tieni ferma la carta…');SC.armed=true;return}
-    scMsg('Letto: '+[r.set&&`<span class="chip ok">${esc(r.set)}</span>`,r.num&&`<span class="chip ok">#${esc(r.num)}</span>`,r.lang&&`<span class="chip ok">${esc(r.lang.toUpperCase())}</span>`,nm&&!(r.set&&r.num)&&`<span class="chip">${esc(nm)}</span>`].filter(Boolean).join(' ')+' · cerco…');
-    const it=await scResolve(r,nm);
-    if(!it){scMsg('Carta non trovata su Scryfall: riprova','warn');SC.armed=true;return}
-    if(it.out){SC.pend=it;try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
+    if(SC.cal)L.img={card:scJpg(R,[0,0,1,1],360,.6),inf:scJpg(R,SCZ.inf,900,.7),nam:scJpg(R,SCZ.nam,600,.7)};
+    let r={},nm='',it=null,via='',weak=false;
+    if(SC.mode=='a'||SC.mode=='n'){
+      L.inf=await scRead(R,SCZ.inf,SCWL,'6');r=scParse(L.inf);
+      if(!(r.set&&r.num)){L.inf2=await scRead(R,SCZ.inf,SCWL,'6',2);const r2=scParse(L.inf2);if(r2.set&&r2.num)r=r2;else r={...r2,...r}}   /* seconda prova in bianco e nero */
+    }
+    if(SC.mode=='a'||SC.mode=='o'){
+      nm=scNm(await scRead(R,SCZ.nam,'','7'));
+      if(nm.length<3&&SC.mode=='o')nm=scNm(await scRead(R,SCZ.nam,'','7',2));
+      L.nm=nm;
+    }
+    const rd={set:r.set||'',nm};
+    if(r.set&&SC.lr.set[r.set])r.set=SC.lr.set[r.set];                       /* sigla che avevi già corretto */
+    const ln=SC.lr.nm[scNorm(nm)];if(ln&&SC.mode!='i')nm=ln;                   /* nome che avevi già corretto */
+    L.r={...r};
+    if(SC.mode!='i'&&(r.set&&r.num||nm.length>=3))
+      scMsg('Letto: '+[r.set&&`<span class="chip ok">${esc(r.set)}</span>`,r.num&&`<span class="chip ok">#${esc(r.num)}</span>`,r.lang&&`<span class="chip ok">${esc(r.lang.toUpperCase())}</span>`,nm&&`<span class="chip">${esc(nm)}</span>`].filter(Boolean).join(' ')+' · cerco…');
+    if(r.set&&r.num){
+      it=await scResolve({...r},'');via='numero';
+      /* controllo incrociato: se il nome letto è tutt'altro, il numero era probabilmente sbagliato */
+      if(it&&nm.length>=4&&scSim(nm,it)<.5){const b=await scResolve({set:r.set,lang:r.lang},nm);if(b&&scSim(nm,b)>=.7){it=b;via='nome'}}
+    }
+    if(!it&&nm.length>=3&&SC.mode!='n'&&SC.mode!='i'){it=await scResolve({...r},nm);via='nome';if(it&&scSim(nm,it)<.45)weak=true}
+    const tryAi=(SC.mode=='i'||SC.mode=='a'&&(!it||weak)&&(!auto||r.set||nm.length>=3))&&(!auto||scDiff(SC.cap,SC.aiSig)>28);
+    if(tryAi){
+      SC.aiSig=SC.cap;scMsg('Chiedo all’IA di guardare la carta…');
+      try{const a=await scAi(R);L.ai=a;const b=await scFromAi(a);if(b){it=b;via='IA';weak=false}}
+      catch(e){L.aierr=String(e.message||e);if(SC.mode=='i'){scMsg('IA non disponibile: '+esc(L.aierr),'bad');SC.armed=true;keep=true;return}}
+    }
+    if(!it){L.s='none';SC.armed=true;
+      if(!(r.set&&r.num)&&nm.length<3&&!tryAi){keep=!auto;scMsg(auto?'Tieni ferma la carta…':'Non riesco a leggere: avvicina la carta e prova con più luce',auto?'':'warn')}
+      else{keep=true;scMsg('Carta non trovata: riprova o cambia modo di lettura','warn')}
+      return}
+    if(weak&&!it.alts){it.s='dub';it.alts=[{...it}]}
+    L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via};keep=true;
+    if(it.out){SC.pend={...it,lid:L.id,rd};try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
       scMsg(`<b>${esc(it.pn||it.name)}</b> (${esc(it.set)}) non è in: ${esc(scScName())} <button class="sctg" id="scforce">Aggiungi comunque</button>`,'warn');return}
-    scAdded(scPush(it));
+    scAdded(scPush({...it,lid:L.id,rd}),via);
   }catch(e){scMsg('Errore di lettura: '+esc(e.message||e),'bad')}
-  finally{SC.busy=false;$('#scsh').classList.remove('wk')}
+  finally{L.ms=Date.now()-t0;if(SC.cal&&keep)scLog(L);SC.busy=false;$('#scsh').classList.remove('wk')}
 }
 /* Ambito: tutte, un blocco o una sola espansione (con le sue sottoespansioni) */
 function scScope(){
@@ -148,6 +225,14 @@ async function scResolve(r,nm){
   if(!nm)return null;
   let x=await sf('/cards/named?fuzzy='+encodeURIComponent(nm));
   if(!x){const s=await sf('/cards/search?unique=prints&q='+encodeURIComponent(nm+' lang:any'));x=s&&s.data&&s.data[0]}
+  if(!x){   /* nome letto con qualche errore: provo con le parole più lunghe, scegliendo il nome più simile */
+    const w=scNorm(nm).split(' ').filter(v=>v.length>=4).sort((a,b)=>b.length-a.length).slice(0,2);
+    for(const q of w.length>1?[w.join(' '),w[0]]:w){
+      const s=await sf('/cards/search?unique=prints&q='+encodeURIComponent(q+' lang:any'));const d=(s&&s.data||[]).slice(0,60);
+      const b=d.map(c=>({c,v:Math.max(scSimT(nm,c.name),c.printed_name?scSimT(nm,c.printed_name):0)})).sort((a,b)=>b.v-a.v)[0];
+      if(b&&b.v>=.6){x=b.c;break}
+    }
+  }
   if(!x)return null;
   const p=await sf('/cards/search?unique=prints&order=released&q='+encodeURIComponent('oracleid:'+x.oracle_id));
   let pr=(p&&p.data)||[x];
@@ -165,7 +250,8 @@ const scOwn=it=>db.cards.filter(c=>c.sid==it.sid||((c.set||'').toUpperCase()==it
 function scPush(it){
   const b=$('#scbox').value.trim(),same=x=>!!x.f==SC.foil&&(x.b||'')==b&&(it.alts?x.alts&&x.name==it.name:!x.alts&&x.sid==it.sid);
   let x=SC.q.find(same);
-  if(x)x.q++;else{x={...it,k:Date.now()+Math.random(),q:1,f:SC.foil,b};delete x.out;SC.q.push(x)}
+  if(x){x.q++;if(it.lid)(x.lids=x.lids||[]).push(it.lid)}
+  else{x={...it,k:Date.now()+Math.random(),q:1,f:SC.foil,b,lids:it.lid?[it.lid]:[]};delete x.out;delete x.lid;SC.q.push(x)}
   scSave();scDraw(true);return x;
 }
 function scDraw(scroll){
@@ -176,18 +262,38 @@ function scDraw(scroll){
     return `<div class="scit${x.alts?' dub':''}"><div class="scth">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}</div>
     <div><div class="scn">${esc(x.pn||x.name)}<span class="scst ${st}">${{ok:'sicura',dub:'da controllare',own:'già posseduta'}[st]}</span></div>
     <small>${ssi(x.set)} ${esc(x.set)}${x.num?' #'+esc(x.num):''} · ${esc(String(x.lang).toUpperCase())}${x.pn?' · '+esc(x.name):''}${oq?` · già ${oq} in ${esc(ob)}`:''}</small></div>
-    <div class="scac"><button class="f${x.f?' on':''}" data-a="f" data-i="${i}" aria-label="Foil">✦</button><button data-a="m" data-i="${i}" aria-label="Una in meno">−</button><b>${x.q}</b><button data-a="p" data-i="${i}" aria-label="Una in più">+</button><input data-a="b" data-i="${i}" value="${esc(x.b||'')}" placeholder="Box" aria-label="Scatola"><button data-a="x" data-i="${i}" aria-label="Scarta">✕</button></div>
+    <div class="scac"><button data-a="e" data-i="${i}" aria-label="Carta sbagliata: correggi" title="Carta sbagliata? Correggi">✎</button><button class="f${x.f?' on':''}" data-a="f" data-i="${i}" aria-label="Foil">✦</button><button data-a="m" data-i="${i}" aria-label="Una in meno">−</button><b>${x.q}</b><button data-a="p" data-i="${i}" aria-label="Una in più">+</button><input data-a="b" data-i="${i}" value="${esc(x.b||'')}" placeholder="Box" aria-label="Scatola"><button data-a="x" data-i="${i}" aria-label="Scarta">✕</button></div>
+    ${x.ed?`<div class="scfix"><input data-a="en" data-i="${i}" placeholder="Nome giusto (italiano o inglese)" value="${esc(x.rd&&x.rd.nm||'')}" enterkeyhint="search"><button class="p" data-a="eg" data-i="${i}">Cerca</button></div>`:''}
     ${x.alts?`<div class="scal"><small>Quale stampa?</small>${x.alts.map((a,j)=>`<button data-a="s" data-i="${i}" data-j="${j}" title="${esc(a.sn)}">${ssi(a.set)} ${esc(a.set)} #${esc(a.num)}</button>`).join('')}</div>`:''}</div>`}).join('')
     :'<p class="scem">Nessuna carta in coda: inquadra una carta per iniziare.</p>';
   if(scroll){const l=$('#scql');l.scrollTop=l.scrollHeight}
 }
+/* Correzioni: la stampa scelta e il nome giusto vengono imparati e, con la calibrazione, scritti nel registro */
+function scLearn(x,how){
+  const rd=x.rd||{},S=typeof ES!='undefined'&&ES.sets?new Set(ES.sets.map(s=>s.c)):null;
+  if(rd.set&&rd.set.length>=3&&rd.set!=x.set&&!(S&&S.has(rd.set)))SC.lr.set[rd.set]=x.set;        /* sigla letta male */
+  if(how=='nome'&&rd.nm&&rd.nm.length>=3&&scSim(rd.nm,x)<.95)SC.lr.nm[scNorm(rd.nm)]=x.name;          /* nome letto male */
+  scLrSave();scLogUpd(x.lids,{fix:{set:x.set,num:x.num,name:x.name,how}});
+}
+async function scFix(i,v){
+  const x=SC.q[i];v=scNm(v);if(!x||v.length<2)return;
+  const m=$('#scmsg');m.style.color='';m.textContent='Cerco '+v+'…';
+  const it=await scResolve({set:'',lang:x.lang},v);
+  if(!it){m.style.color='var(--warn)';m.textContent='Non trovo «'+v+'» su Scryfall.';return}
+  const {lids,rd,q,f,b,k}=x;Object.keys(x).forEach(c=>delete x[c]);Object.assign(x,it,{lids,rd,q,f,b,k});delete x.out;
+  if(!x.alts)scLearn(x,'nome');else x.lnm=1;
+  m.textContent='';scSave();scDraw();
+}
 $('#scql').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,x=SC.q[i];if(!x)return;
-  ({f:()=>x.f=!x.f,p:()=>x.q++,m:()=>{if(--x.q<1)SC.q.splice(i,1)},x:()=>SC.q.splice(i,1),
-    s:()=>{const a=x.alts[+b.dataset.j];Object.assign(x,a);x.s='ok';delete x.alts;
-      const d=SC.q.find(y=>y!==x&&!y.alts&&y.sid==x.sid&&!!y.f==!!x.f&&(y.b||'')==(x.b||''));if(d){d.q+=x.q;SC.q.splice(i,1)}}})[b.dataset.a]();
+  if(b.dataset.a=='eg')return scFix(i,b.previousElementSibling.value);
+  ({f:()=>x.f=!x.f,p:()=>x.q++,m:()=>{if(--x.q<1){SC.q.splice(i,1);scLogUpd(x.lids,{del:1})}},x:()=>{SC.q.splice(i,1);scLogUpd(x.lids,{del:1})},
+    e:()=>{x.ed=!x.ed;if(x.ed)setTimeout(()=>{const n=$(`#scql input[data-a=en][data-i="${i}"]`);if(n){n.focus();n.select()}},50)},
+    s:()=>{const a=x.alts[+b.dataset.j];Object.assign(x,a);x.s='ok';delete x.alts;scLearn(x,x.lnm?'nome':'stampa');delete x.lnm;
+      const d=SC.q.find(y=>y!==x&&!y.alts&&y.sid==x.sid&&!!y.f==!!x.f&&(y.b||'')==(x.b||''));if(d){d.q+=x.q;d.lids=(d.lids||[]).concat(x.lids||[]);SC.q.splice(i,1)}}})[b.dataset.a]();
   scSave();scDraw();
 };
+$('#scql').onkeydown=e=>{if(e.key=='Enter'&&e.target.dataset.a=='en'){e.preventDefault();scFix(+e.target.dataset.i,e.target.value)}};
 $('#scql').onchange=e=>{const t=e.target;if(t.dataset.a=='b'&&SC.q[+t.dataset.i]){SC.q[+t.dataset.i].b=t.value=posNorm(t.value);scSave()}};
 $('#scall').onclick=()=>{const v=posNorm($('#scbox').value);$('#scbox').value=v;SC.q.forEach(x=>x.b=v);scSave();scDraw()};
 $('#scclr').onclick=()=>{if(!SC.q.length)return;if($('#scclr').dataset.c!='1'){$('#scclr').dataset.c='1';$('#scclr').textContent='Tocca ancora per svuotare';setTimeout(()=>{$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'},2500);return}
@@ -204,12 +310,50 @@ $('#scok').onclick=()=>{
     db.info[ik(r)]={t:cat(x.tl),i:x.img};db.sn[x.set]=x.sn;
   });
   if(!n)return;
+  SC.q.forEach(x=>scLogUpd(x.lids,{ok:1}));
   SC.q=[];scSave();save();scDraw();
   m.style.color='var(--good)';m.textContent=`${n} ${n==1?'carta aggiunta':'carte aggiunte'} alla collezione.`;
 };
 /* Comandi */
-function scAdded(x){SC.pend=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}scMsg(`<b class="scbig">${esc(x.pn||x.name)} ×${x.q}</b>${x.f?' ✦':''}`,'good')}
+function scAdded(x,via){SC.pend=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}scMsg(`<b class="scbig">${esc(x.pn||x.name)} ×${x.q}</b>${x.f?' ✦':''}${x.alts?' <small>· da controllare</small>':''}${via=='IA'?' <small>· letta dall’IA</small>':''}`,x.alts?'warn':'good')}
 $('#scrd').onclick=e=>{if(e.target.id=='scforce'&&SC.pend){const it=SC.pend;delete it.out;scAdded(scPush(it))}};
+/* Registro di calibrazione (IndexedDB: le foto non stanno nel localStorage) */
+function scDb(){
+  return SC.dbp||(SC.dbp=new Promise((ok,ko)=>{try{const q=indexedDB.open('libscan',1);q.onupgradeneeded=()=>q.result.createObjectStore('log',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}catch(e){ko(e)}}));
+}
+const scTx=async(mode,fn)=>{const d=await scDb();return new Promise((ok,ko)=>{const t=d.transaction('log',mode),r=fn(t.objectStore('log'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)})};
+async function scLog(L){try{await scTx('readwrite',o=>o.put(L));scCalN()}catch(e){}}
+async function scLogUpd(ids,p){
+  if(!ids||!ids.length)return;
+  try{for(const id of ids){const L=await scTx('readonly',o=>o.get(id));if(L)await scTx('readwrite',o=>o.put(Object.assign(L,p)))}}catch(e){}
+}
+async function scCalN(){
+  const el=$('#sccaln');if(!el)return;
+  try{const n=await scTx('readonly',o=>o.count());el.textContent=n?n+(n==1?' lettura nel registro':' letture nel registro'):'Registro vuoto'}catch(e){el.textContent=''}
+}
+function scCalSet(on){
+  SC.cal=on;try{localStorage.setItem('libscancal',on?'1':'0')}catch(e){}
+  $('#sccal').checked=on;$('#scam').classList.toggle('cal',on);scCalN();
+}
+$('#sccal').onchange=e=>{scCalSet(e.target.checked);if(SC.on)scMsg(SC.cal?'Calibrazione attiva: ogni lettura viene salvata nel registro':'Calibrazione spenta')};
+$('#scexp').onclick=async()=>{
+  const m=$('#scmsg');
+  try{
+    const all=await scTx('readonly',o=>o.getAll());
+    if(!all||!all.length){m.style.color='var(--warn)';m.textContent='Il registro è vuoto: attiva la calibrazione e scansiona qualche carta.';return}
+    const v=(document.querySelector('meta[name=app-version]')||{}).content||'',d=new Date().toISOString().slice(0,10);
+    const blob=new Blob([JSON.stringify({app:'Libreria Carte',versione:v,data:d,dispositivo:navigator.userAgent,imparato:SC.lr,letture:all})],{type:'application/json'});
+    const name=`scansioni-calibrazione-${d}.json`,file=typeof File=='function'?new File([blob],name,{type:'application/json'}):null;
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name=='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    m.style.color='var(--good)';m.textContent=`Registro esportato: ${all.length} letture.`;
+  }catch(e){m.style.color='var(--bad)';m.textContent='Esportazione non riuscita: '+(e.message||e)}
+};
+$('#sclz').onclick=async()=>{
+  const b=$('#sclz');if(b.dataset.c!='1'){b.dataset.c='1';b.textContent='Tocca ancora: cancella registro e correzioni imparate';setTimeout(()=>{b.dataset.c='';b.textContent='Azzera'},3000);return}
+  b.dataset.c='';b.textContent='Azzera';SC.lr={set:{},nm:{}};scLrSave();try{await scTx('readwrite',o=>o.clear())}catch(e){}scCalN();
+};
+$('#scx').onclick=()=>{if(H&&H.state&&H.state.t=='scn'&&history.length>1)history.back();else go('home')};
 $('#scsh').onclick=()=>{if(!SC.on)return scStart();SC.armed=false;scShot(false)};
 $('#scfo').onclick=()=>{SC.foil=!SC.foil;$('#scfo').classList.toggle('on',SC.foil)};
 $('#scbu').onclick=()=>{SC.burst=!SC.burst;$('#scbu').classList.toggle('on',SC.burst);$('#scsh').classList.toggle('burst',SC.burst);try{localStorage.setItem('libscanbu',SC.burst?'1':'0')}catch(e){}
@@ -225,6 +369,7 @@ function scnShow(){
   $('#scbox').value=(typeof ES!='undefined'&&ES.loc)||$('#scbox').value;
   $('#scmode').value=SC.mode;$('#scam').dataset.m=SC.mode;
   $('#scbu').classList.toggle('on',SC.burst);$('#scsh').classList.toggle('burst',SC.burst);
+  scCalSet(SC.cal);scFs(true);
   scDraw();scStart();scFill();
 }
 if(typeof addEventListener=='function')addEventListener('visibilitychange',()=>{

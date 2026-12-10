@@ -22,7 +22,7 @@
 <title>Libreria Carte</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d1714">
-<meta name="app-version" content="3.16.1">
+<meta name="app-version" content="3.17.0">
 <link rel="icon" href="libreria.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -47,7 +47,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div class="hdl"><span class="hico" id="hico" aria-hidden="true"></span><div class="hdt"><span class="ttl" id="hsec">La tua libreria</span><button class="ver" id="verb" title="Verifica aggiornamenti">Libreria Carte · v<span id="vern">3.16.1</span></button></div></div><div class="hdr"><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div class="hdl"><span class="hico" id="hico" aria-hidden="true"></span><div class="hdt"><span class="ttl" id="hsec">La tua libreria</span><button class="ver" id="verb" title="Verifica aggiornamenti">Libreria Carte · v<span id="vern">3.17.0</span></button></div></div><div class="hdr"><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="navbg"></div>
 <div id="top">
 <nav>
@@ -152,22 +152,24 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 
 <section id="scn"><div class="scw">
 <div class="scl">
-<div class="mzhd"><div class="mzti"><h2>Scansiona</h2><small>Raffica: cambia carta e tienila ferma, la lettura parte da sola</small></div><button class="ib" id="sctor" aria-label="Torcia" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 3v13h-4V9L8 6z"/></svg></button></div>
-<div class="row scsco"><label>Sto scansionando <select id="scsc" aria-label="Ambito della scansione"><option value="">Tutte le espansioni</option></select></label></div>
+<div class="mzhd scttl"><div class="mzti"><h2>Scansiona</h2><small>Raffica: cambia carta e tienila ferma, la lettura parte da sola</small></div></div>
 <div class="scam" id="scam" data-m="a"><video id="scv" playsinline muted autoplay></video>
 <div class="scf" id="scf"><div class="scz zi"><b>sigla · numero · lingua</b></div><div class="scz zn"><b>nome</b></div></div>
+<div class="sctop"><button class="ib scx" id="scx" aria-label="Chiudi la scansione">✕</button><select id="scsc" aria-label="Ambito della scansione"><option value="">Tutte le espansioni</option></select><button class="ib" id="sctor" aria-label="Torcia" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8v4l-2 3v13h-4V9L8 6z"/></svg></button></div>
 <div class="scrd" id="scrd"></div>
+<div class="scbot"><label>Pos. <input id="scbox" size="5" placeholder="es. 2-3"></label><select id="scmode" aria-label="Lettura"><option value="a">Automatica</option><option value="n">Sigla e numero</option><option value="o">Solo nome (carte vecchie)</option><option value="i">Solo IA</option></select><button id="scqb" class="scqb">Coda · 0</button></div>
 <div class="scctl"><button class="sctg" id="scfo">✦ Foil</button><button class="scsh burst" id="scsh" aria-label="Scatta"></button><button class="sctg on" id="scbu">Raffica</button></div>
 <div class="scfl" id="scfl"></div>
 <div class="scoff" id="scoff"><button class="p" id="scgo">Avvia fotocamera</button></div>
 </div>
-<div class="row scopt"><label>Posizione <input id="scbox" size="6" placeholder="es. 2-3"></label><label>Lettura <select id="scmode"><option value="a">Automatica</option><option value="n">Sigla e numero</option><option value="o">Solo nome (carte vecchie)</option></select></label><button id="scqb" class="scqb">Coda · 0</button></div>
 </div>
 <div class="bsheet scqs" id="shScq" role="dialog" aria-label="Carte da confermare"><div class="grab"></div>
 <div class="scqh"><h3>Da confermare <small id="scqc"></small></h3><button id="scall">Tutte nella posizione scelta</button></div>
 <div id="scql"></div>
 <div class="row scft"><button id="scclr">Svuota coda</button><button class="p" id="scok">Aggiungi alla collezione</button></div>
 <small id="scmsg"></small>
+<div class="sccal"><label><input type="checkbox" id="sccal"> Calibrazione</label><small id="sccaln"></small><button id="scexp">Esporta registro</button><button id="sclz">Azzera</button></div>
+<small class="sccalh">Con la calibrazione attiva l'app salva ogni lettura (con una piccola foto) e le tue correzioni. Le correzioni le impara sempre: la volta dopo la stessa lettura sbagliata viene corretta da sola.</small>
 </div>
 </div></section>
 
