@@ -60,6 +60,13 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - **v3.17 · IA come rinforzo**: se il testo non basta, la foto della carta va al Worker (`POST /vedi`, Workers AI con modello che vede le immagini) che legge nome, sigla, numero e lingua; l'app verifica sempre su Scryfall. Nuovo modo di lettura **Solo IA**.
 - **v3.17 · Calibrazione**: in coda il tasto ✎ corregge una carta sbagliata cercando il nome giusto. Le correzioni (sigla letta male → sigla giusta, nome letto male → nome giusto) vengono **imparate** e usate da sole la volta dopo. Con **Calibrazione** attiva ogni lettura (testo letto, risultato, piccola foto e correzioni) va in un registro sul telefono, da esportare con "Esporta registro".
 
+### Mazzi: colonne, riepilogo e cartelle (v3.18)
+- Nuova vista **Per costo**: una colonna per ogni costo di mana (0, 1, 2… 7 o più) con le carte impilate e il numero di carte in alto; le terre stanno in una colonna a parte. Restano **Per tipo** ed **Elenco**.
+- **Riga di riepilogo** sopra i tasti: creature, altre magie, terre e totale, con il badge del formato in uso (✓ tutte legali, ✕ e il numero di carte che non vanno bene, oppure carte presenti / richieste). Toccando il badge si va al riquadro Formato.
+- **Cartelle**: con il tasto cartella accanto al nome metti un mazzo o una bozza in una cartella (vuoto = nessuna). Nell'elenco le cartelle si aprono e chiudono e si sincronizzano col cloud insieme al mazzo.
+- **Ricerca** in cima all'elenco: trova i mazzi per nome, cartella o per una carta contenuta (nome italiano o inglese).
+- Simboli di mana e delle espansioni presi da Scryfall (SVG ufficiali) in tutta l'app.
+
 ### Campo del mazzo (v3.7)
 - Mentre scrivi compaiono i suggerimenti: nome anche in parte, in italiano o in inglese, con scatola se la possiedi. Invio aggiunge il primo.
 - Incollando il link di un mazzo (Archidekt, Moxfield, TappedOut, MTGGoldfish, Deckstats, Scryfall) la lista viene importata tramite il Worker, con le stampe indicate dal sito. Moxfield blocca spesso le richieste automatiche: in quel caso esporta la lista e incollala.
@@ -114,7 +121,7 @@ L'APK (cartella `android/`, compilata da GitHub Actions) apre l'app di GitHub Pa
 
 ### Aspetto e comodità
 - Tema **chiaro, scuro o automatico**.
-- Simboli delle espansioni (Keyrune) e icone dei tipi di carta (Mana).
+- Simboli di mana e delle espansioni: SVG ufficiali di Scryfall (simboli.js); icone dei tipi di carta (Mana).
 - Sfondi decorativi diversi per ogni pagina, colorati con il tema.
 - **Swipe** orizzontale per passare da una scheda all'altra.
 - **Tasto indietro** del telefono: chiude anteprime e pannelli, poi torna alla scheda precedente.
@@ -209,6 +216,7 @@ La configurazione web di Firebase non è un segreto: i dati sono protetti dalle 
 | `index.html` | struttura delle pagine |
 | `style.css` | grafica, temi chiaro/scuro, animazioni, stampa delle etichette |
 | `app.js` | nucleo: dati, archivio IndexedDB, navigazione, swipe, Scryfall |
+| `simboli.js` | simboli di mana e delle espansioni (SVG di Scryfall) |
 | `home.js` | Home, statistiche, scatole, indicatore dello spazio |
 | `prelievo.js` | lettura delle liste mazzo e stato presa / da prendere |
 | `collezione.js` | Collezione, filtri, selezione multipla, importazione, anteprima 3D, pannelli |
@@ -250,7 +258,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 
 ## Limiti noti
 
-- Le espansioni molto recenti possono non avere ancora il simbolo in Keyrune: nelle etichette al suo posto viene stampato il codice del set.
+- Se Scryfall non ha l'icona di un set, nelle etichette al suo posto viene stampato il codice del set.
 - Le etichette vanno stampate **al 100%**, senza adattamento alla pagina, altrimenti le misure cambiano.
 - Lo stato "già stampato" delle etichette è salvato sul singolo dispositivo.
 - La griglia mostra fino a 600 carte alla volta, l'elenco fino a 1.000: per vedere le altre si usano filtri o raggruppamenti.
@@ -273,6 +281,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.18 | Mazzi: vista per costo di mana, riga di riepilogo con legalità, cartelle e ricerca; simboli di mana e set da Scryfall |
 | 3.17 | Scansiona a tutto schermo, lettura migliore con controllo incrociato e IA, calibrazione con correzioni imparate e registro esportabile |
 | 3.9 | Scansiona: copie multiple sommate, scansione limitata a un blocco o a un'espansione |
 | 3.8 | Scansiona: scansione a raffica con la fotocamera, lettura del testo sul telefono, stampa esatta da Scryfall, coda di conferma con scatola e foil |
@@ -282,7 +291,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 ## Crediti e avvertenze
 
 - **Dati e immagini delle carte**: [Scryfall](https://scryfall.com), tramite la sua API pubblica.
-- **Simboli delle espansioni**: [Keyrune](https://keyrune.andrewgioia.com/) di Andrew Gioia.
+- **Simboli di mana e delle espansioni**: [Scryfall](https://scryfall.com/docs/api/card-symbols) (elenchi tenuti sul dispositivo per una settimana).
 - **Simboli del mana e dei tipi**: [Mana](https://mana.andrewgioia.com/) di Andrew Gioia.
 - **Caratteri**: Cinzel e Inter, tramite Google Fonts.
 - **Cloud**: Firebase di Google.

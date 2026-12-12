@@ -34,7 +34,6 @@ const save=()=>{db.updatedAt=Date.now();persist();autoUp()};
 /* Grandezza delle carte nelle viste a griglia (un solo valore per tutta l'app) */
 const cwv=()=>{try{return +localStorage.getItem('libcw')||104}catch(e){return 104}};
 const cwSl=()=>`<label class="cwl" title="Grandezza delle carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2"/></svg><input type="range" class="cwr" min="80" max="300" step="10" value="${cwv()}" aria-label="Grandezza delle carte"></label>`;
-const ssi=s=>s?`<i class="ss ss-${esc(String(s).toLowerCase())} ss-fw"></i>`:'';
 const CI={Creatura:'creature',Planeswalker:'planeswalker',Terra:'land',Istantaneo:'instant',Stregoneria:'sorcery',Artefatto:'artifact',Incantesimo:'enchantment'};
 const cti=k=>CI[k]?`<i class="ms ms-${CI[k]}"></i>`:'';
 const owned=n=>{const k=key(n),f=key(n.split(' // ')[0]);return db.cards.filter(c=>{const x=key(c.name);return x===k||x===f})};
