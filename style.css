@@ -833,3 +833,48 @@ html.apk .noapk{display:none}
 .mzfl{margin-left:12px;padding-left:6px;border-left:2px solid var(--border)}
 /* Sulle etichette scure sopra le carte il simbolo del set resta chiaro anche nel tema chiaro */
 .mzs img.ssi,:root[data-theme="light"] .mzs img.ssi{filter:invert(1)}
+/* v3.19.0: pagina del mazzo compatta (menu ⋯, Formato richiudibile, meno spazio su telefono) */
+.mztl{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px}
+.mztl .mzfk{margin-left:0}
+.mzti small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mzmore{position:relative;flex:0 0 auto}
+.mzmore>summary{list-style:none;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.mzmore>summary::-webkit-details-marker{display:none}
+.mzmore>summary svg{fill:currentColor;stroke:none}
+.mzmore[open]>summary{background:var(--soft);color:var(--softt);border-color:var(--ac)}
+.mzmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.mzmenu button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;min-height:42px;padding:6px 12px;border:0;border-radius:6px;background:transparent;font-size:14px;font-weight:600}
+.mzmenu button:hover{background:var(--surface)}
+.mzmenu button svg{width:16px;height:16px;stroke:currentColor;flex:0 0 auto}
+.mzmenu .dng{margin-top:4px;border-top:1px solid var(--border);border-radius:0 0 6px 6px}
+.seg .ls{display:none}
+.mzfmd{margin:8px 0 4px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
+.mzfmd>summary{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:var(--muted)}
+.mzfmd>summary::-webkit-details-marker{display:none}
+.mzfmd>summary b{font-family:'Cinzel',serif;color:var(--ac);font-size:14px}
+.mzfmd>summary span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mzfmd>summary i{font-style:normal}.mzfmd>summary i.ok{color:#3f9b5a}.mzfmd>summary i.ko{color:#e0675d}
+.mzfmd>summary::after{content:'▾';color:var(--muted);transition:transform .15s}
+.mzfmd[open]>summary::after{transform:rotate(180deg)}
+.mzfmd .fmhd>b{display:none}
+.mzfmd>.mzfm{margin:0;border:0;border-top:1px solid var(--border);border-radius:0 0 12px 12px;background:transparent}
+@media(max-width:600px){
+  .mzhd{gap:8px}
+  .mzhd .ib{width:38px;height:38px;flex-basis:38px;min-height:38px}
+  .mzti h2{font-size:19px;margin:2px 0 0;line-height:1.15}
+  .mzk{font-size:10px;padding:1px 6px}
+  .mzti small{font-size:12px}
+  .mzsum{margin:8px 0 0;padding:6px 10px;font-size:13px;gap:2px 6px}
+  .mzsum b{font-size:14px}
+  .mzfmd~* .mzlg,.mzsum:has(~.mzfmd) .mzlg{display:none}
+  .mztb,.mzact{gap:6px;margin:8px 0}
+  .seg button{min-height:32px;padding:4px 9px;font-size:12.5px}
+  .seg .lf{display:none}.seg .ls{display:inline}
+  .cwl{margin-right:0}.cwl input{width:96px}
+  .mzact button{min-height:34px;padding:4px 11px;font-size:12.5px}
+  .mzadd input,.mzadd button{min-height:40px}
+  .mzhint{margin:4px 2px 10px;font-size:12px}
+  .mzhint.idle{display:none}
+  .mzfm{padding:8px 10px}
+  .fmbr{gap:10px}.fmbrn{font-size:20px;min-width:44px;height:44px}
+}

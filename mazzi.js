@@ -18,9 +18,10 @@ const mzMana=m=>msCost(m);
 const mzText=cs=>cs.map(c=>`${c.q} ${c.n}${c.s?` (${c.s})${c.u?' '+c.u:''}`:''}`).join('\n');
 const MZSVG={back:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   fold:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  more:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'};
 function mzWish(){const D=mzD();return D.W||(D.W={id:'W',k:'w',n:'Wishlist generale',lg:'it',cards:[],up:0})}
-function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s)s.textContent=t}
+function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s){s.textContent=t;s.classList.remove('idle')}}
 function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzRender()}
 
 /* Carte possedute: indice per nome, ricostruito a ogni disegno (la collezione può avere migliaia di righe) */
@@ -81,17 +82,24 @@ function mzMain(){
   /* Formati (formati.js): stato per i badge delle carte e il riquadro sotto i tasti */
   MZ.fs=d.k!='w'&&typeof fmState=='function'&&z==(d.k=='m'?'l':'b')?fmState(d):null;
   const cnt=zs.map(x=>`${ZN[x]} ${mzQ(d.cards.filter(c=>c.z==x))}`).join(' · ')+(d.k=='b'?` · scelte ${mzQ(d.cards.filter(c=>c.z=='b'&&c.p))}`:'');
+  /* v3.19.0: pagina compatta per il telefono. Azioni secondarie nel menu ⋯, controlli su meno righe,
+     riquadro Formato chiuso (si apre toccandolo o toccando il badge del formato) */
+  const fh=d.k!='w'&&typeof fmHtml=='function'?fmHtml(d):'',fs=fh&&typeof fmShort=='function'?fmShort(d):'';
+  const sl=(f,s)=>`<span class="lf">${f}</span><span class="ls">${s}</span>`;
+  const more=`<details class="mzmore"><summary class="ib" aria-label="Altre azioni" title="Altre azioni">${MZSVG.more}</summary><div class="mzmenu">
+    ${d.k!='w'?`<button data-a="ia">✦ Chiedi all'IA</button>`:''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>
+    ${d.k!='w'?`<button data-a="fold">${MZSVG.fold} Sposta in una cartella</button><button data-a="ren">${MZSVG.pen} Rinomina</button><button class="dng" data-a="del">Elimina</button>`:''}</div></details>`;
   el.innerHTML=`<div class="mzhd">
     <button class="ib" data-a="back" aria-label="Indietro">${MZSVG.back}</button>
-    <div class="mzti"><span class="mzk k-${d.k}">${KN[d.k]}</span>${d.f?`<span class="mzfk">${MZSVG.fold}${esc(d.f)}</span>`:''}<h2>${esc(d.n)}</h2><small>${cnt}</small></div>
-    ${d.k!='w'?`<button class="ib" data-a="fold" aria-label="Cartella" title="Sposta in una cartella">${MZSVG.fold}</button><button class="ib" data-a="ren" aria-label="Rinomina">${MZSVG.pen}</button>`:''}
+    <div class="mzti"><div class="mztl"><span class="mzk k-${d.k}">${KN[d.k]}</span>${d.f?`<span class="mzfk">${MZSVG.fold}${esc(d.f)}</span>`:''}</div><h2>${esc(d.n)}</h2><small>${cnt}</small></div>
+    ${more}
   </div>
   ${cs.length?mzSum(d,cs,z):''}
-  <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it','Italiano'],['en','Inglese']],d.lg||'it','lg')}${mzSeg([['p','Per tipo'],['c','Per costo'],['l','Elenco']],MZ.view,'v')}${MZ.view!='l'?cwSl():''}</div>
-  <div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}${d.k!='w'?'<button class="mzan" data-a="an">◈ Analisi mazzo</button><button class="mzia" data-a="ia">✦ IA</button>':''}<button data-a="pre">Manda al Prelievo</button><button data-a="copy">Copia lista</button>${d.k!='w'?'<button class="dng" data-a="del">Elimina</button>':''}</div>
-  ${d.k!='w'&&typeof fmHtml=='function'?`<div class="mzfm" id="mzfm">${fmHtml(d)}</div>`:''}
-  <div class="mzadd"><input id="mzin" placeholder="Nome (anche in parte), link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
-  <small class="mzhint" id="mzst">${esc(MZ.msg||`Trascina qui immagini o link da Scryfall, incolla un link o condividilo da Android: le carte vanno in ${ZN[z]}.`)}</small>
+  <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it',sl('Italiano','IT')],['en',sl('Inglese','EN')]],d.lg||'it','lg')}${mzSeg([['p',sl('Per tipo','Tipo')],['c',sl('Per costo','Costo')],['l','Elenco']],MZ.view,'v')}${MZ.view!='l'?cwSl():''}</div>
+  ${d.k!='w'?`<div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button class="mzan" data-a="an">◈ Analisi</button><button class="mzia" data-a="ia">✦ IA</button></div>`:''}
+  ${fh?`<details class="mzfmd" id="mzfmd"${MZ.fmo?' open':''}><summary><b>Formato</b><span id="mzfms">${fs}</span></summary><div class="mzfm" id="mzfm">${fh}</div></details>`:''}
+  <div class="mzadd"><input id="mzin" placeholder="Nome, link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
+  <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>
   ${cs.length?(MZ.view=='l'?mzList(d,cs,z):mzPiles(d,cs,z,MZ.view=='c'?mzCostGroups(cs):mzGroups(cs).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
 function mzGroups(cs){
@@ -155,7 +163,7 @@ async function mzAct(a,d){
   if(!d)return;
   if(a=='ia'){if(d.k!='w'){IA.t=d.k=='b'?'b':'c';openSheet('shIa');iaDraw()}return}
   if(a=='back'){if(H&&H.state&&H.state.dk)H.back();else{MZ.dk=null;mzRender()}return}
-  if(a=='fmgo'){const x=$('#mzfm');if(x&&x.scrollIntoView)x.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(a=='fmgo'){const w=$('#mzfmd');if(w){w.open=true;MZ.fmo=true}const x=$('#mzfmd');if(x&&x.scrollIntoView)x.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(a=='fold'){
     const fs=mzFolders(),n=prompt(`Cartella per "${d.n}" (lascia vuoto per toglierla)${fs.length?'\nCartelle esistenti: '+fs.join(', '):''}`,d.f||'');
     if(n===null)return;const v=n.trim();
@@ -194,6 +202,7 @@ $('#mz').addEventListener('click',e=>{
   if(T.dataset.d!=null){mzOpen(T.dataset.d);return}
   if(T.dataset.fo!=null){const k=T.dataset.fo;if(MZFO.has(k))MZFO.delete(k);else MZFO.add(k);try{localStorage.setItem('libmzfo',JSON.stringify([...MZFO]))}catch(_){}mzSideList();return}
   if(T.dataset.sg!=null){const x=MZ.sug&&MZ.sug[+T.dataset.sg];if(x&&d){$('#mzin').value='';mzSugClear();mzAdd(d,x.id)}return}
+  {const m=T.closest('.mzmore');if(m)m.open=false}
   if(T.dataset.a){mzAct(T.dataset.a,d);return}
   if(!d)return;
   if(T.dataset.pk!=null){const c=d.cards.find(x=>x.id==T.dataset.pk);if(c){c.p=!c.p;mzSave(d)}return}
@@ -211,6 +220,9 @@ $('#mz').addEventListener('click',e=>{
     MZ.tap={id,t:Date.now(),h:setTimeout(()=>{MZ.tap=null;mzCard(d,d.cards.find(x=>x.id==id))},280)};
   }
 });
+/* Menu ⋯ e riquadro Formato: il menu si chiude toccando fuori, il riquadro ricorda se l'hai aperto */
+document.addEventListener('click',e=>{document.querySelectorAll('#mz details.mzmore[open]').forEach(m=>{if(!m.contains(e.target))m.open=false})});
+$('#mz').addEventListener('toggle',e=>{if(e.target.id=='mzfmd')MZ.fmo=e.target.open},true);
 $('#mz').addEventListener('keydown',e=>{
   if(e.target.id!='mzin')return;
   if(e.key=='Escape'){mzSugClear();return}

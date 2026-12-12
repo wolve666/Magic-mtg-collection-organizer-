@@ -91,7 +91,7 @@ function fmSetCombos(d,pool,vars){FM.cb[d.id]={s:fmSig(pool),two:vars.filter(v=>
 function fmRedraw(d){
   if(curTab=='mz'&&MZ.dk==d.id&&$('#mzfm')){
     /* Mentre scrivi nel campo non ridisegno tutto, solo il riquadro dei formati */
-    if(document.activeElement&&document.activeElement.id=='mzin')$('#mzfm').innerHTML=fmHtml(d);else mzRender();
+    if(document.activeElement&&document.activeElement.id=='mzin'){$('#mzfm').innerHTML=fmHtml(d);const t=$('#mzfms');if(t)t.innerHTML=fmShort(d)}else mzRender();
   }
   if(typeof AN!='undefined'&&AN.d===d&&openSh=='shAn')anDraw();
 }
@@ -158,6 +158,13 @@ function fmBadge(d,c,S){
   if(!S||!S.ready)return '';const x=S.chk.iss.find(i=>fmK(i.c.n)==fmK(c.n));if(!x)return '';
   const t={b:'BAN',n:'✕',r:'R',q:'×'}[x.t];
   return `<span class="fmb fm-${x.t}" title="${esc(`${FMN[S.f]}: ${x.m}`)}">${t}</span>`;
+}
+/* Riassunto di una riga per il riquadro Formato chiuso: formato in uso e bracket */
+function fmShort(d){
+  const S=fmState(d);if(!S||!S.ready)return '';
+  const{pool,f,chk}=S,b=chk.iss.length;let t=`${esc(FMN[f])} ${b?`<i class="ko">✕ ${b}</i>`:'<i class="ok">✓</i>'}`;
+  if(f=='commander'||f=='brawl'){const B=fmBracket(pool,FM.cb[d.id]&&FM.cb[d.id].s==fmSig(pool)?FM.cb[d.id]:null);t+=` · bracket ${B.lo?`${B.lo}–${B.b}`:B.b}`}
+  return t;
 }
 function fmHtml(d,full){
   const S=fmState(d);if(!S)return '';
