@@ -71,7 +71,7 @@ function trHtml(d){
   h+=`<small class="spw">Costo medio ${X.avg.toFixed(2).replace('.',',')}${X.roles?`, ${X.cheap} pescate o accelerazioni economiche`:''}${X.L<X.rec-1?`: mancano circa ${X.rec-X.L} terre`:X.L>X.rec+1?`: potresti togliere circa ${X.L-X.rec} terre`:': il numero di terre va bene'}.</small>`;
   if(X.cols.length){
     h+=`<div class="mzlbl">Fonti per colore</div>`+X.cols.map(k=>{const n=X.need[k],s=X.src[k],o=X.oth[k],ok=!n||s+Math.floor(o/2)>=n.v;
-      return `<div class="trrow"><i class="ms ms-${k.toLowerCase()}"></i><span class="spbar${ok?'':' w'}"><i style="width:${n?Math.min(100,Math.round(s/n.v*100)):100}%"></i></span><b class="${ok?'ok':'no'}">${s}${n?` / ${n.v}`:''}</b>
+      return `<div class="trrow">${msi(k)}<span class="spbar${ok?'':' w'}"><i style="width:${n?Math.min(100,Math.round(s/n.v*100)):100}%"></i></span><b class="${ok?'ok':'no'}">${s}${n?` / ${n.v}`:''}</b>
         <small>${n?`per ${esc(mzName(d,n.c))} al turno ${n.t}${o?` · +${o} altre fonti di mana`:''}`:''}</small></div>`}).join('')+
       `<small class="spw">Fonti necessarie per lanciare in curva la magia più esigente di ogni colore, nel (89 + costo)% delle partite in cui fai le giocate di terra. Le altre fonti di mana (artefatti, creature) contano mezze.</small>`;
   }
@@ -84,9 +84,9 @@ function trHtml(d){
       if(TR.own)a=a.filter(x=>x.o);
       a.sort((x,y)=>(y.o?1:0)-(x.o?1:0));
       const nOwn=L.filter(x=>!spIn(dk,x.n)&&mzOwn({n:x.n}).q).length;
-      h+=`<div class="mzlbl">Terre doppie adatte <small>${esc(FMN[X.f]||X.f)} · ${X.cols.map(k=>`<i class="ms ms-${k.toLowerCase()}"></i>`).join('')}</small></div>
+      h+=`<div class="mzlbl">Terre doppie adatte <small>${esc(FMN[X.f]||X.f)} · ${X.cols.map(k=>`${msi(k)}`).join('')}</small></div>
       <div class="trf">${mzSeg([['all','Tutte'],['u','Stappate'],['c','Condizionate'],['t','Tappate']],TR.f,'tf')}<button class="${TR.own?'p':''}" data-to="1">Solo possedute (${nOwn})</button></div>`;
-      h+=a.length?a.slice(0,30).map(x=>spRow(x,dk,wk,`<span class="trsp trs-${x.s}">${TRSP[x.s]}</span>${x.pm?' · '+x.pm.split('').map(k=>`<i class="ms ms-${k.toLowerCase()}"></i>`).join(''):''}`)).join('')+(a.length>30?`<small class="spw">… e altre ${a.length-30}</small>`:''):'<small class="spw">Nessuna terra con questo filtro.</small>';
+      h+=a.length?a.slice(0,30).map(x=>spRow(x,dk,wk,`<span class="trsp trs-${x.s}">${TRSP[x.s]}</span>${x.pm?' · '+x.pm.split('').map(k=>`${msi(k)}`).join(''):''}`)).join('')+(a.length>30?`<small class="spw">… e altre ${a.length-30}</small>`:''):'<small class="spw">Nessuna terra con questo filtro.</small>';
     }
   }
   return h;

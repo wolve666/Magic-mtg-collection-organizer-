@@ -5,7 +5,7 @@ const ES={bo:new Set(),sets:null,cards:{},st:null,sub:'m',f:'all',fc:new Set(),f
 try{ES.loc=localStorage.getItem('libesloc')||'';ES.bo=new Set(JSON.parse(localStorage.getItem('libesbo')||'[]'))}catch(e){}
 const ESGRP={core:'p',expansion:'p',masters:'p',draft_innovation:'p',funny:'p',commander:'c'};
 const ESLAB={token:'Pedine',promo:'Promo',commander:'Commander',memorabilia:'Memorabilia',minigame:'Minigiochi',box:'Box',masterpiece:'Masterpiece',alchemy:'Alchemy',spellbook:'Spellbook',from_the_vault:'From the Vault',premium_deck:'Premium Deck',duel_deck:'Duel Deck',starter:'Starter',planechase:'Planechase',archenemy:'Archenemy',vanguard:'Vanguard',treasure_chest:'Treasure Chest',arsenal:'Arsenal'};
-const esSym=(s,cl)=>`<i class="ss ss-${esc((s.p||s.c).toLowerCase())} ss-fw ${cl||''}"></i>`;
+const esSym=(s,cl)=>ssi(s.c,cl);
 const esX=(num,ps)=>{if(!ps)return false;const s=String(num);return !/^\d+$/.test(s)||parseInt(s,10)>ps};
 const esBar=(n,k)=>{const p=k?Math.min(100,Math.round(n/k*100)):0;return `<div class="esbar"><i style="width:${p}%" class="${p>=100?'ok':''}"></i></div>`};
 const esPct=(n,k)=>k?Math.min(100,Math.round(n/k*100)):0;
@@ -87,12 +87,12 @@ function esBlocks(a,row){
     if(b.l.length<2){out.push({d:b.l[0].d,h:row(b.l[0])});return}
     b.l.sort((x,y)=>x.d.localeCompare(y.d));
     const k=b.l.reduce((t,s)=>t+esN(s.c),0),tot=b.l.reduce((t,s)=>t+s.k,0),y1=b.l[0].d.slice(0,4),y2=b.l[b.l.length-1].d.slice(0,4),op=ES.bo.has(b.n),sym=ES.sets.find(x=>x.c==b.c)||b.l[0];
-    out.push({d:b.l[b.l.length-1].d,h:`<div class="esblk ${op?'op':''}"><button class="esi esbh ${k?'':'zero'}" data-bk="${esc(b.n)}" aria-expanded="${op}">${esSym(sym,k?'ss-rare ss-grad':'')}<span class="esin"><b>${esc(b.n)}</b><small>Blocco · ${y1}${y2!=y1?'–'+y2:''} · ${b.l.length} espansioni · ${k}/${tot}</small>${esBar(k,tot)}</span><b class="esp">${esPct(k,tot)}%</b><i class="esch" aria-hidden="true">›</i></button>${op?`<div class="esbl">${b.l.map(row).join('')}</div>`:''}</div>`});
+    out.push({d:b.l[b.l.length-1].d,h:`<div class="esblk ${op?'op':''}"><button class="esi esbh ${k?'':'zero'}" data-bk="${esc(b.n)}" aria-expanded="${op}">${esSym(sym,k?'rare':'')}<span class="esin"><b>${esc(b.n)}</b><small>Blocco · ${y1}${y2!=y1?'–'+y2:''} · ${b.l.length} espansioni · ${k}/${tot}</small>${esBar(k,tot)}</span><b class="esp">${esPct(k,tot)}%</b><i class="esch" aria-hidden="true">›</i></button>${op?`<div class="esbl">${b.l.map(row).join('')}</div>`:''}</div>`});
   });
   return out.sort((x,y)=>y.d.localeCompare(x.d)).map(x=>x.h).join('');
 }
 function esRow(s,n){const o=ES.own.get(s.c),k=n(s);
-    return `<button class="esi ${s.c==ES.st?'on':''} ${k?'':'zero'}" data-st="${esc(s.c)}">${esSym(s,k?'ss-rare ss-grad':'')}<span class="esin"><b>${esc(s.n)}</b><small>${esc(s.c)} · ${s.d.slice(0,4)} · ${k}/${s.k}${o&&o.f?` · ✦${o.f}`:''}${(d=>d?` · ${d} sottosezioni`:'')(esDesc(s.c))}</small>${esBar(k,s.k)}</span><b class="esp">${esPct(k,s.k)}%</b></button>`}
+    return `<button class="esi ${s.c==ES.st?'on':''} ${k?'':'zero'}" data-st="${esc(s.c)}">${esSym(s,k?'rare':'')}<span class="esin"><b>${esc(s.n)}</b><small>${esc(s.c)} · ${s.d.slice(0,4)} · ${k}/${s.k}${o&&o.f?` · ✦${o.f}`:''}${(d=>d?` · ${d} sottosezioni`:'')(esDesc(s.c))}</small>${esBar(k,s.k)}</span><b class="esp">${esPct(k,s.k)}%</b></button>`}
 function esMain(){
   const el=$('#esdet'),col=ES.st=='*';
   if(document.body&&document.body.classList)document.body.classList.toggle('esdet',!!ES.st);
@@ -111,7 +111,7 @@ function esMain(){
       return `<div class="esc ${i.q?'own':'miss'}"><div class="art">${c.img?`<img src="${esc(c.img)}" loading="lazy" alt="">`:''}${i.q?`<span class="qb">×${i.q}</span>`:''}${i.f?`<span class="fb">✦${i.f}</span>`:''}<div class="qg"><button data-ei="${esc(c.i)}" data-ev="1" aria-label="Aggiungi copia">+</button><button class="fo" data-ei="${esc(c.i)}" data-ef="1" data-ev="1" aria-label="Aggiungi foil">+</button><button data-ei="${esc(c.i)}" data-ev="-1" aria-label="Togli copia">−</button><button class="fo" data-ei="${esc(c.i)}" data-ef="1" data-ev="-1" aria-label="Togli foil">−</button></div></div><div class="esn"><b>#${esc(c.u)}</b> ${esc(c.n)}</div></div>`}).join('')}</div>`:'<small>Nessuna carta con questi filtri.</small>');
   }else esLoad(sub.code).then(()=>{if(ES.st==s.c)esRender()}).catch(e=>{const g=$('#esgrid');if(g)g.innerHTML=`<small class="no">${esc(e.message)}</small>`});
   const lg=ESLOGO[s.c];
-  el.innerHTML=`${lg?`<div class="eslogo"><img src="${esc(lg)}" referrerpolicy="no-referrer" alt="${esc(s.n)}" onerror="this.parentNode.remove()"></div>`:''}<div class="mzhd"><button class="ib" data-ea="back" aria-label="Indietro">${MZSVG.back}</button>${esSym(s,'ss-rare ss-grad esbig')}<div class="mzti"><h2>${esc(s.n)}</h2><small>${esc(s.c)} · ${esc(s.d.split('-').reverse().join('/'))} · ${own}/${tot} carte in tutte le sottosezioni</small></div></div>
+  el.innerHTML=`${lg?`<div class="eslogo"><img src="${esc(lg)}" referrerpolicy="no-referrer" alt="${esc(s.n)}" onerror="this.parentNode.remove()"></div>`:''}<div class="mzhd"><button class="ib" data-ea="back" aria-label="Indietro">${MZSVG.back}</button>${esSym(s,'rare esbig')}<div class="mzti"><h2>${esc(s.n)}</h2><small>${esc(s.c)} · ${esc(s.d.split('-').reverse().join('/'))} · ${own}/${tot} carte in tutte le sottosezioni</small></div></div>
   <div class="essel"><select id="essub" aria-label="Sottoespansione">${subs.map(x=>`<option value="${esc(x.id)}" ${x.id==sub.id?'selected':''}>${esc(x.lab)} · ${x.n}/${x.k}${x.wait?'':` · ${esPct(x.n,x.k)}%`}</option>`).join('')}</select>${esBar(sub.n,sub.k)}</div>
   <div class="esfil">${esChips(ESCOL,ES.fc,'fc')}${esChips(ESRAR,ES.fr,'fr')}${ES.fc.size||ES.fr.size?'<button class="lnk" data-ea="fx">Azzera colori e rarità</button>':''}</div>
   <div class="mztb">${mzSeg([['all','Tutte'],['own','Possedute'],['miss','Mancanti'],['foil','Foil']],ES.f,'ef2')}${cwSl()}<label class="esloc">Posizione per le nuove carte <input id="esloc" value="${esc(ES.loc)}" placeholder="es. 12" size="6"></label></div>

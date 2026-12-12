@@ -71,7 +71,17 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 nav button svg{width:18px;height:18px}
 .loc,.plate{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.25)}
 .art{box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.ss,.ms{font-size:1.15em;vertical-align:-1px}
+.ms{font-size:1.15em;vertical-align:-1px}
+/* Simboli Scryfall (simboli.js): i set sono SVG neri, nel tema scuro li schiarisco */
+.ssi{display:inline-block;width:1.3em;height:1.15em;object-fit:contain;vertical-align:-.2em;filter:invert(.93)}
+:root[data-theme="light"] .ssi{filter:none}
+.ssi.rare{filter:invert(55%) sepia(85%) saturate(900%) hue-rotate(350deg) brightness(102%)}
+:root[data-theme="light"] .ssi.rare{filter:invert(45%) sepia(90%) saturate(700%) hue-rotate(15deg) brightness(85%)}
+.msi{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.15em;margin:0 1px;border-radius:50%}
+.sycode{font-size:.75em;font-weight:700;opacity:.8}
+/* Le regole generiche per le immagini delle carte (es. .mzc img) non devono ingrandire i simboli */
+img.ssi,img.msi{width:1.3em!important;height:1.15em!important;max-width:none;box-shadow:none!important;position:static!important;transform:none!important;cursor:inherit;opacity:1}
+img.msi{width:1.05em!important;height:1.05em!important;border-radius:50%!important}
 section.on{animation:fadein .25s ease-out}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .item.pop{animation:pop .4s ease-out}
@@ -111,14 +121,14 @@ select{max-width:100%;text-overflow:ellipsis}
 
 /* Etichette */
 .lbx{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);cursor:pointer}
-.lbx .ss{color:var(--text)}
+.lbx .ssi{width:1.4em!important}
 .sheet{background:#fff;color:#000;padding:8mm;margin-top:12px;border-radius:6px;overflow:auto;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .lb-h{font:700 2.8mm/1.2 'Inter',sans-serif;margin:3mm 0 1.5mm;color:#000}
 .lb-row{display:flex;flex-wrap:wrap;gap:2mm}
 .lb-logo{width:10mm;height:10mm;border:0.1mm dashed #aaa;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
-.lb-logo .ss{font-size:7.5mm;line-height:1;color:#000}
+.lb-logo .ssi{width:7.5mm!important;height:7.5mm!important;filter:none!important}
 .lb-sep{width:40mm;height:9mm;border:0.1mm dashed #aaa;box-sizing:border-box;display:flex;align-items:center;gap:1mm;padding:0 1.2mm}
-.lb-sep .ss{font-size:6mm;line-height:1;color:#000;flex:0 0 auto;min-width:6mm;text-align:center}
+.lb-sep .ssi{width:6mm!important;height:6mm!important;filter:none!important;flex:0 0 auto}
 .lb-sep span{font:600 2.5mm/1.1 'Inter',sans-serif;color:#000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lb-sep span.sm{font-size:2.1mm}
 .lb-code{font:700 2.4mm/1 'Inter',sans-serif;color:#000}
@@ -322,15 +332,15 @@ body[data-tab="es"] .bg-vetrata{opacity:.06}
 .esi{display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:9px 10px;margin:4px 0;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left}
 .esi:hover{border-color:var(--ac)}
 .esi.on{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
-.esi>.ss{font-size:26px;flex:0 0 auto}
-.esi.zero>.ss{opacity:.55}
+.esi>.ssi{width:30px!important;height:26px!important;flex:0 0 auto}
+.esi.zero>img.ssi{opacity:.55}
 .esin{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .esin b{font-family:'Cinzel',serif;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .esp{font-size:13px;color:var(--ac);min-width:3em;text-align:right}
 .esbar{height:5px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .esbar i{display:block;height:100%;background:var(--ac)}
 .esbar i.ok{background:var(--good)}
-.esbig{font-size:40px!important;flex:0 0 auto}
+.esi>img.esbig,img.ssi.esbig{width:46px!important;height:40px!important;flex:0 0 auto}
 .essubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:12px 0}
 .est{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:0;padding:9px 10px;border-radius:8px;text-align:left;background:var(--surface)}
 .est span{font-weight:600}
@@ -408,6 +418,7 @@ body:not(.navw) nav .navx span{display:none}
 .rql img,.rqr img{border-radius:3px}
 .rqhint{display:block;color:var(--muted);margin:4px 0 8px}
 .rqm .ms{font-size:12px}
+.rqm img.msi{width:13px!important;height:13px!important}
 .rqmore{width:100%;margin-top:10px}
 .rqdh{display:flex;align-items:center;gap:6px}.rqdh h3{margin:0}
 .rqen{display:block;color:var(--muted);margin:0 0 8px 50px}
@@ -794,3 +805,31 @@ html.apk .noapk{display:none}
 .trf>button{min-height:38px;font-size:13px}
 .trsp{font-weight:600}.trs-u{color:#3f9b5a}.trs-c{color:var(--warn)}.trs-t{color:#e0675d}
 .trrow .spbar{height:8px;margin:0}
+/* v3.18.0: vista per costo, riga di riepilogo, cartelle e ricerca dei mazzi */
+.mzcols.cost{display:flex;overflow-x:auto;gap:12px;padding-bottom:6px;scroll-snap-type:x proximity}
+.mzcols.cost .mzcol{flex:0 0 max(118px,calc(var(--cw,104px) + 14px));scroll-snap-align:start}
+.mzcols.cost .mzch{font-family:'Inter',sans-serif;font-size:13px}
+.mzch img.msi{width:18px!important;height:18px!important}
+.mzsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:10px 0 2px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);font-size:14px}
+.mzsum b{color:var(--text);font-size:15px}
+.mzsum>i{color:var(--muted);font-style:normal}
+.mzsum small{color:var(--muted)}
+.mzlg{margin-left:auto;min-height:0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:transparent;cursor:pointer}
+.mzlg.ok{color:#3f9b5a;border-color:rgba(63,155,90,.55)}
+.mzlg.ko{color:#e0675d;border-color:rgba(179,56,47,.6)}
+.mzlg.few{color:var(--warn);border-color:var(--warn)}
+.mzlg.wait{color:var(--muted);cursor:default}
+.mzfk{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:11px;color:var(--muted)}
+.mzfk svg{width:13px;height:13px;stroke:currentColor}
+.mzsrch{margin:8px 0 2px}
+.mzsrch input{width:100%;min-height:38px;font-size:14px}
+.mzfh{display:flex;align-items:center;gap:8px;width:100%;min-height:0;padding:8px 10px;margin:2px 0;border:0;border-radius:8px;background:transparent;text-align:left;font-weight:600;color:var(--text)}
+.mzfh:hover{background:var(--surface)}
+.mzfh svg{width:17px;height:17px;stroke:var(--ac);flex:0 0 auto}
+.mzfh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mzfh b{font-size:12px;color:var(--muted)}
+.mzfh i{font-style:normal;color:var(--muted);transition:transform .15s}
+.mzfo.op .mzfh i{transform:rotate(90deg)}
+.mzfl{margin-left:12px;padding-left:6px;border-left:2px solid var(--border)}
+/* Sulle etichette scure sopra le carte il simbolo del set resta chiaro anche nel tema chiaro */
+.mzs img.ssi,:root[data-theme="light"] .mzs img.ssi{filter:invert(1)}

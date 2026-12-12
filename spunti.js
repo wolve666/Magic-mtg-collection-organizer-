@@ -251,7 +251,7 @@ function anDraw(){
   <div class="angrid">
    <div class="anbox"><h3>Ruoli <small>riferimento Commander</small></h3>${roles}<small class="spw">Ruoli dalle etichette funzionali di Scryfall. Tocca un ruolo per vedere le carte.</small></div>
    <div class="anbox"><h3>Colori</h3>${ptot?`<div class="anpips">${Object.keys(pip).filter(k=>pip[k]).map(k=>`<i style="flex:${pip[k]};background:${PC[k]}"></i>`).join('')}</div>
-     <small class="spw">${Object.keys(pip).filter(k=>pip[k]).map(k=>`<i class="ms ms-${k.toLowerCase()}"></i> ${Math.round(pip[k]/ptot*100)}%`).join(' · ')}${nl?` — su ${nl} terre: ${Object.keys(pip).filter(k=>pip[k]).map(k=>`${Math.round(pip[k]/ptot*nl)} ${PN[k]}`).join(', ')}`:''}</small>`:'<small class="spw">Nessun simbolo di mana colorato.</small>'}
+     <small class="spw">${Object.keys(pip).filter(k=>pip[k]).map(k=>`${msi(k)} ${Math.round(pip[k]/ptot*100)}%`).join(' · ')}${nl?` — su ${nl} terre: ${Object.keys(pip).filter(k=>pip[k]).map(k=>`${Math.round(pip[k]/ptot*nl)} ${PN[k]}`).join(', ')}`:''}</small>`:'<small class="spw">Nessun simbolo di mana colorato.</small>'}
      ${miss.length?`<h3 class="mt">Da procurare</h3>${miss.slice(0,12).map(c=>`<div class="anmiss">${esc(mzName(d,c))} <small>${mzOwn(c).q?`ne hai ${mzOwn(c).q} su ${c.q}`:'non posseduta'}</small></div>`).join('')}${miss.length>12?`<small class="spw">… e altre ${miss.length-12}</small>`:''}`:''}
    </div>
   </div>

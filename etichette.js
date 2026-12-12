@@ -1,4 +1,4 @@
-/* Libreria Carte - etichette.js: loghi 1x1 cm e separatori 4x0,9 cm con i simboli Keyrune */
+/* Libreria Carte - etichette.js: loghi 1x1 cm e separatori 4x0,9 cm con i simboli dei set di Scryfall */
 const labSel=new Set();
 const labPrinted=()=>{try{return JSON.parse(localStorage.getItem('liblab'))||{}}catch(e){return{}}};
 const setName=s=>(db.sn||{})[s]||s;
@@ -10,13 +10,9 @@ function boxSets(){
   return o;
 }
 function labChanged(bs){const p=labPrinted();return Object.keys(bs).filter(l=>(p[l]||[]).join(',')!==bs[l].join(','))}
-const lsym=s=>`<i class="ss ss-${esc(String(s).toLowerCase())}" data-c="${esc(s)}"></i>`;
-function fixSym(){
-  /* se Keyrune non ha il simbolo di un set, al suo posto si stampa il codice */
-  const run=()=>document.querySelectorAll('#labPrev i.ss').forEach(i=>{
-    if(i.getBoundingClientRect&&i.getBoundingClientRect().width<1){const sp=document.createElement('span');sp.className='lb-code';sp.textContent=i.dataset.c;i.replaceWith(sp)}});
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run);else run();
-}
+const lsym=s=>ssi(s,'lbl').replace(' loading="lazy"','');
+/* se Scryfall non ha l'icona di un set, al suo posto si stampa il codice (syKo in simboli.js) */
+function fixSym(){}
 function renderLab(fresh){
   const bs=boxSets(),keys=Object.keys(bs),ch=new Set(labChanged(bs));
   if(fresh){labSel.clear();ch.forEach(l=>labSel.add(l))}
