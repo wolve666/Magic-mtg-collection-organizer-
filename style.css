@@ -930,3 +930,11 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .mzmvl small{color:var(--muted)}
 .mzhint .lnk{font-weight:700}
 .mzo-sp{margin-left:auto}
+/* v3.23.0: Art., griglia delle grafiche della carta (scheda mazzo e Ricerca) */
+.mzart{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 10px;max-height:46vh;overflow:auto;padding:2px}
+.mzart button{display:flex;flex-direction:column;gap:3px;padding:3px;min-height:0;border-radius:8px;background:var(--surface2);border:2px solid transparent}
+.mzart button.on{border-color:var(--ac)}
+.mzart img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:5px}
+.mzart small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rqprh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rqprh .seg button{min-height:30px;padding:3px 10px;font-size:12px}

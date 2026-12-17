@@ -190,7 +190,8 @@ function rqDetail(){
     <div class="row"><input id="rqloc" placeholder="Posizione" size="7" value="${esc(ES.loc||'')}"><label class="rqck"><input type="checkbox" id="rqfoil"> Foil</label><button class="p" data-ra="col">+ Collezione</button></div>
     <div class="row"><select id="rqdk">${dopts.map(([v,l])=>`<option value="${esc(v)}"${v==last?' selected':''}>${esc(l)}</option>`).join('')}</select><button data-ra="deck">+ Mazzo</button></div>
     <small id="rqmsg"></small></div>
-  <div class="mzlbl">Stampe · ${RQ.pr.length||'…'}</div><div class="rqprs">${prints}</div>
+  <div class="mzlbl rqprh">Stampe · ${RQ.pr.length||'…'}<span class="seg"><button data-ra="lst" class="${RQ.art?'':'on'}">Elenco</button><button data-ra="art" class="${RQ.art?'on':''}">Art.</button></span></div>
+  ${RQ.art&&RQ.pr.length?`<div class="mzart">${RQ.pr.filter(x=>rqImg(x)).map(x=>`<button class="${RQ.sel&&RQ.sel.id==x.id?'on':''}" data-rp="${x.id}" title="${esc(x.set_name+' #'+x.collector_number)}"><img src="${esc(rqImg(x,'small'))}" loading="lazy" alt=""><small>${esc(x.set.toUpperCase())} #${esc(x.collector_number)}</small></button>`).join('')}</div>`:`<div class="rqprs">${prints}</div>`}
   ${parts.length?`<div class="mzlbl">Carte collegate</div><div class="rqbt">${parts.map(x=>`<button data-rn="${esc(x.name)}">${esc(x.name)}${x.component=='token'?' · pedina':''}</button>`).join('')}</div>`:''}
   <details class="rqru"${RQ.ru.length?'':' hidden'}><summary>Rulings (${RQ.ru.length})</summary>${RQ.ru.map(r=>`<p><small>${esc(r.published_at)}</small><br>${esc(r.comment)}</p>`).join('')}</details>`;
 }
@@ -314,6 +315,7 @@ $('#sd').addEventListener('click',e=>{
   const a=b.dataset.ra;
   if(a=='close')rqClose();
   else if(a=='flip'){RQ.face++;rqDetail()}
+  else if(a=='art'||a=='lst'){RQ.art=a=='art';rqDetail()}
   else if(a=='spg')iaSpiegaRq(false);
   else if(a=='col')rqAddCol();
   else if(a=='deck')rqAddDeck();
