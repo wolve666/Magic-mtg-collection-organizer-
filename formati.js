@@ -7,12 +7,18 @@ const FMS=[['standard','Standard',60,4],['pioneer','Pioneer',60,4],['modern','Mo
 const FMN=Object.fromEntries(FMS.map(f=>[f[0],f[1]]));
 const FMCMD=new Set(['commander','paupercommander','brawl','standardbrawl','oathbreaker']);
 const FMTTL=3*864e5;
-const BRK=[null,['Exhibition','mazzi a tema, senza pretese'],['Core','come un buon precon'],['Upgraded','mazzo potenziato'],['Optimized','alta potenza'],['cEDH','competitivo']];
+const BRK=[null,['Exhibition','mazzi a tema, senza pretese'],['Battlecruiser','come un buon precon'],['Clash','mazzo potenziato'],['High-Power','alta potenza'],['Unlimited','senza limiti, cEDH compreso']];
+/* v3.22.0: aggiornamento ufficiale del 14/12/2026. Game Changers aggiunti e tolti (valgono anche se Scryfall non si è ancora aggiornato),
+   Fast Mana permanente (vietato nel bracket 3, massimo 3 nel 4), carte tolte dalla banlist Commander */
+const FMGCADD=new Set(['griselbrand','sylvan primordial','entomb','demonic consultation','tainted pact','displacer kitten','mana drain','mox opal','mox amber','gemstone caverns']);
+const FMGCREM=new Set(['biorhythm','coalition victory','consecrated sphinx','panoptic mirror']);
+const FMFAST=new Set(["serra's sanctum","gaea's cradle",'ancient tomb','chrome mox','gemstone caverns','grim monolith',"lion's eye diamond",'mana vault',"mishra's workshop",'mox amber','mox diamond','mox opal']);
+const FMUNB=new Set(['griselbrand','sylvan primordial']);
 const FM={c:new Map(),busy:new Set(),gc:null,cb:{},cbBusy:{},fail:0};
-try{const o=JSON.parse(localStorage.getItem('libfm2')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
-try{localStorage.removeItem('libfm')}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('libfm3')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
+try{localStorage.removeItem('libfm');localStorage.removeItem('libfm2')}catch(e){}
 let fmSt=0;
-function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm2',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
+function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm3',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
 const fmK=n=>key(String(n).split(' // ')[0]);
 const fmInf=n=>FM.c.get(fmK(n));
 
@@ -25,7 +31,9 @@ const FMANY=/deck can have (any number of|up to \w+) cards named/i;
 function fmPack(j){
   const t=fmTxt(j),tl=j.type_line||'',l={};
   FMS.forEach(([f])=>{const v=(j.legalities||{})[f];if(v&&v!='legal')l[f]=v=='not_legal'?'n':v=='banned'?'b':'r'});
-  return{ts:Date.now(),n:j.name,l,g:j.game_changer===true?1:j.game_changer===false?0:-1,
+  {const k=String(j.name||'').split(' // ')[0].toLowerCase();if(FMUNB.has(k)&&l.commander=='b')delete l.commander}
+  const gk=String(j.name||'').split(' // ')[0].toLowerCase(),g=FMGCADD.has(gk)?1:FMGCREM.has(gk)?0:j.game_changer===true?1:j.game_changer===false?0:-1;
+  return{ts:Date.now(),n:j.name,l,g,
     x:FMX.test(t)?1:0,m:FMMLD.test(t)?1:0,tu:FMTUT.test(t)&&!/\bLand\b/.test(tl.split(' // ')[0])?1:0,
     a:/\bBasic\b/.test(tl)||FMANY.test(t)?1:0,pm:fmProd(j,t),cm:/\bLegendary\b.*\bCreature\b/.test(tl.split(' // ')[0])||/can be your commander/i.test(t)?1:0};
 }
@@ -68,7 +76,7 @@ async function fmLoad(names){
       if(!FM.gc){const s=new Set();let p='/cards/search?q='+encodeURIComponent('is:gamechanger')+'&unique=cards';
         for(let k=0;p&&k<4;k++){const j=await sf(p);if(!j)break;(j.data||[]).forEach(c=>s.add(fmK(c.name)));p=j.has_more&&j.next_page?j.next_page.replace('https://api.scryfall.com',''):''}
         if(s.size)FM.gc=s}
-      if(FM.gc)FM.c.forEach((x,k)=>{if(x.g<0)x.g=FM.gc.has(fmK(x.n))?1:0});
+      if(FM.gc)FM.c.forEach((x,k)=>{if(x.g<0){const n=String(x.n).split(' // ')[0].toLowerCase();x.g=FMGCADD.has(n)?1:FMGCREM.has(n)?0:FM.gc.has(fmK(x.n))?1:0}});
     }
   }finally{miss.forEach(k=>FM.busy.delete(k))}
   if(got)fmStore();
@@ -128,18 +136,24 @@ function fmGuess(pool){
   const f=list.filter(f=>f!='pauper'&&f!='paupercommander').reverse().sort((a,b)=>cnt(a)-cnt(b))[0];
   return{f,why:why+', ma qualche carta non è legale'};
 }
-/* Bracket Commander (beta ufficiale): 1-2 senza Game Changers, 3 fino a 3, 4 oltre;
-   distruzione di terre di massa, turni extra concatenati e combo a 2 carte alzano il bracket */
+/* Bracket Commander (aggiornamento del 14/12/2026):
+   1 Exhibition e 2 Battlecruiser: niente Game Changers, al massimo un turno extra, niente combo a 2 carte, niente distruzione di terre di massa.
+   3 Clash: fino a 3 Game Changers ma nessun Fast Mana permanente. 4 High-Power: fino a 6 (massimo 3 Fast Mana), turni extra e combo ammessi.
+   5 Unlimited: senza limiti (unico che ammette la distruzione di terre di massa). */
 function fmBracket(pool,cb){
   const L=p=>pool.filter(c=>(fmInf(c.n)||{})[p]),gc=L('g').filter(c=>fmInf(c.n).g==1),x=L('x'),m=L('m'),tu=L('tu');
-  const two=cb&&cb.two?cb.two:null,why=[];let b=2,lo=null;
-  if(gc.length>3){b=4;why.push(`${gc.length} Game Changers (nel bracket 3 al massimo 3)`)}
-  else if(gc.length){b=3;why.push(`${gc.length} Game Changer${gc.length>1?'s':''} (1-2 non ne ammettono)`)}
-  if(m.length){b=4;why.push('distruzione di terre di massa (ammessa solo dal bracket 4)')}
-  if(x.length>=3){b=Math.max(b,4);why.push(`${x.length} carte con turni extra: rischio di concatenarli`)}
-  else if(x.length){b=Math.max(b,2);why.push(`${x.length} carta con turni extra (pochi vanno bene fino al 3)`)}
-  if(two&&two.length){b=Math.max(b,3);why.push(`${two.length} combo a 2 carte (nel 3 solo se arrivano a fine partita, altrimenti 4)`)}
-  if(tu.length>=4&&b<3){why.push(`${tu.length} tutor: tanti per un 1-2`);b=3}
+  const fast=gc.filter(c=>FMFAST.has(String(c.n).split(' // ')[0].toLowerCase()));
+  const two=cb&&cb.two?cb.two:null,why=[];let b=2,lo=null;const up=(v,t)=>{b=Math.max(b,v);why.push(t)};
+  if(gc.length>6)up(5,`${gc.length} Game Changers (nel bracket 4 al massimo 6)`);
+  else if(gc.length>3)up(4,`${gc.length} Game Changers (nel bracket 3 al massimo 3)`);
+  else if(gc.length)up(3,`${gc.length} Game Changer${gc.length>1?'s':''} (1-2 non ne ammettono)`);
+  if(fast.length>3)up(5,`${fast.length} Fast Mana permanenti (nel bracket 4 al massimo 3)`);
+  else if(fast.length)up(4,`Fast Mana permanente (${fast.length}): non ammesso nel bracket 3`);
+  if(m.length)up(5,'distruzione di terre di massa (ammessa solo nel bracket 5)');
+  if(x.length>1)up(4,`${x.length} carte con turni extra (fino al 3 al massimo una)`);
+  else if(x.length)why.push('1 carta con turni extra (va bene fino al 3)');
+  if(two&&two.length)up(4,`${two.length} combo a 2 carte (ammesse dal bracket 4)`);
+  if(tu.length>=4&&b<3)up(3,`${tu.length} tutor: tanti per un 1-2`);
   if(b==2&&!x.length&&tu.length<=1&&(!two||!two.length))lo=1;
   return{b,lo,gc,x,m,tu,two,why};
 }
@@ -191,7 +205,7 @@ function fmHtml(d,full){
       ${full&&B.m.length?`<small class="spw">Terre di massa: ${B.m.map(c=>esc(mzName(d,c))).join(', ')}</small>`:''}
       ${full&&B.tu.length?`<small class="spw">Tutor: ${B.tu.map(c=>esc(mzName(d,c))).join(', ')}</small>`:''}
       ${full&&B.two&&B.two.length?`<small class="spw">Combo a 2 carte: ${B.two.slice(0,8).map(p=>esc(p.join(' + '))).join(' · ')}</small>`:''}
-      <small class="spw">${!SP.w?'Combo non controllate (serve il Worker). ':!cb?'Cerco le combo a 2 carte… ':cb.err?'Combo non controllate: il Worker non risponde. ':''}Il bracket 5 (cEDH) dipende da come giochi: l'app arriva al 4. Stima indicativa, da confermare a voce col gruppo.</small></div></div>`;
+      <small class="spw">${!SP.w?'Combo non controllate (serve il Worker). ':!cb?'Cerco le combo a 2 carte… ':cb.err?'Combo non controllate: il Worker non risponde. ':''}Il cEDH sta nel bracket 5. Regole dell'aggiornamento del 14/12/2026. Stima indicativa, da confermare a voce col gruppo.</small></div></div>`;
   }
   return h;
 }
