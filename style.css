@@ -902,3 +902,21 @@ html.apk .noapk{display:none}
 .pzd small{color:var(--muted);font-size:12px}
 .pzs input{flex:1 1 200px}
 .pzempty{color:var(--muted);text-align:center;margin:24px 0}
+/* v3.20.1: animazione dell'icona Prezzi (la moneta gira e il simbolo dell'euro si ridisegna), attesa prezzi, carte da ricercare */
+nav [data-t=prz] .co{transform-origin:50% 50%;transform-box:fill-box}
+nav [data-t=prz] .eu{stroke-dasharray:14;stroke-dashoffset:0}
+nav [data-t=prz].anim .co{animation:ncoin .8s cubic-bezier(.3,.7,.3,1)}
+nav [data-t=prz].anim .eu{animation:ndraw2 .6s ease-out .25s both}
+nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
+@keyframes ncoin{0%{transform:rotateY(0) translateY(0)}35%{transform:rotateY(180deg) translateY(-3px)}70%{transform:rotateY(360deg) translateY(0)}85%{transform:scale(1.12)}100%{transform:none}}
+@keyframes ndraw2{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes nfade{from{opacity:0}to{opacity:1}}
+.pzh2 .p{display:block;margin-top:8px}
+.pzspin{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--ac);border-radius:50%;animation:pzrot .8s linear infinite;vertical-align:middle}
+.mzko{margin:-6px 0 14px;padding:8px 12px;border:1px solid var(--border);border-left:3px solid var(--ac);border-radius:10px;background:var(--surface2)}
+.mzko summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.mzko summary span{font-size:12px;color:var(--muted)}
+.mzkol{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:13px}
+.mzkol span{padding:3px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border)}
+.mzkob{display:flex;gap:8px;flex-wrap:wrap}
+@keyframes pzrot{to{transform:rotate(360deg)}}
