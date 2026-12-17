@@ -920,3 +920,13 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .mzkol span{padding:3px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border)}
 .mzkob{display:flex;gap:8px;flex-wrap:wrap}
 @keyframes pzrot{to{transform:rotate(360deg)}}
+/* v3.21.0: Wishlist, X per togliere, Svuota e Sposta in un mazzo */
+.mzx{flex:none;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;border:0;background:rgba(20,16,12,.78);color:#fff;font-size:14px;font-weight:700;line-height:1;z-index:2}
+.mzr .mzx{position:static;background:transparent;color:var(--muted);border:1px solid var(--border);margin-left:4px}
+.mzwb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.mzwb button{min-height:36px;padding:5px 12px;font-size:13px}
+.mzmvl{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:60vh;overflow:auto}
+.mzmvl button{display:flex;justify-content:space-between;align-items:baseline;gap:8px;text-align:left}
+.mzmvl small{color:var(--muted)}
+.mzhint .lnk{font-weight:700}
+.mzo-sp{margin-left:auto}
