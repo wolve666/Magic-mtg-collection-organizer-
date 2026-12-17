@@ -878,3 +878,27 @@ html.apk .noapk{display:none}
   .mzfm{padding:8px 10px}
   .fmbr{gap:10px}.fmbrn{font-size:20px;min-width:44px;height:44px}
 }
+
+/* v3.20.0 Prezzi */
+#przx{max-width:820px;margin:0 auto;padding:4px 2px 24px}
+.pzbar{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.pzback{min-width:42px;min-height:38px;font-size:22px;line-height:1}
+.pzmsg{color:var(--muted);font-size:13px;margin:0 0 8px}
+.pztot{display:flex;flex-direction:column;gap:4px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.pztot>b{font-family:'Cinzel',serif;font-size:30px;color:var(--softt)}
+.pztot small{color:var(--muted)}
+.pztot button{margin-top:6px}
+.pzh{font-family:'Cinzel',serif;font-size:15px;margin:16px 0 4px;color:var(--softt)}
+.pzh2{color:var(--muted);font-size:13px;margin-bottom:8px}
+.pzr{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid var(--border)}
+.pzr.pzbest{background:var(--goodbg);border-radius:8px}
+.pzn,.pzv{display:flex;flex-direction:column;min-width:0}
+.pzn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pzv{align-items:flex-end;flex:none;text-align:right}
+.pzn small,.pzv small{color:var(--muted);font-size:12px}
+.pzcm{font-size:12px;color:var(--ac);text-decoration:none;margin-top:2px}
+.pzd{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 12px;margin-bottom:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text)}
+.pzd span{display:flex;flex-direction:column;min-width:0}
+.pzd small{color:var(--muted);font-size:12px}
+.pzs input{flex:1 1 200px}
+.pzempty{color:var(--muted);text-align:center;margin:24px 0}

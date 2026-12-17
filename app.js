@@ -63,12 +63,13 @@ function go(t,fromPop){
     if(t=='lab')renderLab(true);
     if(t=='cld'&&typeof renderBk=='function')renderBk();
     if(t=='scn'&&typeof scnShow=='function')scnShow();
+    if(t=='prz'&&typeof przShow=='function')przShow();
   });
   if(window.scrollTo)window.scrollTo(0,0);
 }
 
 /* Scorrimento tra le schede con uno swipe orizzontale */
-const ORD=['home','pre','mz','es','ric','scn','cld'];
+const ORD=['home','pre','mz','es','ric','scn','prz','cld'];
 let swipeDir=null,sw0=null;
 if(typeof addEventListener=='function'){
   addEventListener('touchstart',e=>{
