@@ -273,7 +273,14 @@ $('#mz').addEventListener('drop',e=>{
 let mzT=0;
 async function sf(p){
   const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
-  try{const r=await fetch('https://api.scryfall.com'+p);return r.ok?await r.json():null}catch(e){return null}
+  /* v3.19.1: se Scryfall risponde "troppe richieste" (429), errore del server o la rete cade, aspetta e riprova (fino a 3 volte) */
+  for(let t=0;t<4;t++){
+    try{const r=await fetch('https://api.scryfall.com'+p);if(r.ok)return await r.json();
+      if(r.status!=429&&r.status<500)return null;
+      const ra=+r.headers.get('Retry-After');await new Promise(z=>setTimeout(z,ra>0?ra*1000:800*(t+1)));mzT=Date.now()+110}
+    catch(e){await new Promise(z=>setTimeout(z,800*(t+1)))}
+  }
+  return null;
 }
 const MZUU=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const mzPn=x=>x.printed_name||(x.card_faces?x.card_faces.map(f=>f.printed_name||f.name).join(' // '):'')||'';
@@ -317,6 +324,7 @@ async function mzImport(d,url){
   if(!confirm(`Importare ${n} righe${j.nome?` da "${j.nome}"`:''} in ${ZN[z]} di "${d.n}"?`)){mzMsg('Importazione annullata.');return}
   await mzAdd(d,j.testo);
 }
+function mzAddOne(d,z,r){const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q})}
 async function mzAdd(d,txt){
   {const t=String(txt||'').trim();if(MZDK.test(t))return mzImport(d,t)}
   const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
@@ -326,9 +334,17 @@ async function mzAdd(d,txt){
     mzMsg(lines.length>1?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
     const r=await mzResolve(lines[i]).catch(()=>null);
     if(!r){ko.push(lines[i]);continue}
-    const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);
-    if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q});
-    ok+=r.q;
+    mzAddOne(d,z,r);ok+=r.q;
+  }
+  /* Secondo giro sulle righe non riconosciute, dopo una pausa */
+  if(ko.length&&lines.length>1){
+    const re=ko.splice(0);await new Promise(z=>setTimeout(z,1500));
+    for(let i=0;i<re.length;i++){
+      mzMsg(`Riprovo le carte non trovate… ${i+1}/${re.length}`);
+      const r=await mzResolve(re[i]).catch(()=>null);
+      if(!r){ko.push(re[i]);continue}
+      mzAddOne(d,z,r);ok+=r.q;
+    }
   }
   MZ.msg=(ok?`Aggiunte ${ok} carte in ${ZN[z]}.`:'')+(ko.length?` Non riconosciute: ${ko.slice(0,4).join(', ')}${ko.length>4?'…':''}`:'');
   if(ok)mzSave(d);else mzMsg(MZ.msg);
