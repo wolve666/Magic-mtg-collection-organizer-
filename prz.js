@@ -1,4 +1,4 @@
-/* v3.20.0: sezione Prezzi (separata dal resto, si carica solo quando la apri).
+/* v3.20.0 (v3.20.1 mazzi più affidabili): sezione Prezzi (separata dal resto, si carica solo quando la apri).
    Prezzi Cardmarket in euro presi da Scryfall (aggiornati una volta al giorno), copia locale valida 24 ore.
    Tre viste: Collezione (valore totale e carte più preziose), Mazzi (valore e costo di quello che manca), Carta (tutte le stampe). */
 const PZ={v:'col',dk:null,busy:false,msg:'',c:null,q:'',res:null};
@@ -27,10 +27,10 @@ const pzKd=c=>c.i||'N|'+String(c.n||'').toLowerCase();
 function pzIdOf(k){if(!k.includes('|'))return{id:k};const p=k.split('|');return p[0]=='S'?{set:p[1].toLowerCase(),collector_number:p[2]}:{name:p[1]}}
 /* Scarica i prezzi mancanti o vecchi, 75 carte per richiesta */
 async function pzFetch(keys,force){
-  const C=pzLoad(),now=Date.now(),need=[...new Set(keys)].filter(k=>force||!C[k]||now-(C[k].t||0)>PZTTL);
+  const C=pzLoad(),now=Date.now(),need=[...new Set(keys)].filter(k=>k&&(force||!C[k]||now-(C[k].t||0)>PZTTL));
   if(!need.length)return 0;
   PZ.busy=true;let miss=0;
-  for(let i=0;i<need.length;i+=75){
+  try{for(let i=0;i<need.length;i+=75){
     PZ.msg=`Aggiorno i prezzi… ${Math.min(i+75,need.length)}/${need.length}`;pzRender();
     const part=need.slice(i,i+75),j=await pzF('/cards/collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:part.map(pzIdOf)})});
     if(!j){miss+=part.length;continue}
@@ -38,8 +38,8 @@ async function pzFetch(keys,force){
     /* chiave cercata per nome: la collego alla carta trovata */
     part.forEach(k=>{if(!C[k]&&k.startsWith('N|')){const r=C['N|'+k.slice(2)];if(r)C[k]=r}});
     miss+=(j.not_found||[]).length;
-  }
-  pzStore();PZ.busy=false;PZ.msg=miss?`${miss} carte senza prezzo su Scryfall.`:'';return need.length;
+  }}finally{pzStore();PZ.busy=false}
+  PZ.msg=miss?`${miss} carte senza prezzo su Scryfall.`:'';return need.length;
 }
 const pzP=(k,foil)=>{const r=pzLoad()[k];if(!r)return null;return foil?(r.f??r.e):(r.e??r.f)};
 const pzLink=k=>{const r=pzLoad()[k];return r&&r.u?`<a class="pzcm" href="${esc(r.u)}" target="_blank" rel="noopener">Cardmarket</a>`:''};
@@ -66,13 +66,15 @@ function pzCol(){
     <h3 class="pzh">Le più preziose</h3>${rows.slice(0,50).map(r=>pzRow(r.c.name,`${r.c.set||''} ${r.c.num||''}${r.c.foil?' · foil':''}${r.c.loc?' · '+r.c.loc:''}`,r.q,r.p,r.t,r.k)).join('')||'<p class="pzempty">Tocca "Aggiorna prezzi".</p>'}`;
 }
 const pzOwn=()=>{const s=new Set();(db.cards||[]).forEach(c=>s.add(String(c.name||'').toLowerCase()));return s};
-function pzDeckVal(d,z){let t=0,no=0;d.cards.filter(c=>!z||c.z==z).forEach(c=>{const p=pzP(pzKd(c));if(p==null)no+=c.q;else t+=p*c.q});return{t,no}}
+function pzDeckVal(d,z){let t=0,no=0;(d.cards||[]).filter(c=>!z||c.z==z).forEach(c=>{const q=c.q||1,p=pzP(pzKd(c));if(p==null)no+=q;else t+=p*q});return{t,no}}
 function pzDecks(){
-  const D=Object.values(mzD());if(!D.length)return '<p class="pzempty">Nessun mazzo.</p>';
+  const D=Object.values(mzD()).filter(d=>d&&Array.isArray(d.cards));if(!D.length)return '<p class="pzempty">Nessun mazzo.</p>';
   D.sort((a,b)=>String(a.n).localeCompare(String(b.n)));
-  return `<div class="pzh2">Valore della Lista di ogni mazzo (la Wishlist separata). Tocca un mazzo per il dettaglio.</div>`+D.map(d=>{
-    const l=pzDeckVal(d,'l'),w=pzDeckVal(d,'w'),k={b:'Bozza',m:'Mazzo'}[d.k]||'';
-    return `<button class="pzd" data-pd="${esc(d.id)}"><span><b>${esc(d.n)}</b><small>${k}${w.t?` · Wishlist ${pzE(w.t)}`:''}</small></span><b>${l.t||!w.t?pzE(l.t):pzE(w.t)}</b></button>`}).join('');
+  return `<div class="pzh2">Valore della Lista di ogni mazzo (la Wishlist separata). Tocca un mazzo per il dettaglio.
+    <button class="p" data-pz="upd" ${PZ.busy?'disabled':''}>Aggiorna prezzi</button></div>`+D.map(d=>{
+    const main=d.cards.some(c=>c.z=='l')?'l':d.cards.some(c=>c.z=='w')?'w':'b',l=pzDeckVal(d,main),w=main=='w'?{t:0}:pzDeckVal(d,'w'),k={b:'Bozza',m:'Mazzo',w:'Wishlist'}[d.k]||'';
+    const nc=d.cards.filter(c=>c.z==main).reduce((a,c)=>a+(c.q||1),0),wait=PZ.busy&&!l.t&&nc;
+    return `<button class="pzd" data-pd="${esc(d.id)}"><span><b>${esc(d.n)}</b><small>${k}${main!='l'&&nc?` · ${ZN[main]}`:''}${w.t?` · Wishlist ${pzE(w.t)}`:''}${l.no?` · ${l.no} senza prezzo`:''}</small></span><b>${wait?'<i class="pzspin"></i>':pzE(l.t)}</b></button>`}).join('');
 }
 function pzDeck(){
   const d=mzD()[PZ.dk];if(!d){PZ.dk=null;return pzDecks()}
@@ -103,10 +105,12 @@ async function pzFind(){
   const v=y=>+(y.prices||{}).eur||+(y.prices||{}).eur_foil||1e9;all.sort((a,b)=>v(a)-v(b));
   PZ.res=all;PZ.busy=false;PZ.msg='';pzRender();
 }
+/* v3.20.1: se un aggiornamento è già in corso (es. la Collezione appena aperta) la richiesta dei Mazzi aspetta il suo turno invece di perdersi */
 async function pzUpd(force){
-  if(PZ.busy)return;
-  const keys=PZ.v=='col'?(db.cards||[]).map(pzKc):PZ.dk&&mzD()[PZ.dk]?mzD()[PZ.dk].cards.map(pzKd):Object.values(mzD()).flatMap(d=>d.cards.map(pzKd));
+  if(PZ.busy){PZ.pend={force:PZ.pend&&PZ.pend.force||force};return}
+  const keys=PZ.v=='col'?(db.cards||[]).map(pzKc):PZ.dk&&mzD()[PZ.dk]?mzD()[PZ.dk].cards.map(pzKd):Object.values(mzD()).flatMap(d=>(d&&d.cards||[]).map(pzKd));
   await pzFetch(keys,force);pzRender();
+  if(PZ.pend){const f=PZ.pend.force;PZ.pend=null;if(curTab=='prz'&&PZ.v!='carta')return pzUpd(f)}
 }
 function pzNav(push){if(!H)return;const s={t:'prz',v:PZ.v,dk:PZ.dk};push?H.pushState(s,''):H.replaceState(s,'')}
 function przShow(){pzRender();if(PZ.v!='carta')pzUpd(false)}

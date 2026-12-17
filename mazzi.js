@@ -111,7 +111,7 @@ function mzMain(){
   ${d.k!='w'?`<div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button class="mzan" data-a="an">◈ Analisi</button><button class="mzia" data-a="ia">✦ IA</button></div>`:''}
   ${fh?`<details class="mzfmd" id="mzfmd"${MZ.fmo?' open':''}><summary><b>Formato</b><span id="mzfms">${fs}</span></summary><div class="mzfm" id="mzfm">${fh}</div></details>`:''}
   <div class="mzadd"><input id="mzin" placeholder="Nome, link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
-  <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>
+  <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>${mzKoBox(d)}
   ${cs.length?(MZ.view=='l'?mzList(d,cs,z):mzPiles(d,cs,z,MZ.view=='c'?mzCostGroups(cs):mzGroups(cs).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
 function mzGroups(cs){
@@ -186,7 +186,7 @@ async function mzAct(a,d){
   if(a=='ren'){const n=prompt('Nuovo nome',d.n);if(n&&n.trim()){d.n=n.trim();mzSave(d)}return}
   if(a=='del'){
     if(!confirm(`Eliminare "${d.n}"? Sparisce anche dagli altri dispositivi.`))return;
-    delete mzD()[d.id];(db.dkDel=db.dkDel||{})[d.id]=typeof fbNow=='function'?fbNow():Date.now();
+    delete mzD()[d.id];mzKoSet(d.id,[]);(db.dkDel=db.dkDel||{})[d.id]=typeof fbNow=='function'?fbNow():Date.now();
     MZ.dk=null;mzSave(null);if(H&&H.state&&H.state.dk)H.back();return}
   if(a=='conv'){
     const b=d.cards.filter(c=>c.z=='b'),ch=b.filter(c=>c.p),rest=b.length-ch.length;
@@ -200,6 +200,9 @@ async function mzAct(a,d){
     $('#list').value=mzText(cs);go('pre');$('#load').onclick();return}
   if(a=='copy'){const t=mzText(d.cards.filter(c=>c.z==mzZone(d)));try{await navigator.clipboard.writeText(t);mzMsg('Lista copiata.')}catch(e){prompt('Copia la lista:',t)}return}
   if(a=='add'){const i=$('#mzin'),v=i.value;i.value='';mzAdd(d,v)}
+  if(a=='koretry'){mzKoRetry(d);return}
+  if(a=='kocopy'){const t=mzKo(d.id).map(p=>p.l).join('\n');try{await navigator.clipboard.writeText(t);mzMsg('Elenco copiato.')}catch(e){prompt('Copia l\'elenco:',t)}return}
+  if(a=='koclr'){if(confirm('Togliere tutte le carte da ricercare?')){mzKoSet(d.id,[]);mzRender()}return}
   if(a=='an')anOpen(d);
 }
 function mzStep(d,c,v){
@@ -337,31 +340,49 @@ async function mzImport(d,url){
   await mzAdd(d,j.testo);
 }
 function mzAddOne(d,z,r){const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q})}
-async function mzAdd(d,txt){
+/* v3.20.1: carte da ricercare. Le righe di una lista restano salvate su questo dispositivo finché non vengono trovate:
+   se Scryfall si blocca, la rete cade o l'app si chiude a metà, le ritrovi nel mazzo e puoi riprovarle dopo. */
+const MZKO='libmzko';
+const mzKoAll=()=>{try{return JSON.parse(localStorage.getItem(MZKO))||{}}catch(e){return{}}};
+const mzKo=id=>mzKoAll()[id]||[];
+function mzKoSet(id,a){const A=mzKoAll();if(a.length)A[id]=a;else delete A[id];try{localStorage.setItem(MZKO,JSON.stringify(A))}catch(e){}}
+async function mzAdd(d,txt,zf){
   {const t=String(txt||'').trim();if(MZDK.test(t))return mzImport(d,t)}
   const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
   if(!lines.length){mzMsg('Non trovo carte da aggiungere.');return}
-  const z=mzZone(d),ko=[];let ok=0;
-  for(let i=0;i<lines.length;i++){
-    mzMsg(lines.length>1?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
+  const z=zf||mzZone(d),ko=[],many=lines.length>1;let ok=0,fail=0,stop=false,i=0;
+  const keep=mzKo(d.id).filter(p=>!(p.z==z&&lines.includes(p.l)));
+  const flush=()=>{if(many)mzKoSet(d.id,keep.concat(ko.concat(lines.slice(i)).map(l=>({l,z}))))};
+  flush();
+  for(;i<lines.length;i++){
+    mzMsg(many?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
     const r=await mzResolve(lines[i]).catch(()=>null);
-    if(!r){ko.push(lines[i]);continue}
-    mzAddOne(d,z,r);ok+=r.q;
+    if(!r){ko.push(lines[i]);if(++fail>=8){i++;stop=true;break}}else{fail=0;mzAddOne(d,z,r);ok+=r.q}
+    if(i%10==9){flush();if(ok)persist()}
   }
-  /* Secondo giro sulle righe non riconosciute, dopo una pausa */
-  if(ko.length&&lines.length>1){
+  /* Secondo giro sulle righe non riconosciute, dopo una pausa (non se Scryfall ha smesso di rispondere) */
+  if(ko.length&&many&&!stop){
     const re=ko.splice(0);await new Promise(z=>setTimeout(z,1500));
-    for(let i=0;i<re.length;i++){
-      mzMsg(`Riprovo le carte non trovate… ${i+1}/${re.length}`);
-      const r=await mzResolve(re[i]).catch(()=>null);
-      if(!r){ko.push(re[i]);continue}
+    for(let j=0;j<re.length;j++){
+      mzMsg(`Riprovo le carte non trovate… ${j+1}/${re.length}`);
+      const r=await mzResolve(re[j]).catch(()=>null);
+      if(!r){ko.push(re[j]);continue}
       mzAddOne(d,z,r);ok+=r.q;
     }
   }
-  MZ.msg=(ok?`Aggiunte ${ok} carte in ${ZN[z]}.`:'')+(ko.length?` Non riconosciute: ${ko.slice(0,4).join(', ')}${ko.length>4?'…':''}`:'');
-  if(ok)mzSave(d);else mzMsg(MZ.msg);
+  flush();
+  const left=many?mzKo(d.id).length:0;
+  MZ.msg=(ok?`Aggiunte ${ok} carte in ${ZN[z]}.`:'')+(stop?' Scryfall ha smesso di rispondere: mi fermo.':'')+(ko.length&&!many?` Non riconosciuta: ${ko[0]}`:'')+(left?` ${left} carte salvate in "Da ricercare": riprova più tardi.`:'');
+  if(ok)mzSave(d);else{mzMsg(MZ.msg.trim());mzRender()}
 }
-
+async function mzKoRetry(d){
+  const P=mzKo(d.id);if(!P.length)return;
+  for(const z of [...new Set(P.map(p=>p.z))])await mzAdd(d,P.filter(p=>p.z==z).map(p=>p.l).join('\n'),z);
+}
+const mzKoBox=d=>{const P=mzKo(d.id);if(!P.length)return '';
+  return `<details class="mzko"><summary><b>Da ricercare: ${P.length}</b><span>carte non trovate, salvate per dopo</span></summary>
+    <div class="mzkol">${P.map(p=>`<span>${esc(p.l)}${p.z!='l'?` <small>(${ZN[p.z]||p.z})</small>`:''}</span>`).join('')}</div>
+    <div class="mzkob"><button class="p" data-a="koretry">Riprova ora</button><button data-a="kocopy">Copia</button><button class="dng" data-a="koclr">Svuota</button></div></details>`};
 /* Foglio della singola carta */
 function mzCard(d,c){if(!c)return;MZ.sc=c.id;mzCardDraw(d,c);openSheet('shCard')}
 function mzCardDraw(d,c){
