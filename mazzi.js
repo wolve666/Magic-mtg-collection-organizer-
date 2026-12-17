@@ -22,7 +22,19 @@ const MZSVG={back:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" strok
   pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'};
 function mzWish(){const D=mzD();return D.W||(D.W={id:'W',k:'w',n:'Wishlist generale',lg:'it',cards:[],up:0})}
 function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s){s.textContent=t;s.classList.remove('idle')}}
-function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzRender()}
+function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzBcast();mzRender()}
+/* v3.19.1: più finestre aperte sullo stesso dispositivo (app installata + scheda del browser) condividono la memoria.
+   Ogni finestra avvisa le altre dei mazzi cambiati, così chi si chiude per ultima non salva una copia vecchia senza quei mazzi. */
+let MZBC=null;try{MZBC=new BroadcastChannel('libreria-mazzi')}catch(e){}
+function mzBcast(){if(MZBC)try{MZBC.postMessage({D:mzD(),del:db.dkDel||{}})}catch(e){}}
+if(MZBC)MZBC.onmessage=e=>{
+  const m=e.data||{},D=mzD(),dl=db.dkDel||{};let ch=false;
+  Object.entries(m.del||{}).forEach(([id,t])=>{if((dl[id]||0)<t){(db.dkDel=db.dkDel||{})[id]=t;if(D[id]&&(D[id].up||0)<=t)delete D[id];ch=true}});
+  Object.values(m.D||{}).forEach(x=>{if(!x||!x.id||!x.cards)return;const l=D[x.id];
+    if((db.dkDel||{})[x.id]>=(x.up||0))return;
+    if(!l||(l.up||0)<(x.up||0)){D[x.id]=x;ch=true}});
+  if(ch){persist();if(curTab=='mz')mzRender()}
+};
 
 /* Carte possedute: indice per nome, ricostruito a ogni disegno (la collezione può avere migliaia di righe) */
 let mzIdx=new Map();
@@ -273,7 +285,14 @@ $('#mz').addEventListener('drop',e=>{
 let mzT=0;
 async function sf(p){
   const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
-  try{const r=await fetch('https://api.scryfall.com'+p);return r.ok?await r.json():null}catch(e){return null}
+  /* v3.19.1: se Scryfall risponde "troppe richieste" (429), errore del server o la rete cade, aspetta e riprova (fino a 3 volte) */
+  for(let t=0;t<4;t++){
+    try{const r=await fetch('https://api.scryfall.com'+p);if(r.ok)return await r.json();
+      if(r.status!=429&&r.status<500)return null;
+      const ra=+r.headers.get('Retry-After');await new Promise(z=>setTimeout(z,ra>0?ra*1000:800*(t+1)));mzT=Date.now()+110}
+    catch(e){await new Promise(z=>setTimeout(z,800*(t+1)))}
+  }
+  return null;
 }
 const MZUU=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const mzPn=x=>x.printed_name||(x.card_faces?x.card_faces.map(f=>f.printed_name||f.name).join(' // '):'')||'';
@@ -317,6 +336,7 @@ async function mzImport(d,url){
   if(!confirm(`Importare ${n} righe${j.nome?` da "${j.nome}"`:''} in ${ZN[z]} di "${d.n}"?`)){mzMsg('Importazione annullata.');return}
   await mzAdd(d,j.testo);
 }
+function mzAddOne(d,z,r){const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q})}
 async function mzAdd(d,txt){
   {const t=String(txt||'').trim();if(MZDK.test(t))return mzImport(d,t)}
   const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
@@ -326,9 +346,17 @@ async function mzAdd(d,txt){
     mzMsg(lines.length>1?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
     const r=await mzResolve(lines[i]).catch(()=>null);
     if(!r){ko.push(lines[i]);continue}
-    const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);
-    if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q});
-    ok+=r.q;
+    mzAddOne(d,z,r);ok+=r.q;
+  }
+  /* Secondo giro sulle righe non riconosciute, dopo una pausa */
+  if(ko.length&&lines.length>1){
+    const re=ko.splice(0);await new Promise(z=>setTimeout(z,1500));
+    for(let i=0;i<re.length;i++){
+      mzMsg(`Riprovo le carte non trovate… ${i+1}/${re.length}`);
+      const r=await mzResolve(re[i]).catch(()=>null);
+      if(!r){ko.push(re[i]);continue}
+      mzAddOne(d,z,r);ok+=r.q;
+    }
   }
   MZ.msg=(ok?`Aggiunte ${ok} carte in ${ZN[z]}.`:'')+(ko.length?` Non riconosciute: ${ko.slice(0,4).join(', ')}${ko.length>4?'…':''}`:'');
   if(ok)mzSave(d);else mzMsg(MZ.msg);
@@ -374,6 +402,9 @@ $('#shCard').addEventListener('click',e=>{
 
 /* Cloud (Firebase): chiamato da cloud.js all'accesso e all'uscita */
 const MZC={ref:null,sent:{},pt:null};
+/* Chiudendo o mettendo in secondo piano l'app, i mazzi in attesa partono subito verso il cloud */
+if(typeof addEventListener=='function'){const f=()=>{if(MZC.pt){clearTimeout(MZC.pt);MZC.pt=null;mzPush()}};
+  addEventListener('pagehide',f);addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')f()})}
 function mzPushLater(){if(!MZC.ref||typeof fb=='undefined'||!fb.on)return;clearTimeout(MZC.pt);MZC.pt=setTimeout(mzPush,1200)}
 async function mzPush(){
   if(!MZC.ref||!fb.on)return;
