@@ -8,7 +8,7 @@ const REPO='wolve666/Magic-mtg-collection-organizer-';
 if(NAT)document.documentElement.classList.add('apk');
 
 /* Intestazione: icona e nome della sezione */
-const HDN={home:'La tua libreria',pre:'Prelievo',mz:'Mazzi',es:'Espansioni',ric:'Ricerca',scn:'Scansiona',cld:'Cloud e backup',lab:'Etichette'};
+const HDN={home:'La tua libreria',pre:'Prelievo',mz:'Mazzi',es:'Espansioni',ric:'Ricerca',scn:'Scansiona',prz:'Prezzi',cld:'Cloud e backup',lab:'Etichette'};
 const HDLAB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>';
 function hdSet(t){
   const n=t=='es'&&typeof ES!='undefined'&&ES.st=='*'?'Collezione':(HDN[t]||'Libreria Carte'),h=$('#hsec'),ic=$('#hico');
