@@ -22,7 +22,19 @@ const MZSVG={back:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" strok
   pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'};
 function mzWish(){const D=mzD();return D.W||(D.W={id:'W',k:'w',n:'Wishlist generale',lg:'it',cards:[],up:0})}
 function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s){s.textContent=t;s.classList.remove('idle')}}
-function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzRender()}
+function mzSave(d){if(d)d.up=typeof fbNow=='function'?fbNow():Date.now();db.updatedAt=Date.now();persist();mzPushLater();mzBcast();mzRender()}
+/* v3.19.1: più finestre aperte sullo stesso dispositivo (app installata + scheda del browser) condividono la memoria.
+   Ogni finestra avvisa le altre dei mazzi cambiati, così chi si chiude per ultima non salva una copia vecchia senza quei mazzi. */
+let MZBC=null;try{MZBC=new BroadcastChannel('libreria-mazzi')}catch(e){}
+function mzBcast(){if(MZBC)try{MZBC.postMessage({D:mzD(),del:db.dkDel||{}})}catch(e){}}
+if(MZBC)MZBC.onmessage=e=>{
+  const m=e.data||{},D=mzD(),dl=db.dkDel||{};let ch=false;
+  Object.entries(m.del||{}).forEach(([id,t])=>{if((dl[id]||0)<t){(db.dkDel=db.dkDel||{})[id]=t;if(D[id]&&(D[id].up||0)<=t)delete D[id];ch=true}});
+  Object.values(m.D||{}).forEach(x=>{if(!x||!x.id||!x.cards)return;const l=D[x.id];
+    if((db.dkDel||{})[x.id]>=(x.up||0))return;
+    if(!l||(l.up||0)<(x.up||0)){D[x.id]=x;ch=true}});
+  if(ch){persist();if(curTab=='mz')mzRender()}
+};
 
 /* Carte possedute: indice per nome, ricostruito a ogni disegno (la collezione può avere migliaia di righe) */
 let mzIdx=new Map();
@@ -390,6 +402,9 @@ $('#shCard').addEventListener('click',e=>{
 
 /* Cloud (Firebase): chiamato da cloud.js all'accesso e all'uscita */
 const MZC={ref:null,sent:{},pt:null};
+/* Chiudendo o mettendo in secondo piano l'app, i mazzi in attesa partono subito verso il cloud */
+if(typeof addEventListener=='function'){const f=()=>{if(MZC.pt){clearTimeout(MZC.pt);MZC.pt=null;mzPush()}};
+  addEventListener('pagehide',f);addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')f()})}
 function mzPushLater(){if(!MZC.ref||typeof fb=='undefined'||!fb.on)return;clearTimeout(MZC.pt);MZC.pt=setTimeout(mzPush,1200)}
 async function mzPush(){
   if(!MZC.ref||!fb.on)return;
