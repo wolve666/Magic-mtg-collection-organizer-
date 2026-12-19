@@ -938,3 +938,9 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .mzart small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rqprh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rqprh .seg button{min-height:30px;padding:3px 10px;font-size:12px}
+/* v3.24.0: Valore nella scheda carta */
+.mzval{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+.mzval div{display:flex;flex-direction:column}
+.mzval small{color:var(--muted);font-size:12px}
+.mzval b{font-size:17px}
+.mzvals{flex-basis:100%}
