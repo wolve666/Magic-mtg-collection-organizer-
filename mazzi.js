@@ -416,8 +416,18 @@ async function mzArtLoad(d,c){
   for(let i=0;p&&i<3;i++){const r=await sf(p);if(!r)break;L=L.concat((r.data||[]).filter(x=>rqImg(x)));p=r.has_more&&r.next_page?r.next_page.replace('https://api.scryfall.com',''):null}
   if(!MZ.art||MZ.art.cid!=c.id)return;MZ.art.list=L;if(MZ.sc==c.id)mzCardDraw(d,c);
 }
+/* v3.24.0: Valore = prezzo attuale della stampa (Cardmarket via Scryfall, copia della sezione Prezzi valida 24 ore) */
+function mzValBox(c){const r=typeof pzLoad=='function'?pzLoad()[c.i]:null;
+  if(!r)return `<div class="mzval"><small>${MZ.valErr?'Prezzo non disponibile ora: riprova più tardi.':'Cerco il prezzo…'}</small></div>`;
+  return `<div class="mzval"><div><small>Normale</small><b>${pzE(r.e)}</b></div><div><small>Foil</small><b>${pzE(r.f)}</b></div>${c.q>1&&(r.e||r.f)?`<div><small>×${c.q}</small><b>${pzE((r.e??r.f)*c.q)}</b></div>`:''}${r.u?`<a class="pzcm" href="${esc(r.u)}" target="_blank" rel="noopener">Cardmarket</a>`:''}<small class="mzvals">${esc(r.s)} #${esc(r.k)} · aggiornato ${new Date(r.t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`}
+async function mzValLoad(d,c){
+  MZ.val=c.id;MZ.valErr=0;mzCardDraw(d,c);
+  const r=pzLoad()[c.i];if(r&&Date.now()-(r.t||0)<PZTTL)return;
+  const x=await pzF('/cards/'+c.i);if(x){pzLoad()[c.i]=pzPut(x);pzStore()}else MZ.valErr=1;
+  if(MZ.val==c.id&&MZ.sc==c.id)mzCardDraw(d,c);
+}
 /* Foglio della singola carta */
-function mzCard(d,c){if(!c)return;MZ.sc=c.id;MZ.art=null;mzCardDraw(d,c);openSheet('shCard')}
+function mzCard(d,c){if(!c)return;MZ.sc=c.id;MZ.art=null;MZ.val=null;mzCardDraw(d,c);openSheet('shCard')}
 function mzCardDraw(d,c){
   const o=mzOwn(c),zs=mzZones(d).filter(x=>x!=c.z),im=mzImg(d,c);
   $('#mzcd').innerHTML=`<h3>${esc(mzName(d,c))} <button class="lnk" data-ca="close">Chiudi</button></h3>
@@ -427,10 +437,10 @@ function mzCardDraw(d,c){
     <div>${ssi(c.s)} ${esc((db.sn||{})[c.s]||c.s)}${c.u?' #'+esc(c.u):''}</div>
     <div class="${o.q?'ok':'no'}">${o.q?`Ne hai ${o.q} · ${o.locs.map(l=>`<span class="plate">${esc(l)}</span>`).join(' ')}`:'Non in collezione'}</div>
     <div class="mzqrow"><button data-ca="-1" aria-label="Togli una copia">−</button><b>${c.q}</b><button data-ca="1" aria-label="Aggiungi una copia">+</button></div>
-    <div class="mzlbl">Nome e immagine</div>${mzSeg([['','Come il mazzo'],['it','Italiano'],['en','Inglese']],c.lg||'','cl').replace(/<\/div>$/,`<button data-ca="art" class="${MZ.art&&MZ.art.cid==c.id?'on':''}">Art.</button></div>`)}${c.it?'':'<small>Nessuna stampa italiana: resta in inglese.</small>'}
+    <div class="mzlbl">Nome e immagine</div>${mzSeg([['','Come il mazzo'],['it','Italiano'],['en','Inglese']],c.lg||'','cl').replace(/<\/div>$/,`<button data-ca="art" class="${MZ.art&&MZ.art.cid==c.id?'on':''}">Art.</button><button data-ca="val" class="${MZ.val==c.id?'on':''}">Valore</button></div>`)}${c.it?'':'<small>Nessuna stampa italiana: resta in inglese.</small>'}
     ${d.k=='b'&&c.z=='b'?`<button data-ca="pick" class="${c.p?'p glow':''}">${c.p?'✓ Scelta per il mazzo':'Scegli per il mazzo'}</button>`:''}
     ${zs.length?`<div class="mzlbl">Sposta in</div><div class="row">${zs.map(x=>`<button data-cz="${x}">${ZN[x]}</button>`).join('')}</div>`:''}
-    ${MZ.art&&MZ.art.cid==c.id?mzArtGrid(c):''}
+    ${MZ.art&&MZ.art.cid==c.id?mzArtGrid(c):''}${MZ.val==c.id?mzValBox(c):''}
     <button class="mzia" data-ca="spg">✦ Spiegami</button>
     ${d.id!='W'?'<button data-ca="wish">✦ Copia nella wishlist generale</button>':''}
     ${c.z=='w'?'<button data-ca="mv">Sposta in un mazzo</button>':''}
@@ -445,6 +455,7 @@ $('#shCard').addEventListener('click',e=>{
   const d=mzD()[MZ.dk],c=d&&d.cards.find(x=>x.id==MZ.sc);
   if(!c||b.dataset.ca=='close'){closeSheet(true);return}
   if(b.dataset.ca=='mv'){mzMovePick(d,[c.id]);return}
+  if(b.dataset.ca=='val'){if(MZ.val==c.id){MZ.val=null;mzCardDraw(d,c)}else mzValLoad(d,c);return}
   if(b.dataset.ca=='art'){if(MZ.art&&MZ.art.cid==c.id){MZ.art=null;mzCardDraw(d,c)}else mzArtLoad(d,c);return}
   if(b.dataset.art){const x=MZ.art&&(MZ.art.list||[]).find(y=>y.id==b.dataset.art);if(!x)return;
     c.i=x.id;c.s=x.set.toUpperCase();c.u=x.collector_number;c.si=x.lang=='it'?x.id:'';db.sn=db.sn||{};db.sn[c.s]=x.set_name;
@@ -516,3 +527,4 @@ function mzAfterRestore(){
   try{if(H)H.replaceState(null,'',location.pathname)}catch(e){}
   if(v)dbReady.then(()=>setTimeout(()=>{MZ.pend=v;MZ.dk=null;go('mz')},0));
 })();
+
