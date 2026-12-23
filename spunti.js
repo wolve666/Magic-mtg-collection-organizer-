@@ -190,6 +190,25 @@ $('#shSp').addEventListener('click',async e=>{
 /* Analisi mazzo */
 const SPROLES=[['ramp','Accelerazione','otag:ramp',10],['draw','Pescate','otag:card-advantage',10],['rem','Rimozioni','otag:removal -otag:board-wipe',8],['cnt','Contromagie','otag:counterspell',0],['wipe','Spazzate','otag:board-wipe',2]];
 const AN={d:null,res:null,role:null};
+/* Ruoli delle carte: etichette funzionali di Scryfall, a gruppi di nomi (usati da Analisi e Stampa).
+   Restituisce null se 'on' dice di fermarsi. Il risultato resta in memoria se Scryfall ha risposto. */
+const ANRC=new Map();
+async function anRoles(pool,on){
+  const names=[...new Set(pool.map(c=>c.n))],id=names.slice().sort().join('|'),roles={};
+  if(ANRC.has(id))return ANRC.get(id);
+  let any=false;
+  for(const[k,,q]of SPROLES){
+    const hit=new Set();
+    for(let i=0;i<names.length;i+=25){
+      const ch=names.slice(i,i+25);let r=await sf('/cards/search?unique=cards&q='+encodeURIComponent(`${q} (${ch.map(n=>`!"${spFront(n)}"`).join(' or ')})`));
+      if(r)any=true;
+      ((r&&r.data)||[]).forEach(x=>ch.forEach(n=>{if(key(spFront(n))==key(spFront(x.name))||key(n)==key(x.name))hit.add(n)}));
+    }
+    roles[k]=[...hit];if(!on())return null;
+  }
+  if(any)ANRC.set(id,roles);
+  return roles;
+}
 async function anOpen(d){
   if(!d)return;
   AN.d=d;AN.res={roles:null,combo:null,sug:null,err:''};AN.role=null;
@@ -197,19 +216,7 @@ async function anOpen(d){
   const pool=spPool(d),me=()=>AN.d===d&&openSh=='shAn';
   if(!pool.length)return;
   const names=[...new Set(pool.map(c=>c.n))];
-  /* Ruoli: etichette funzionali di Scryfall, a gruppi di nomi */
-  (async()=>{
-    const roles={};
-    for(const[k,,q]of SPROLES){
-      const hit=new Set();
-      for(let i=0;i<names.length;i+=25){
-        const ch=names.slice(i,i+25);let r=await sf('/cards/search?unique=cards&q='+encodeURIComponent(`${q} (${ch.map(n=>`!"${spFront(n)}"`).join(' or ')})`));
-        ((r&&r.data)||[]).forEach(x=>ch.forEach(n=>{if(key(spFront(n))==key(spFront(x.name))||key(n)==key(x.name))hit.add(n)}));
-      }
-      roles[k]=[...hit];if(!me())return;
-    }
-    AN.res.roles=roles;anDraw();
-  })();
+  anRoles(pool,me).then(r=>{if(r&&me()){AN.res.roles=r;anDraw()}});
   /* Combo complete e quasi combo */
   if(SP.w)spWk('/find-my-combos',{main:pool.map(c=>({card:c.n,quantity:c.q||1})),commanders:[]}).then(j=>{
     if(typeof fmSetCombos=='function')fmSetCombos(d,pool,(j.results&&j.results.included||[]).map(spVar));

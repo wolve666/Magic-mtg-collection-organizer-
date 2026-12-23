@@ -19,6 +19,7 @@ const mzText=cs=>cs.map(c=>`${c.q} ${c.n}${c.s?` (${c.s})${c.u?' '+c.u:''}`:''}`
 const MZSVG={back:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   fold:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  prn:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3"/><path d="M7 14h10v7H7z"/></svg>',
   pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'};
 function mzWish(){const D=mzD();return D.W||(D.W={id:'W',k:'w',n:'Wishlist generale',lg:'it',cards:[],up:0})}
 function mzMsg(t){MZ.msg=t;const s=$('#mzst');if(s){s.textContent=t;s.classList.remove('idle')}}
@@ -108,10 +109,10 @@ function mzMain(){
   </div>
   ${cs.length?mzSum(d,cs,z):''}
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it',sl('Italiano','IT')],['en',sl('Inglese','EN')]],d.lg||'it','lg')}${mzSeg([['p',sl('Per tipo','Tipo')],['c',sl('Per costo','Costo')],['l','Elenco']],MZ.view,'v')}${MZ.view!='l'?cwSl():''}</div>
-  ${d.k!='w'?`<div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button class="mzan" data-a="an">◈ Analisi</button><button class="mzia" data-a="ia">✦ IA</button></div>`:''}
+  ${d.k!='w'?`<div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button class="mzan" data-a="an">◈ Analisi</button><button class="mzia" data-a="ia">✦ IA</button>${d.cards.length?`<button data-a="prn">${MZSVG.prn}Stampa</button>`:''}</div>`:''}
   ${fh?`<details class="mzfmd" id="mzfmd"${MZ.fmo?' open':''}><summary><b>Formato</b><span id="mzfms">${fs}</span></summary><div class="mzfm" id="mzfm">${fh}</div></details>`:''}
   <div class="mzadd"><input id="mzin" placeholder="Nome, link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
-  ${z=='w'&&cs.length?`<div class="mzwb"><button data-a="wmv">Sposta tutto in un mazzo</button><button class="dng" data-a="wclr">Svuota wishlist</button></div>`:''}
+  ${z=='w'&&cs.length?`<div class="mzwb">${d.k=='w'?`<button data-a="prn">${MZSVG.prn}Stampa</button>`:''}<button data-a="wmv">Sposta tutto in un mazzo</button><button class="dng" data-a="wclr">Svuota wishlist</button></div>`:''}
   <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>${mzKoBox(d)}
   ${cs.length?(MZ.view=='l'?mzList(d,cs,z):mzPiles(d,cs,z,MZ.view=='c'?mzCostGroups(cs):mzGroups(cs).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
@@ -207,6 +208,7 @@ async function mzAct(a,d){
   if(a=='koretry'){mzKoRetry(d);return}
   if(a=='kocopy'){const t=mzKo(d.id).map(p=>p.l).join('\n');try{await navigator.clipboard.writeText(t);mzMsg('Elenco copiato.')}catch(e){prompt('Copia l\'elenco:',t)}return}
   if(a=='koclr'){if(confirm('Togliere tutte le carte da ricercare?')){mzKoSet(d.id,[]);mzRender()}return}
+  if(a=='prn'){prOpen(d);return}
   if(a=='an')anOpen(d);
 }
 /* v3.21.0: Wishlist. X = toglie subito (con Annulla), Svuota tutto, Sposta in un mazzo esistente o nuovo */
