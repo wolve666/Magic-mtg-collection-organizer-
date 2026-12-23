@@ -31,8 +31,8 @@ function trLands(N,avg,cheap){
   if(N<=45)return Math.round((19.59+1.90*avg-0.28*cheap)*N/60);
   return Math.round((19.59+1.90*avg-0.28*cheap)*N/60);
 }
-function trCalc(d){
-  const pool=spPool(d),R=AN.res;if(!pool.length)return null;
+function trCalc(d,R=AN.res){
+  const pool=spPool(d);if(!pool.length)return null;
   if(!pool.every(c=>FM.c.has(fmK(c.n))))return{wait:1};
   const N0=mzQ(pool),f=fmCur(d),cmd=FMCMD.has(f),N=cmd?Math.max(N0,(FMS.find(x=>x[0]==f)||[0,0,100])[2])-1:Math.max(N0,40);
   const lands=pool.filter(c=>c.t=='Terra'),sp=pool.filter(c=>c.t!='Terra'),nsp=mzQ(sp),L=mzQ(lands);
