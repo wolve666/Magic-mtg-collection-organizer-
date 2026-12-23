@@ -60,6 +60,12 @@ function prGrid(d,cs){
   });
   return rows.map(r=>`<div class="ppblk" style="gap:${gap}mm">${r.join('')}</div>`).join('');
 }
+/* Commander: riquadro a parte prima delle altre carte */
+function prCmd(d,cm){
+  const W=PR.o.f=='g'&&PR.o.s=='l'?63:50;
+  return `<div class="ppcm"><div class="ppch"><span>★ Commander</span></div><div class="ppcmw">${cm.map(c=>{const o=mzOwn(c),nm=mzName(d,c);
+    return `<div class="ppcm1">${PR.o.f=='t'?'':prCard(d,c,W)}<div><b>${esc(nm)}</b>${nm!=c.n?`<small>${esc(c.n)}</small>`:''}<span>${mzMana(c.m)}</span><small>${esc(c.t||'')} · ${esc(c.s||'')}${c.u?' '+esc(c.u):''}</small><small>${o.q?'Posizione '+esc(o.locs.join(' · ')):'Non posseduta'}</small></div></div>`}).join('')}</div></div>`;
+}
 function prText(d,cs){
   return `<div class="pptx">${prGroups(cs).map(([k,a,ic])=>prHead(k,a,ic)+a.map(c=>{const o=mzOwn(c),nm=mzName(d,c);
     return `<div class="ppr"><b>${c.q}</b><span class="ppnm">${esc(nm)}${nm!=c.n?` <small>${esc(c.n)}</small>`:''}</span><span class="ppm">${mzMana(c.m)}</span><small class="pps">${esc(c.s||'')}${c.u?' '+esc(c.u):''}</small><small class="ppl">${o.q?esc(o.locs.join(' · ')):'—'}</small></div>`}).join('')).join('')}</div><small class="ppft">L'ultima colonna è la posizione in libreria (— = non posseduta).</small>`;
@@ -85,18 +91,20 @@ function prAn(d,z,cs,roles){
 function prPage(roles){
   const d=PR.d,o=PR.o;mzIdx=mzIndex();
   return prNow(PR.z.map((z,i)=>{const cs=prCards(d,z);if(!cs.length)return '';
+    const cm=fmCmd(d,cs,z).cm,rest=cs.filter(c=>!cm.includes(c));
     const part=z=='b'&&cs.length<d.cards.filter(c=>c.z=='b').length;
     return `<div class="pp${i?' ppnew':''}"><div class="pphd"><h2>${esc(d.n)}</h2><span>${d.k!='w'?ZN[z]+(part?' (carte scelte)':'')+' · ':''}${mzQ(cs)} ${mzQ(cs)==1?'carta':'carte'} · ${new Date().toLocaleDateString('it-IT')}</span></div>
-    ${o.an?prAn(d,z,cs,roles):''}${o.f=='t'?prText(d,cs):o.f=='r'?prStacks(d,cs):prGrid(d,cs)}</div>`}).join(''));
+    ${o.an?prAn(d,z,cs,roles):''}${cm.length?prCmd(d,cm):''}${o.f=='t'?prText(d,rest):o.f=='r'?prStacks(d,rest):prGrid(d,rest)}</div>`}).join(''));
 }
 const prWait=(p,ms)=>Promise.race([p,new Promise(z=>setTimeout(()=>z(null),ms))]).catch(()=>null);
 async function prGo(){
   const d=PR.d,id=++PR.run,ok=()=>PR.run==id&&openSh=='shPr',root=$('#lab-print');let roles=null;
   PR.busy=true;PR.msg='Preparo la stampa…';prDraw();
   try{
-    if(PR.o.an&&d.k!='w'&&PR.z.includes(mzZones(d)[0])){
-      prMsg('Preparo l\'analisi…');const pool=spPool(d);
-      [roles]=await Promise.all([prWait(anRoles(pool,ok),20000),prWait(fmLoad(pool.map(c=>c.n)),20000)]);
+    if(d.k!='w'&&PR.z.includes(mzZones(d)[0])){
+      if(PR.o.an)prMsg('Preparo l\'analisi…');const pool=spPool(d);
+      /* I dati di Scryfall servono anche senza analisi, per riconoscere il commander */
+      [roles]=await Promise.all([PR.o.an?prWait(anRoles(pool,ok),20000):null,prWait(fmLoad(pool.map(c=>c.n)),20000)]);
       if(!ok())return;
       /* Nessuna carta in nessun ruolo: Scryfall non ha risposto, meglio non stampare degli zeri */
       if(roles&&!Object.values(roles).some(a=>a.length))roles=null;

@@ -94,6 +94,7 @@ function mzMain(){
   const z=mzZone(d),cs=d.cards.filter(c=>c.z==z),zs=mzZones(d);
   /* Formati (formati.js): stato per i badge delle carte e il riquadro sotto i tasti */
   MZ.fs=d.k!='w'&&typeof fmState=='function'&&z==(d.k=='m'?'l':'b')?fmState(d):null;
+  const C=typeof fmCmd=='function'?fmCmd(d,cs,z):{cm:[],cand:[]},rest=cs.filter(c=>!C.cm.includes(c));
   const cnt=zs.map(x=>`${ZN[x]} ${mzQ(d.cards.filter(c=>c.z==x))}`).join(' · ')+(d.k=='b'?` · scelte ${mzQ(d.cards.filter(c=>c.z=='b'&&c.p))}`:'');
   /* v3.19.0: pagina compatta per il telefono. Azioni secondarie nel menu ⋯, controlli su meno righe,
      riquadro Formato chiuso (si apre toccandolo o toccando il badge del formato) */
@@ -114,7 +115,7 @@ function mzMain(){
   <div class="mzadd"><input id="mzin" placeholder="Nome, link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
   ${z=='w'&&cs.length?`<div class="mzwb">${d.k=='w'?`<button data-a="prn">${MZSVG.prn}Stampa</button>`:''}<button data-a="wmv">Sposta tutto in un mazzo</button><button class="dng" data-a="wclr">Svuota wishlist</button></div>`:''}
   <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>${mzKoBox(d)}
-  ${cs.length?(MZ.view=='l'?mzList(d,cs,z):mzPiles(d,cs,z,MZ.view=='c'?mzCostGroups(cs):mzGroups(cs).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
+  ${cs.length?mzCmdBox(d,z,C)+(MZ.view=='l'?mzList(d,rest,z):mzPiles(d,rest,z,MZ.view=='c'?mzCostGroups(rest):mzGroups(rest).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
 function mzGroups(cs){
   const g={};cs.forEach(c=>{const k=c.t||'Non classificata';(g[k]=g[k]||[]).push(c)});
@@ -141,10 +142,24 @@ function mzSum(d,cs,z){
     fb=`<button class="mzlg ${b?'ko':few?'few':'ok'}" data-a="fmgo" title="${b?esc(S.chk.iss.slice(0,12).map(i=>mzName(d,i.c)+': '+i.m).join('\n')):few?esc(`${FMN[S.f]}: ${n} carte su ${S.chk.min}`):'Tutte le carte sono legali'}">${esc(FMN[S.f])} ${b?`✕ ${b}`:few?`${n}/${S.chk.min}`:'✓'}</button>`}
   return `<div class="mzsum">${pl(cr,'creatura','creature')}<i>·</i>${pl(ma,'magia','magie')}<i>·</i>${pl(te,'terra','terre')}<i>·</i>${pl(n,'carta','carte')}${pool!==cs?'<small>(scelte)</small>':''}${fb}</div>`;
 }
+function mzTile(d,c,z){
+  const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
+  return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span>${MZ.fs?fmBadge(d,c,MZ.fs):''}${o.q||z!='w'?`<span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span>`:'<span class="mzo-sp"></span>'}${d.k!='w'?mzIb(c):''}${z=='w'?mzX(c):''}</div></div>`;
+}
 function mzPiles(d,cs,z,groups){
-  return `<div class="mzcols${MZ.view=='c'?' cost':''}">${groups.map(([k,a,ic])=>`<div class="mzcol"><div class="mzch">${ic||''} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>{
-    const o=mzOwn(c),im=mzImg(d,c),nm=mzName(d,c);
-    return `<div class="mzc${c.p&&z=='b'?' pk':''}" data-c="${esc(c.id)}" title="${esc(nm)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(nm)}">`:`<div class="mzph">${esc(nm)}</div>`}<div class="mztop">${mzPick(c,z)}${c.q>1?`<span class="mzq">×${c.q}</span>`:''}<span class="mzs">${ssi(c.s)}</span>${MZ.fs?fmBadge(d,c,MZ.fs):''}${o.q||z!='w'?`<span class="mzo ${o.q?(o.q<c.q?'few':'ok'):'no'}">${o.q?esc(o.locs.join(' · ')):'✕'}</span>`:'<span class="mzo-sp"></span>'}${d.k!='w'?mzIb(c):''}${z=='w'?mzX(c):''}</div></div>`}).join('')}</div></div>`).join('')}</div>`;
+  return `<div class="mzcols${MZ.view=='c'?' cost':''}">${groups.map(([k,a,ic])=>`<div class="mzcol"><div class="mzch">${ic||''} ${esc(k)} <b>${mzQ(a)}</b></div><div>${a.map(c=>mzTile(d,c,z)).join('')}</div></div>`).join('')}</div>`;
+}
+/* v3.26.0: commander in un riquadro a parte, sopra le altre carte. Se non è chiaro qual è, lo chiede */
+function mzCmdBox(d,z,C){
+  if(C.cm.length)return `<div class="mzcmd"><div class="mzcmh">★ Commander</div><div class="mzcmw">${C.cm.map(c=>`<div class="mzcm1">${mzTile(d,c,z)}<div class="mzcmi"><b>${esc(mzName(d,c))}</b>${mzName(d,c)!=c.n?`<small>${esc(c.n)}</small>`:''}<span>${mzMana(c.m)}</span><small>${esc(c.t||'')}</small></div></div>`).join('')}</div>${C.auto?'<small>Riconosciuto da solo. Per cambiarlo apri un\'altra carta e tocca "Imposta come commander".</small>':''}</div>`;
+  if(C.cand.length)return `<div class="mzcmd ask"><div class="mzcmh">★ Qual è il commander?</div><div class="mzcmq">${C.cand.slice(0,12).map(c=>`<button data-cm="${esc(c.id)}">${esc(mzName(d,c))}</button>`).join('')}</div>${C.cand.length>12?'<small>Se non è qui, apri la carta e tocca "Imposta come commander".</small>':''}</div>`;
+  return '';
+}
+/* Imposta o toglie il commander: al massimo due (partner, background), il più vecchio lascia il posto */
+function mzSetCm(d,c){
+  if(c.cm)delete c.cm;
+  else{const a=d.cards.filter(x=>x.cm).sort((x,y)=>x.cm-y.cm);if(a.length>1)delete a[0].cm;c.cm=Date.now()}
+  mzSave(d);
 }
 function mzList(d,cs,z){
   return `<div class="mzl">${mzGroups(cs).map(([k,a])=>`<div class="mzlh">${cti(k)} ${esc(k)} <b>${mzQ(a)}</b></div>`+a.map(c=>{const o=mzOwn(c);
@@ -220,7 +235,7 @@ function mzMoveTo(d,ids,tid,nn){
   const D=mzD();let t=D[tid];
   if(!t){const id=mzId();t=D[id]={id,k:'m',n:nn||'Nuovo mazzo',lg:d.lg||'it',cards:[],up:0}}
   const tz=t.k=='b'?'b':t.k=='m'?'l':'w',set=new Set(ids),mv=d.cards.filter(c=>set.has(c.id));let n=0;
-  mv.forEach(c=>{const ex=t.cards.find(x=>x.i==c.i&&x.z==tz);if(ex)ex.q+=c.q;else{const x={...c,id:mzId(),z:tz};delete x.p;t.cards.push(x)}n+=c.q});
+  mv.forEach(c=>{const ex=t.cards.find(x=>x.i==c.i&&x.z==tz);if(ex)ex.q+=c.q;else{const x={...c,id:mzId(),z:tz};delete x.p;delete x.cm;t.cards.push(x)}n+=c.q});
   t.up=typeof fbNow=='function'?fbNow():Date.now();
   mzRm(d,ids,`${n==1?'Spostata 1 carta':`Spostate ${n} carte`} in ${ZN[tz]} di "${t.n}".`);
 }
@@ -246,6 +261,7 @@ $('#mz').addEventListener('click',e=>{
   if(T.dataset.a){mzAct(T.dataset.a,d);return}
   if(!d)return;
   if(T.dataset.x!=null){const c=d.cards.find(x=>x.id==T.dataset.x);if(c)mzRm(d,[c.id],`Tolta "${mzName(d,c)}".`);return}
+  if(T.dataset.cm!=null){const c=d.cards.find(x=>x.id==T.dataset.cm);if(c)mzSetCm(d,c);return}
   if(T.dataset.pk!=null){const c=d.cards.find(x=>x.id==T.dataset.pk);if(c){c.p=!c.p;mzSave(d)}return}
   if(T.dataset.st!=null){const c=d.cards.find(x=>x.id==T.dataset.id);if(c)mzStep(d,c,+T.dataset.st);return}
   if(T.dataset.z){MZ.zone[d.id]=T.dataset.z;MZ.msg='';mzRender();return}
@@ -365,7 +381,17 @@ async function mzImport(d,url){
   if(!confirm(`Importare ${n} righe${j.nome?` da "${j.nome}"`:''} in ${ZN[z]} di "${d.n}"?`)){mzMsg('Importazione annullata.');return}
   await mzAdd(d,j.testo);
 }
-function mzAddOne(d,z,r){const ex=d.cards.find(c=>c.i==r.card.i&&c.z==z);if(ex)ex.q+=r.q;else d.cards.push({...r.card,id:mzId(),z,q:r.q})}
+function mzAddOne(d,z,r,cm){let c=d.cards.find(c=>c.i==r.card.i&&c.z==z);if(c)c.q+=r.q;else d.cards.push(c={...r.card,id:mzId(),z,q:r.q});
+  if(cm&&d.k!='w'&&z==mzZones(d)[0]&&d.cards.filter(x=>x.cm).length<2)c.cm=c.cm||Date.now()}
+/* Righe sotto il titolo "Commander" di una lista incollata: fino alla riga vuota o al titolo successivo */
+function mzCmLines(txt){
+  const out=new Set();let on=false;
+  String(txt||'').split(/\r?\n/).map(s=>s.trim()).forEach(s=>{
+    if(/^(\/\/|#)?\s*commanders?\s*(\(\d+\))?\s*:?$/i.test(s)){on=true;return}
+    if(!s||/^(\/\/|#)|^(sideboard|deck|mainboard)\b/i.test(s)){on=false;return}
+    if(on)out.add(s)});
+  return out.size<=2?out:new Set();
+}
 /* v3.20.1: carte da ricercare. Le righe di una lista restano salvate su questo dispositivo finché non vengono trovate:
    se Scryfall si blocca, la rete cade o l'app si chiude a metà, le ritrovi nel mazzo e puoi riprovarle dopo. */
 const MZKO='libmzko';
@@ -376,14 +402,14 @@ async function mzAdd(d,txt,zf){
   {const t=String(txt||'').trim();if(MZDK.test(t))return mzImport(d,t)}
   const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(\/\/|#|sideboard|deck|commander|mainboard)\b/i.test(s));
   if(!lines.length){mzMsg('Non trovo carte da aggiungere.');return}
-  const z=zf||mzZone(d),ko=[],many=lines.length>1;let ok=0,fail=0,stop=false,i=0;
+  const cml=mzCmLines(txt),z=zf||mzZone(d),ko=[],many=lines.length>1;let ok=0,fail=0,stop=false,i=0;
   const keep=mzKo(d.id).filter(p=>!(p.z==z&&lines.includes(p.l)));
   const flush=()=>{if(many)mzKoSet(d.id,keep.concat(ko.concat(lines.slice(i)).map(l=>({l,z}))))};
   flush();
   for(;i<lines.length;i++){
     mzMsg(many?`Aggiungo le carte… ${i+1}/${lines.length}`:'Cerco la carta…');
     const r=await mzResolve(lines[i]).catch(()=>null);
-    if(!r){ko.push(lines[i]);if(++fail>=8){i++;stop=true;break}}else{fail=0;mzAddOne(d,z,r);ok+=r.q}
+    if(!r){ko.push(lines[i]);if(++fail>=8){i++;stop=true;break}}else{fail=0;mzAddOne(d,z,r,cml.has(lines[i]));ok+=r.q}
     if(i%10==9){flush();if(ok)persist()}
   }
   /* Secondo giro sulle righe non riconosciute, dopo una pausa (non se Scryfall ha smesso di rispondere) */
@@ -393,7 +419,7 @@ async function mzAdd(d,txt,zf){
       mzMsg(`Riprovo le carte non trovate… ${j+1}/${re.length}`);
       const r=await mzResolve(re[j]).catch(()=>null);
       if(!r){ko.push(re[j]);continue}
-      mzAddOne(d,z,r);ok+=r.q;
+      mzAddOne(d,z,r,cml.has(re[j]));ok+=r.q;
     }
   }
   flush();
@@ -441,6 +467,7 @@ function mzCardDraw(d,c){
     <div class="mzqrow"><button data-ca="-1" aria-label="Togli una copia">−</button><b>${c.q}</b><button data-ca="1" aria-label="Aggiungi una copia">+</button></div>
     <div class="mzlbl">Nome e immagine</div>${mzSeg([['','Come il mazzo'],['it','Italiano'],['en','Inglese']],c.lg||'','cl').replace(/<\/div>$/,`<button data-ca="art" class="${MZ.art&&MZ.art.cid==c.id?'on':''}">Art.</button><button data-ca="val" class="${MZ.val==c.id?'on':''}">Valore</button></div>`)}${c.it?'':'<small>Nessuna stampa italiana: resta in inglese.</small>'}
     ${d.k=='b'&&c.z=='b'?`<button data-ca="pick" class="${c.p?'p glow':''}">${c.p?'✓ Scelta per il mazzo':'Scegli per il mazzo'}</button>`:''}
+    ${d.k!='w'&&c.z==mzZones(d)[0]&&c.t!='Terra'?`<button data-ca="cm" class="${c.cm?'p':''}">${c.cm?'★ È il commander (tocca per togliere)':'☆ Imposta come commander'}</button>`:''}
     ${zs.length?`<div class="mzlbl">Sposta in</div><div class="row">${zs.map(x=>`<button data-cz="${x}">${ZN[x]}</button>`).join('')}</div>`:''}
     ${MZ.art&&MZ.art.cid==c.id?mzArtGrid(c):''}${MZ.val==c.id?mzValBox(c):''}
     <button class="mzia" data-ca="spg">✦ Spiegami</button>
@@ -464,13 +491,14 @@ $('#shCard').addEventListener('click',e=>{
     mzSave(d);mzCardDraw(d,c);return}
   const a=b.dataset.ca;
   if(b.dataset.cl!=null){if(b.dataset.cl)c.lg=b.dataset.cl;else delete c.lg}
-  else if(b.dataset.cz){c.z=b.dataset.cz;delete c.p;MZ.msg=`Carta spostata in ${ZN[c.z]}.`;mzSave(d);closeSheet(true);return}
+  else if(b.dataset.cz){c.z=b.dataset.cz;delete c.p;delete c.cm;MZ.msg=`Carta spostata in ${ZN[c.z]}.`;mzSave(d);closeSheet(true);return}
   else if(a=='1'||a=='-1'){if(mzStep(d,c,+a))closeSheet(true);else mzCardDraw(d,c);return}
   else if(a=='spg'){iaSpiega(d,c);return}
+  else if(a=='cm'){mzSetCm(d,c);mzCardDraw(d,c);return}
   else if(a=='pick')c.p=!c.p;
   else if(a=='wish'){
     const W=mzWish(),ex=W.cards.find(x=>x.i==c.i);
-    if(ex)ex.q++;else{const n={...c,id:mzId(),z:'w',q:1};delete n.p;delete n.lg;W.cards.push(n)}
+    if(ex)ex.q++;else{const n={...c,id:mzId(),z:'w',q:1};delete n.p;delete n.lg;delete n.cm;W.cards.push(n)}
     MZ.msg='Copiata nella wishlist generale.';mzSave(W);closeSheet(true);return}
   else if(a=='rm'){closeSheet(true);if(c.z=='w')mzRm(d,[c.id],`Tolta "${mzName(d,c)}".`);else{d.cards.splice(d.cards.indexOf(c),1);mzSave(d)}return}
   else return;

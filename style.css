@@ -987,3 +987,23 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .ppcv>div{flex:1;display:flex;flex-direction:column;align-items:center}
 .ppcv b{font-size:2.8mm;min-height:3.6mm}.ppcv i{width:100%;min-height:.3mm;background:#c4660f;border-radius:.6mm .6mm 0 0}
 .pptl{margin-bottom:1mm}
+
+/* v3.26.0: commander in evidenza, nel mazzo e in stampa */
+.mzcmd{margin:12px 0 18px;padding:12px;border:2px solid var(--gold);border-radius:12px;background:var(--surface2);box-shadow:0 0 18px var(--glow)}
+.mzcmh{font-family:'Cinzel',serif;font-weight:700;font-size:15px;color:var(--gold);margin-bottom:10px}
+.mzcmw{display:flex;flex-wrap:wrap;gap:14px}
+.mzcm1{display:flex;gap:12px;flex:1 1 260px;min-width:0}
+.mzcm1 .mzc{flex:0 0 clamp(130px,calc(var(--cw,104px) + 50px),260px);align-self:flex-start}
+.mzcmi{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mzcmi b{font-size:16px}
+.mzcmd small{color:var(--muted)}
+.mzcmd>small{display:block;margin-top:8px}
+.mzcmd.ask{border-width:1px;box-shadow:none}
+.mzcmq{display:flex;flex-wrap:wrap;gap:6px}
+.mzcmq button{min-height:36px;padding:5px 12px;font-size:13px}
+.ppcm{border:.6mm solid #c4660f;border-radius:2.5mm;padding:1.5mm 3mm 3mm;margin-bottom:4mm;break-inside:avoid}
+.ppcm .ppch{font-size:4mm;color:#a04f05}
+.ppcmw{display:flex;flex-wrap:wrap;gap:4mm}
+.ppcm1{display:flex;gap:3mm;flex:1 1 80mm}
+.ppcm1>div:last-child{display:flex;flex-direction:column;gap:1mm;min-width:0}
+.ppcm1>div>b{font-size:4.2mm}

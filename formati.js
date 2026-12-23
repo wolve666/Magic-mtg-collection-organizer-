@@ -15,10 +15,10 @@ const FMGCREM=new Set(['biorhythm','coalition victory','consecrated sphinx','pan
 const FMFAST=new Set(["serra's sanctum","gaea's cradle",'ancient tomb','chrome mox','gemstone caverns','grim monolith',"lion's eye diamond",'mana vault',"mishra's workshop",'mox amber','mox diamond','mox opal']);
 const FMUNB=new Set(['griselbrand','sylvan primordial']);
 const FM={c:new Map(),busy:new Set(),gc:null,cb:{},cbBusy:{},fail:0};
-try{const o=JSON.parse(localStorage.getItem('libfm3')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
-try{localStorage.removeItem('libfm');localStorage.removeItem('libfm2')}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('libfm4')||'{}'),n=Date.now();Object.keys(o).forEach(k=>{if(n-(o[k].ts||0)<FMTTL)FM.c.set(k,o[k])})}catch(e){}
+try{localStorage.removeItem('libfm');localStorage.removeItem('libfm2');localStorage.removeItem('libfm3')}catch(e){}
 let fmSt=0;
-function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm3',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
+function fmStore(){clearTimeout(fmSt);fmSt=setTimeout(()=>{try{localStorage.setItem('libfm4',JSON.stringify(Object.fromEntries(FM.c)))}catch(e){}},800)}
 const fmK=n=>key(String(n).split(' // ')[0]);
 const fmInf=n=>FM.c.get(fmK(n));
 
@@ -35,7 +35,7 @@ function fmPack(j){
   const gk=String(j.name||'').split(' // ')[0].toLowerCase(),g=FMGCADD.has(gk)?1:FMGCREM.has(gk)?0:j.game_changer===true?1:j.game_changer===false?0:-1;
   return{ts:Date.now(),n:j.name,l,g,
     x:FMX.test(t)?1:0,m:FMMLD.test(t)?1:0,tu:FMTUT.test(t)&&!/\bLand\b/.test(tl.split(' // ')[0])?1:0,
-    a:/\bBasic\b/.test(tl)||FMANY.test(t)?1:0,pm:fmProd(j,t),cm:/\bLegendary\b.*\bCreature\b/.test(tl.split(' // ')[0])||/can be your commander/i.test(t)?1:0};
+    a:/\bBasic\b/.test(tl)||FMANY.test(t)?1:0,pm:fmProd(j,t),cm:/\bLegendary\b.*\bCreature\b/.test(tl.split(' // ')[0])||/can be your commander/i.test(t)?1:0,ci:(j.color_identity||[]).join('')};
 }
 /* Mana prodotto (terre e fonti di mana, per terre.js): le fetch cercano tipi base, "basic land" = qualsiasi colore base */
 const FMBT={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
@@ -167,6 +167,16 @@ function fmState(d){
   return{pool,ready:true,g,f,chk};
 }
 const fmCur=d=>{const s=fmState(d);return s&&s.ready?s.f:d.fmt||''};
+/* v3.26.0: commander del mazzo. Vale quello scelto a mano (c.cm); altrimenti, nei formati Commander, lo riconosco da solo
+   se una sola carta leggendaria copre l'identità di colore di tutto il mazzo. cand = possibili commander tra cui scegliere */
+function fmCmd(d,cs,z){
+  if(d.k=='w'||z!=mzZones(d)[0])return{cm:[],cand:[]};
+  const set=cs.filter(c=>c.cm);if(set.length)return{cm:set,cand:[]};
+  const S=fmState(d);if(!S||!S.ready||!FMCMD.has(S.f))return{cm:[],cand:[]};
+  const id=new Set(S.pool.flatMap(c=>[...((fmInf(c.n)||{}).ci||'')])),leg=S.pool.filter(c=>(fmInf(c.n)||{}).cm);
+  const full=leg.filter(c=>[...id].every(k=>((fmInf(c.n)||{}).ci||'').includes(k)));
+  return full.length==1?{cm:full,auto:1,cand:[]}:{cm:[],cand:full.length?full:leg};
+}
 /* Badge sulla carta: bandita, ristretta o non legale nel formato in uso */
 function fmBadge(d,c,S){
   if(!S||!S.ready)return '';const x=S.chk.iss.find(i=>fmK(i.c.n)==fmK(c.n));if(!x)return '';
