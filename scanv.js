@@ -59,7 +59,7 @@ async function svSimbolo(l,z,L){
   for(const[m,S]of C){r.push([VS.simbolo(P,m),S,m]);await new Promise(o=>setTimeout(o,0))}
   r.sort((a,b)=>b[0]-a[0]);L.sim2=r.slice(0,4).map(a=>[a[1],+a[0].toFixed(2)]);
   const manca=l.some(i=>!svModello(svSigla(T.set[T.s[i]],T.c[i])));
-  return r[0][0]>=(manca?.6:.5)&&r[0][0]-(r[1]?r[1][0]:.4)>=.08?r[0][2]:null;
+  const s=r[0][0],d=s-(r[1]?r[1][0]:.4);return s>=(manca?.6:.5)&&d>=.12||s>=.58&&d>=.08&&!manca?r[0][2]:null;      /* poco somigliante: serve più distacco */
 }
 function svReset(){svParti();SV.fi=null;SV.key=SV.done='';SV.via=SV.no=0;SV.pat=[];SV.P=null;SV.ult=null;svBordo(null)}
 
