@@ -287,6 +287,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.36 | Scansione: l'edizione si riconosce anche dal simbolo, prima ancora di leggere la riga in basso |
 | 3.35 | Scansione tarata su 103 carte vere: lingua ed edizione lette meglio e molto prima, telefono più riposato |
 | 3.34 | Coda delle scansioni leggera anche con centinaia di carte, fotocamera in pausa mentre ci lavori, immagini delle stampe da scegliere, solo italiano e inglese |
 | 3.33 | Dalla scansione direttamente in un mazzo nuovo o esistente, o nella wishlist |

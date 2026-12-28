@@ -28,15 +28,38 @@ function svPronto(){
   if(SV.pr)return SV.pr;
   SV.pr=(async()=>{
     SV.R=SV.R||VS.rete(await svGet('rete.bin'));
-    let o=null;try{o=await svTx('readonly',s=>s.get('arch'))}catch(e){}
+    let o=null;SV.M=SV.M||new Map();try{o=await svTx('readonly',s=>s.get('arch'))}catch(e){}
     if(o&&o.info.alg==VS.VER){svApri(o);
-      svGet(SV_URL+'info.json',true).then(async n=>{if(n.v!=o.info.v&&n.alg==VS.VER)svApri(await svScarica(n))}).catch(()=>{})}
+      svGet(SV_URL+'info.json',true).then(async n=>{if(n.v!=o.info.v&&n.alg==VS.VER){svApri(await svScarica(n));await svSimboli(n.v)}}).catch(()=>{})}
     else{
       const n=await svGet(SV_URL+'info.json',true);if(n.alg!=VS.VER)throw new Error('archivio in aggiornamento');
       svApri(await svScarica(n,i=>scMsg(`Scarico l’archivio delle carte (circa ${Math.round((n.n*n.k+n.stampe*40)/1e6)} MB, solo la prima volta) · ${i} di 4`)));
     }
+    svSimboli(SV.A.v).catch(()=>{});
   })();
   SV.pr.catch(()=>{SV.pr=null});return SV.pr;
+}
+/* Sagome dei simboli delle espansioni: file piccolo, scaricato a parte e tenuto sul telefono. Senza, si usa solo il testo in basso. */
+async function svSimboli(v){
+  let o=null;try{o=await svTx('readonly',s=>s.get('simb'))}catch(e){}
+  if(o)SV.S=o;
+  if(!o||o.v!=v){const n=await svGet(SV_URL+'simboli.json',true);n.v=v;SV.S=n;SV.M=new Map();svTx('readwrite',s=>s.put(n,'simb')).catch(()=>{})}
+}
+/* Modello del simbolo di una stampa ("The List" porta il simbolo dell'espansione di origine, scritta nel numero) */
+const svSigla=(S,n)=>S=='PLST'&&n.includes('-')?n.split('-')[0]:S;
+function svModello(S){
+  if(!SV.S)return null;const j=SV.S.set[S];if(j==null)return null;let m=SV.M.get(j);
+  if(!m){const[w,h,b]=SV.S.img[j];m=VS.modelli({w,h,d:Uint8Array.from(atob(b),c=>c.charCodeAt(0))});SV.M.set(j,m)}return m;
+}
+/* Tra le stampe possibili, espansione con il simbolo che somiglia di più: {S,s,d} se si distingue bene dalle altre, altrimenti null.
+   Una espansione alla volta, lasciando respirare lo schermo. */
+async function svSimbolo(l,z,L){
+  const T=SV.A.T,C=new Map();for(const i of l){const S=svSigla(T.set[T.s[i]],T.c[i]),m=svModello(S);if(m)C.set(m,C.has(m)?C.get(m):S)}
+  if(!z||!C.size)return null;const P=VS.fondo(z),r=[];
+  for(const[m,S]of C){r.push([VS.simbolo(P,m),S,m]);await new Promise(o=>setTimeout(o,0))}
+  r.sort((a,b)=>b[0]-a[0]);L.sim2=r.slice(0,4).map(a=>[a[1],+a[0].toFixed(2)]);
+  const manca=l.some(i=>!svModello(svSigla(T.set[T.s[i]],T.c[i])));
+  return r[0][0]>=(manca?.6:.5)&&r[0][0]-(r[1]?r[1][0]:.4)>=.08?r[0][2]:null;
 }
 function svReset(){svParti();SV.fi=null;SV.key=SV.done='';SV.via=SV.no=0;SV.pat=[];SV.P=null;SV.ult=null;svBordo(null)}
 
@@ -100,10 +123,10 @@ function svCarta(l,tutte){
    (numero, sigla, lingua) e, se non basta, qualche riga di testo per capire se è italiano o inglese. */
 const SVZ={inf:[.03,.895,.52,.095,1000],txt:[.05,.62,.6,.2,560],base:[.08,.82,.62,.09,620]};
 function svZone(F,q,base){
-  const v=$('#scv'),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.52)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
+  const v=$('#scv'),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.5)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
   const w=Math.min(v.videoWidth,Math.ceil(Math.max(...xs)+4))-x0,h=Math.min(v.videoHeight,Math.ceil(Math.max(...ys)+4))-y0;if(w<20||h<10)return null;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(v,x0,y0,w,h,0,0,w,h);
-  const G=VS.grigi(g.getImageData(0,0,w,h)),Q=p.map(a=>[a[0]-x0,a[1]-y0]);return{inf:svTesto(G,Q,SVZ.inf),txt:svTesto(G,Q,base?SVZ.base:SVZ.txt)};
+  const G=VS.grigi(g.getImageData(0,0,w,h)),Q=p.map(a=>[a[0]-x0,a[1]-y0]);return{inf:svTesto(G,Q,SVZ.inf),txt:svTesto(G,Q,base?SVZ.base:SVZ.txt),sim:VS.zona(G,Q,VS.SZ,VS.SZ[4])};
 }
 function svTesto(G,q,z){
   const s=VS.zona(G,q,z,z[4]),o=document.createElement('canvas');o.width=s.w;o.height=s.h;
@@ -131,10 +154,10 @@ function svPunti(t,S,n){
   const y=(t.match(/\b(?:19[89]|20[0-3])\d\b/g)||[]).map(Number),A=svAnno(S);if(y.length&&A){const d=Math.abs(Math.max(...y)-A);c=d==0?1.5:d==1?.8:-1}
   return a+b+c-(/^(PLST|PLIST|MB1|MB2)$/.test(S)||S.length==4&&S[0]=='P'||/[a-z★]$/.test(n)?.6:0);
 }
-function svScegli(l,t){
+function svScegli(l,t,sim){
   const T=SV.A.T,C=i=>T.set[T.s[i]]+'|'+svNum(T.c[i]),N=new Set(l.map(C));
   l=l.filter(i=>{const c=C(i);return c.length<5||c[0]!='P'||!N.has(c.slice(1))});      /* promo identica alla stampa normale: vale la normale */
-  const p=l.map(i=>svPunti(t,T.set[T.s[i]],T.c[i])),m=Math.max(...p);if(l.length<2||m<1.2)return l;
+  const p=l.map(i=>svPunti(t,T.set[T.s[i]],T.c[i])+(sim&&svModello(svSigla(T.set[T.s[i]],T.c[i]))==sim?2.5:0)),m=Math.max(...p);if(l.length<2||m<1.2)return l;
   return l.filter((_,j)=>p[j]>=m-(m>=2.5?.5:1));
 }
 /* Lingua: dalla riga in basso ("BRO • IT") oppure dalle parole del testo. '' se non si capisce. */
@@ -156,24 +179,33 @@ async function svItaliana(x){
   const sid=x.sid,c=await sf(`/cards/${x.set.toLowerCase()}/${encodeURIComponent(x.num)}/it`);if(x.sid!=sid)return;
   if(c)Object.assign(x,scIt(c));else x.lang='it';scSave();scUna(x);
 }
+/* Mette nella coda la stampa scelta al posto di quella provvisoria; ritorna la riga, o null se intanto è stata tolta o corretta a mano */
+async function svApplica(x,f,l,ln,L){
+  const it=svCarta(f,l);if(it.out)return null;
+  if(ln=='it'){if(it.alts)it.lang=it.lg='it';else{const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/it`);if(c)Object.assign(it,scIt(c));else it.lang='it'}}
+  const y=SC.q.find(o=>o.k===x.k);if(!y||y.ed||y.sid!=x.sid&&!y.alts)return null;
+  L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};
+  if(it.sid==y.sid&&it.lang==y.lang&&(it.alts||[]).length==(y.alts||[]).length){if(it.altre&&!y.altre){y.altre=it.altre;scSave()}return y}
+  const rd={set:'',nm:''},pari=SC.q.some(o=>o!==y&&!!o.f==!!y.f&&(o.b||'')==(y.b||'')&&(it.alts?o.alts&&o.name==it.name:!o.alts&&o.sid==it.sid&&o.lang==it.lang));let n=y;
+  if(y.q<2&&!pari){delete y.alts;delete y.altre;Object.assign(y,it,{rd});scSave();scUna(y)}      /* resta al suo posto nella lista */
+  else{if(--y.q<1)SC.q.splice(SC.q.indexOf(y),1);y.lids=(y.lids||[]).filter(i=>i!=L.id);scUna(y);n=scPush({...it,lid:L.id,rd},y.f,y.b||'')}
+  if(SV.ult===L.id)scAdded(n,'');return n;
+}
+/* Prima il simbolo dell'espansione (subito), poi la riga in basso (in fila, è più lenta) per conferma, numero e lingua */
 function svRifinisci({x,l,Z,L}){
-  SV.jobs++;const t0=Date.now(),riga=x.k;
+  SV.jobs++;const t0=Date.now();
+  const S=(async()=>{
+    if(l.length<2||!Z)return{};const sim=await svSimbolo(l,Z.sim,L);L.mss=Date.now()-t0;
+    if(sim){const y=await svApplica(x,svScegli(l,'',sim),l,'',L);if(!y)return{via:true};x={...y}}return{sim};
+  })().catch(()=>({}));
   SV.cda=SV.cda.then(async()=>{
-    const t1=Date.now();let f=l,ln='';
+    const{sim,via}=await S;if(via)return;
+    const t1=Date.now();let f=svScegli(l,'',sim),ln='';
     if(Z)try{
-      L.inf=await svLeggi(Z.inf,SCWL);const t=L.inf.toUpperCase();f=svScegli(l,t);ln=svLingua(t,SV.A.T.set[SV.A.T.s[f[0]]]);
+      L.inf=await svLeggi(Z.inf,SCWL);const t=L.inf.toUpperCase();f=svScegli(l,t,sim);ln=svLingua(t,SV.A.T.set[SV.A.T.s[f[0]]]);
       if(!ln){L.txt=await svLeggi(Z.txt,'');ln=svParole(L.txt)}
     }catch(e){L.ocrerr=String(e.message||e)}
-    L.ln=ln;L.mso=Date.now()-t1;
-    const it=svCarta(f,l);if(it.out)return;
-    if(ln=='it'){if(it.alts)it.lang=it.lg='it';else{const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/it`);if(c)Object.assign(it,scIt(c));else it.lang='it'}}
-    const y=SC.q.find(o=>o.k===riga);if(!y||y.ed||y.sid!=x.sid&&!y.alts)return;      /* nel frattempo tolta o corretta a mano */
-    L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};
-    if(it.sid==y.sid&&it.lang==y.lang&&(it.alts||[]).length==(y.alts||[]).length){if(it.altre&&!y.altre){y.altre=it.altre;scSave()}return}
-    const rd={set:'',nm:''},pari=SC.q.some(o=>o!==y&&!!o.f==!!y.f&&(o.b||'')==(y.b||'')&&(it.alts?o.alts&&o.name==it.name:!o.alts&&o.sid==it.sid&&o.lang==it.lang));let n=y;
-    if(y.q<2&&!pari){delete y.alts;delete y.altre;Object.assign(y,it,{rd});scSave();scUna(y)}      /* resta al suo posto nella lista */
-    else{if(--y.q<1)SC.q.splice(SC.q.indexOf(y),1);y.lids=(y.lids||[]).filter(i=>i!=L.id);scUna(y);n=scPush({...it,lid:L.id,rd},y.f,y.b||'')}
-    if(SV.ult===L.id)scAdded(n,'');
+    L.ln=ln;L.mso=Date.now()-t1;await svApplica(x,f,l,ln,L);
   }).catch(()=>{}).then(()=>{L.ms2=Date.now()-t0;if(SC.cal){const{img:_,...v}=L;scLogUpd([L.id],v)}SV.jobs--});
 }
 function svAggiungi(V,dubbio){
