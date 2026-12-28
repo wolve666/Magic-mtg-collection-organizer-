@@ -328,13 +328,16 @@ $('#mz').addEventListener('drop',e=>{
 
 /* Scryfall: al massimo una richiesta ogni 110 ms */
 let mzT=0;
+/* Limiti di Scryfall: 2 al secondo per ricerche, nomi ed elenchi, 10 per il resto. Dopo un 429 blocca per 30 secondi: riprovare prima non serve */
+async function sfWait(p){const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+(/^\/cards\/(search|named|random|collection)/.test(p)?550:110);if(w>0)await new Promise(z=>setTimeout(z,w))}
+async function sfBack(r,t){const ra=+r.headers.get('Retry-After'),w=ra>0?ra*1000:r.status==429?31000:800*(t+1);mzT=Math.max(mzT,Date.now()+w);await new Promise(z=>setTimeout(z,w))}
 async function sf(p){
-  const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
+  await sfWait(p);
   /* v3.19.1: se Scryfall risponde "troppe richieste" (429), errore del server o la rete cade, aspetta e riprova (fino a 3 volte) */
   for(let t=0;t<4;t++){
     try{const r=await fetch('https://api.scryfall.com'+p);if(r.ok)return await r.json();
       if(r.status!=429&&r.status<500)return null;
-      const ra=+r.headers.get('Retry-After');await new Promise(z=>setTimeout(z,ra>0?ra*1000:800*(t+1)));mzT=Date.now()+110}
+      await sfBack(r,t)}
     catch(e){await new Promise(z=>setTimeout(z,800*(t+1)))}
   }
   return null;
@@ -450,7 +453,7 @@ function mzValBox(c){const r=typeof pzLoad=='function'?pzLoad()[c.i]:null;
   return `<div class="mzval"><div><small>Normale</small><b>${pzE(r.e)}</b></div><div><small>Foil</small><b>${pzE(r.f)}</b></div>${c.q>1&&(r.e||r.f)?`<div><small>×${c.q}</small><b>${pzE((r.e??r.f)*c.q)}</b></div>`:''}${r.u?`<a class="pzcm" href="${esc(r.u)}" target="_blank" rel="noopener">Cardmarket</a>`:''}<small class="mzvals">${esc(r.s)} #${esc(r.k)} · aggiornato ${new Date(r.t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div>`}
 async function mzValLoad(d,c){
   MZ.val=c.id;MZ.valErr=0;mzCardDraw(d,c);
-  const r=pzLoad()[c.i];if(r&&Date.now()-(r.t||0)<PZTTL)return;
+  await pzReady;const r=pzLoad()[c.i];if(r&&Date.now()-(r.t||0)<PZTTL)return;
   const x=await pzF('/cards/'+c.i);if(x){pzLoad()[c.i]=pzPut(x);pzStore()}else MZ.valErr=1;
   if(MZ.val==c.id&&MZ.sc==c.id)mzCardDraw(d,c);
 }

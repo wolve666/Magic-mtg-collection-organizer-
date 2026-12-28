@@ -13,7 +13,7 @@ const spFront=n=>String(n).split(' // ')[0];
 
 /* Scryfall POST con la stessa coda di mazzi.js (una richiesta ogni 110 ms) */
 async function sfPost(p,b){
-  const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
+  await sfWait(p);
   try{const r=await fetch('https://api.scryfall.com'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.ok?await r.json():null}catch(e){return null}
 }
 

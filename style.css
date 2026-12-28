@@ -1016,3 +1016,13 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .ngc>small{color:var(--muted)}
 .ngo{display:flex;justify-content:space-between;gap:10px;padding:5px 0 0 10px;font-size:14px}
 .ngo span{min-width:0}.ngo>b{flex:none}
+/* v3.28.0: negozi preferiti */
+.ngs{display:flex;flex-wrap:wrap;gap:6px}
+.ngs>small{flex:1 0 100%;color:var(--muted)}
+.ngs>.row{flex:1 1 100%;min-width:0;max-width:100%;margin:2px 0 0;flex-wrap:nowrap}
+.ngs .row input{flex:1 1 0;width:0;min-width:0}
+.ngt{display:inline-flex;max-width:100%;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.ngt.on{border-color:var(--ac)}
+.ngt button{border:0;border-radius:0;background:transparent;color:var(--muted);min-height:38px;overflow-wrap:anywhere}
+.ngt.on button:first-child{color:var(--text);font-weight:600}
+.pzmsg:empty{display:none}
