@@ -36,7 +36,7 @@ async function scStart(rip){
   const g=SC.avv=SC.gen=(SC.gen||0)+1;
   $('#scoff').style.display='none';scMsg('Avvio la fotocamera…');
   try{
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440},frameRate:{ideal:30,max:30}},audio:false});
+    const st=await navigator.mediaDevices.getUserMedia({video:FX.on?fxVincoli():{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440},frameRate:{ideal:30,max:30}},audio:false});
     if(g!=SC.gen){st.getTracks().forEach(t=>t.stop());return}   /* nel frattempo fermata */
     SC.st=st;
     const v=$('#scv');v.srcObject=SC.st;await v.play();if(g!=SC.gen)return;
@@ -44,7 +44,7 @@ async function scStart(rip){
     $('#sctor').style.display=cp.torch?'':'none';SC.torch=!!(rip&&SC.torch&&cp.torch);$('#sctor').classList.toggle('on',SC.torch);
     if(SC.torch)tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});
     if(cp.focusMode&&cp.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    SC.on=true;SC.prev=null;SC.stable=0;if(!rip||!SC.cap){SC.armed=true;SC.cap=null}else SC.armed=false;
+    SC.on=true;if(FX.on)fxAvvia(tr);SC.prev=null;SC.stable=0;if(!rip||!SC.cap){SC.armed=true;SC.cap=null}else SC.armed=false;
     if(SC.mode=='v'){scVis(rip);scLoop();return}
     scMsg('Preparo il lettore di testo…');scOcr().then(()=>{if(SC.on)scMsg(SC.burst?'Inquadra una carta e tienila ferma':'Inquadra una carta e premi il tasto')}).catch(e=>scMsg(esc(e.message),'bad'));
     scLoop();
@@ -78,7 +78,7 @@ function scStop(leave){
 }
 /* Rettangolo della sagoma in pixel del video (il video riempie il riquadro come object-fit:cover) */
 function scRect(){
-  const v=$('#scv'),f=$('#scf'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
+  const v=scV(),f=$('#scf'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
   const b=v.getBoundingClientRect(),r=f.getBoundingClientRect(),s=Math.max(b.width/vw,b.height/vh),ox=(b.width-vw*s)/2,oy=(b.height-vh*s)/2;
   return{x:(r.left-b.left-ox)/s,y:(r.top-b.top-oy)/s,w:r.width/s,h:r.height/s};
 }
@@ -90,7 +90,7 @@ function scOtsu(d){
   return t;
 }
 function scCrop(R,z,scale,prep){
-  const v=$('#scv'),[zx,zy,zw,zh]=z,sx=R.x+zx*R.w,sy=R.y+zy*R.h,sw=zw*R.w,sh=zh*R.h;
+  const v=scV(),[zx,zy,zw,zh]=z,sx=R.x+zx*R.w,sy=R.y+zy*R.h,sw=zw*R.w,sh=zh*R.h;
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*scale));c.height=Math.max(1,Math.round(sh*scale));
   const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
   if(prep){
@@ -499,9 +499,9 @@ $('#scbu').onclick=()=>{SC.burst=!SC.burst;$('#scbu').classList.toggle('on',SC.b
   if(SC.on)scMsg(SC.burst?'Raffica: scatta da sola quando la carta è ferma':'Manuale: premi il tasto per leggere')};
 $('#scmode').onchange=e=>{SC.mode=e.target.value;$('#scam').dataset.m=SC.mode;try{localStorage.setItem('libscanmd',SC.mode)}catch(_){}
   if(!SC.on)return;if(SC.mode=='v')scVis();else{svBordo(null);scOcr().catch(()=>{});scMsg('Inquadra una carta e tienila ferma')}};
-/* La scansione dall'immagine c'è solo sul telefono, dove diventa quella di partenza la prima volta */
+/* La scansione dall'immagine c'è sul telefono e, con la camera fissa, su PC: lì diventa quella di partenza la prima volta */
 (()=>{const o=$('#scmode option[value=v]');
-  if(!svTel()){if(o)o.remove();if(SC.mode=='v')SC.mode='a';return}
+  if(!svTel()&&!FX.on){if(o)o.remove();if(SC.mode=='v')SC.mode='a';return}
   try{if(!localStorage.getItem('libscanv')){SC.mode='v';localStorage.setItem('libscanv','1');localStorage.setItem('libscanmd','v')}}catch(e){}})();
 $('#scgo').onclick=()=>scStart();
 $('#scsc').onchange=e=>{SC.sc=e.target.value;try{localStorage.setItem('libscansc',SC.sc)}catch(_){}scMsg(SC.sc?'Scansiono solo: '+esc(scScName()):'Scansiono tutte le espansioni')};
