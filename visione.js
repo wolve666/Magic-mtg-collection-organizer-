@@ -160,7 +160,47 @@ const VS=(()=>{
     }
     return{d:o,w:L,h:A};
   }
+  /* Simbolo dell'espansione: si cerca la sagoma ufficiale (strumenti/, simboli.json) a destra della riga del tipo, provando misure e
+     posizioni un po' diverse. Conta la direzione dei contorni, non il colore: nero, argento, oro e rosso valgono uguale. */
+  const SPM=6,SNB=6,SZ=[.77,.55,.17,.085,Math.round(.17*63*SPM)],SMM=[3,3.4,3.8,4.2,4.6];
+  function contorni(g,w,h){
+    const o=Array.from({length:SNB},()=>new Float32Array(w*h));
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=y*w+x,a=g[i+1]-g[i-1],b=g[i+w]-g[i-w],m=Math.hypot(a,b);if(m<4)continue;
+      let t=Math.atan2(b,a);if(t<0)t+=Math.PI;const s=t/Math.PI*SNB,k=Math.floor(s),f=s-k;o[k%SNB][i]+=m*(1-f);o[(k+1)%SNB][i]+=m*f;
+    }
+    return o.map(c=>{const r=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+      r[i]=Math.min(60,(4*c[i]+2*(c[i-1]+c[i+1]+c[i-w]+c[i+w])+c[i-w-1]+c[i-w+1]+c[i+w-1]+c[i+w+1])/16)}return r});
+  }
+  /* s: {w,h,d} sagoma scura su bianco. Un modello per ogni misura: punti dei contorni con il loro peso, dal più forte */
+  function modelli(s){
+    return SMM.map(mm=>{
+      const k=Math.min(mm*SPM/s.h,mm*SPM*1.45/s.w),W0=Math.max(3,Math.round(s.w*k)),H0=Math.max(3,Math.round(s.h*k)),w=W0+4,h=H0+4,g=new Float32Array(w*h).fill(89);
+      for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){const x0=x*s.w/W0,x1=(x+1)*s.w/W0,y0=y*s.h/H0,y1=(y+1)*s.h/H0;let v=0,n=0;
+        for(let b=y0|0;b<y1&&b<s.h;b++)for(let a=x0|0;a<x1&&a<s.w;a++){const p=(Math.min(x1,a+1)-Math.max(x0,a))*(Math.min(y1,b+1)-Math.max(y0,b));v+=s.d[b*s.w+a]*p;n+=p}
+        g[(y+2)*w+x+2]=v/n*.35}
+      const c=contorni(g,w,h),T=[];let n=0;for(let b=0;b<SNB;b++)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=c[b][y*w+x];n+=v*v;if(v>1)T.push([b,x,y,v])}
+      n=Math.sqrt(n)||1;T.sort((a,b)=>b[3]-a[3]);for(const t of T)t[3]/=n;return{w,h,T};
+    });
+  }
+  function fondo(z){   /* z: zona della foto; prepara contorni e somme per riga */
+    const c=contorni(z.d,z.w,z.h),S=new Float64Array((z.w+1)*(z.h+1)),W1=z.w+1;
+    for(let y=0;y<z.h;y++){let r=0;for(let x=0;x<z.w;x++){for(const k of c)r+=k[y*z.w+x]**2;S[(y+1)*W1+x+1]=S[y*W1+x+1]+r}}return{w:z.w,h:z.h,c,S};
+  }
+  /* Somiglianza (0-1) del simbolo: prima a passi di due con i contorni più forti, poi con precisione attorno al punto migliore */
+  function simbolo(P,M){
+    const W1=P.w+1;let B=0;
+    const p=(m,dx,dy,n)=>{let s=0;for(let i=0;i<n;i++){const t=m.T[i];s+=t[3]*P.c[t[0]][(dy+t[2])*P.w+dx+t[1]]}
+      const e=P.S[(dy+m.h)*W1+dx+m.w]-P.S[dy*W1+dx+m.w]-P.S[(dy+m.h)*W1+dx]+P.S[dy*W1+dx];return s/Math.sqrt(e+3000)};
+    for(const m of M){
+      const n=m.T.length>>2,mx=P.w-m.w,my=P.h-m.h,L=[];if(mx<0||my<0)continue;
+      for(let y=0;y<=my;y+=2)for(let x=0;x<=mx;x+=2)L.push([p(m,x,y,n),x,y]);
+      L.sort((a,b)=>b[0]-a[0]);
+      for(const[,x,y]of L.slice(0,4))for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(x+i>=0&&y+j>=0&&x+i<=mx&&y+j<=my)B=Math.max(B,p(m,x+i,y+j,m.T.length));
+    }
+    return B;
+  }
   const intero=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
-  return{VER,W,H,D,RW,RH,MRG,grigi,schiarisci,raddrizza,impronta,compatta,rete,trova,valido,scala,apri,riduci,cerca,zona,intero};
+  return{VER,W,H,D,RW,RH,MRG,grigi,schiarisci,raddrizza,impronta,compatta,rete,trova,valido,scala,apri,riduci,cerca,zona,intero,SZ,modelli,fondo,simbolo};
 })();
 if(typeof module!='undefined')module.exports=VS;

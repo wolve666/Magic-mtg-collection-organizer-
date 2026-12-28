@@ -8,6 +8,7 @@ import readline from 'node:readline';
 import {Readable} from 'node:stream';
 import {createRequire} from 'node:module';
 import sharp from 'sharp';
+import {simboli} from './simboli.mjs';
 const VS=createRequire(import.meta.url)('../visione.js');
 const [,,CACHE,OUT]=process.argv,D=VS.D,H={'User-Agent':'LibreriaCarte/1.0',Accept:'application/json;q=0.9,*/*;q=0.8'};
 const LIMITE=+process.env.LIMITE||0,zz=ms=>new Promise(r=>setTimeout(r,ms));
@@ -71,3 +72,6 @@ fs.writeFileSync(path.join(OUT,'sid.bin'),Buffer.from(ids.join(''),'hex'));
 fs.writeFileSync(path.join(OUT,'carte.json'),JSON.stringify({nomi:[...N.keys()],set:[...S.keys()],setn:[...S.keys()].map(s=>SN.get(s)),tipi:[...T.keys()],...st}));
 fs.writeFileSync(path.join(OUT,'info.json'),JSON.stringify({alg:VS.VER,d:D,n:righe.length,stampe:ids.length,data:new Date().toISOString().slice(0,10)}));
 console.log(`${righe.length} righe, ${ids.length} stampe`);
+
+/* 4. Simboli delle espansioni */
+await simboli(path.join(OUT,'simboli.json'),H);
