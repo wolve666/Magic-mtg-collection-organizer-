@@ -38,15 +38,19 @@ function svPronto(){
   })();
   SV.pr.catch(()=>{SV.pr=null});return SV.pr;
 }
-function svReset(){SV.key=SV.done='';SV.via=SV.no=0;SV.pat=[];SV.P=null;SV.ult=null;svBordo(null)}
+function svReset(){svParti();SV.fi=null;SV.key=SV.done='';SV.via=SV.no=0;SV.pat=[];SV.P=null;SV.ult=null;svBordo(null)}
 
 /* Ritaglio del video attorno alla sagoma, tre volte la misura che serve alla rete */
-const svK=document.createElement('canvas');
+/* Due tele uguali, una nella memoria del processore e una nella scheda grafica: su ogni telefono è più veloce una o l'altra,
+   quindi i primi giri le provano entrambe e poi resta la migliore. */
+const svKK=[true,false].map(m=>{const c=document.createElement('canvas');c.width=VS.RW*3;c.height=VS.RH*3;return{c,g:c.getContext('2d',{willReadFrequently:m}),t:0,n:0}});
+const svTela=()=>{const[a,b]=svKK;return a.n<4||b.n<4?(a.n<=b.n?a:b):a.t/a.n<=b.t/b.n?a:b};
 function svRitaglio(){
   const R=scRect();if(!R)return null;const m=VS.MRG*R.w,w=R.w+2*m,h=w*VS.RH/VS.RW,x=R.x-m,y=R.y+R.h/2-h/2;
-  svK.width=VS.RW*3;svK.height=VS.RH*3;const g=svK.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,svK.width,svK.height);g.imageSmoothingQuality='high';
-  g.drawImage($('#scv'),x,y,w,h,0,0,svK.width,svK.height);
-  const k=svK.width/w;return{g:VS.grigi(g.getImageData(0,0,svK.width,svK.height)),R,sag:[[R.x,R.y],[R.x+R.w,R.y],[R.x+R.w,R.y+R.h],[R.x,R.y+R.h]].map(p=>[(p[0]-x)*k,(p[1]-y)*k]),vid:p=>[p[0]/k+x,p[1]/k+y]};
+  const T=svTela(),svK=T.c,g=T.g,t0=performance.now();g.fillStyle='#000';g.fillRect(0,0,svK.width,svK.height);g.imageSmoothingQuality='high';
+  g.drawImage($('#scv'),x,y,w,h,0,0,svK.width,svK.height);const im=g.getImageData(0,0,svK.width,svK.height);
+  if(T.n<4){T.n++;if(T.n>1)T.t+=performance.now()-t0;if(T.n==4){T.n=1e9;T.t*=1e9/3}}      /* il primo giro di ogni tela non conta */
+  const k=svK.width/w;return{g:VS.grigi(im),R,sag:[[R.x,R.y],[R.x+R.w,R.y],[R.x+R.w,R.y+R.h],[R.x,R.y+R.h]].map(p=>[(p[0]-x)*k,(p[1]-y)*k]),vid:p=>[p[0]/k+x,p[1]/k+y]};
 }
 /* Contorno verde sulla carta trovata */
 function svBordo(q){
@@ -63,8 +67,8 @@ function svConfronta(t){
 }
 /* Un fotogramma: trova la carta, la raddrizza e la cerca. Se il confronto è incerto prova bordi un po' diversi e la media degli ultimi
    fotogrammi raddrizzati, che toglie la grana quando c'è poca luce. */
-function svVedi(){
-  const F=svRitaglio();if(!F)return null;
+function svVedi(F=svRitaglio()){
+  if(!F)return null;
   const n=VS.trova(SV.R,F.g);if(n.p<.5||!VS.valido(n.q)){SV.pat=[];return{F}}
   const g=VS.schiarisci(F.g),t=VS.raddrizza(g,n.q);let c=svConfronta(t),q=n.q;
   if(SV.P&&Math.max(...n.q.map((a,i)=>Math.hypot(a[0]-SV.P[i][0],a[1]-SV.P[i][1])))>F.g.w*.12)SV.pat=[];
@@ -84,77 +88,126 @@ function svStampe(c){
   const{T,per,nome}=SV.A,rr=[];for(let r=0;r<c.p.length;r++)if(nome[r]==nome[c.r]&&c.p[r]>=c.s-.07)rr.push(r);
   rr.sort((a,b)=>c.p[b]-c.p[a]);return rr.flatMap(r=>per.get(r));
 }
-function svCarta(l){
+const svOrd=l=>{const mia=x=>db.cards.some(o=>o.sid==x.sid||((o.set||'').toUpperCase()==x.set&&String(o.num||'')==x.num));return l.map(svIt).sort((x,y)=>mia(y)-mia(x))};
+/* f: stampe rimaste dopo la lettura; tutte: quelle possibili, che restano a portata di mano se la scelta fosse sbagliata */
+function svCarta(l,tutte){
   const sc=scScope(),f=sc?l.filter(i=>sc.has(SV.A.T.set[SV.A.T.s[i]])):l;
   if(!f.length)return{...svIt(l[0]),s:'ok',out:true};
-  const a=f.map(svIt);if(a.length==1)return{...a[0],s:'ok'};
-  const mia=x=>db.cards.some(o=>o.sid==x.sid||((o.set||'').toUpperCase()==x.set&&String(o.num||'')==x.num));a.sort((x,y)=>mia(y)-mia(x));
-  return{...a[0],s:'dub',alts:a.slice(0,16)};
+  const a=svOrd(f);if(a.length>1)return{...a[0],s:'dub',alts:a.slice(0,16)};
+  const o={...a[0],s:'ok'};if(tutte&&tutte.length>1)o.altre=svOrd(tutte).slice(0,12);return o;
 }
-/* Riga in basso della carta (o altra zona) presa dal video a piena risoluzione */
-function svStriscia(F,q,z){
-  const v=$('#scv'),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.8)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
+/* Parte bassa della carta presa dal video a piena risoluzione. Si leggono solo pezzi piccoli: la metà sinistra dell'ultima riga
+   (numero, sigla, lingua) e, se non basta, qualche riga di testo per capire se è italiano o inglese. */
+const SVZ={inf:[.03,.895,.52,.095,1000],txt:[.05,.62,.6,.2,560],base:[.08,.82,.62,.09,620]};
+function svZone(F,q,base){
+  const v=$('#scv'),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.52)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
   const w=Math.min(v.videoWidth,Math.ceil(Math.max(...xs)+4))-x0,h=Math.min(v.videoHeight,Math.ceil(Math.max(...ys)+4))-y0;if(w<20||h<10)return null;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(v,x0,y0,w,h,0,0,w,h);
-  const s=VS.zona(VS.grigi(g.getImageData(0,0,w,h)),p.map(a=>[a[0]-x0,a[1]-y0]),z,1400),o=document.createElement('canvas');o.width=s.w;o.height=s.h;
-  let mn=255,mx=0,m=0;for(const e of s.d){m+=e;if(e<mn)mn=e;if(e>mx)mx=e}const inv=m/s.d.length<128,k=255/Math.max(1,mx-mn),G=o.getContext('2d'),im=G.createImageData(s.w,s.h);
+  const G=VS.grigi(g.getImageData(0,0,w,h)),Q=p.map(a=>[a[0]-x0,a[1]-y0]);return{inf:svTesto(G,Q,SVZ.inf),txt:svTesto(G,Q,base?SVZ.base:SVZ.txt)};
+}
+function svTesto(G,q,z){
+  const s=VS.zona(G,q,z,z[4]),o=document.createElement('canvas');o.width=s.w;o.height=s.h;
+  let mn=255,mx=0,m=0;for(const e of s.d){m+=e;if(e<mn)mn=e;if(e>mx)mx=e}const inv=m/s.d.length<128,k=255/Math.max(1,mx-mn),g=o.getContext('2d'),im=g.createImageData(s.w,s.h);
   for(let i=0;i<s.d.length;i++){let e=(s.d[i]-mn)*k;if(inv)e=255-e;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=e;im.data[i*4+3]=255}
-  G.putImageData(im,0,0);return o;
+  g.putImageData(im,0,0);return o;
 }
 const svNum=t=>String(t||'').replace(/^0+(?=\d)/,'').replace(/[^0-9]/g,'');
-/* Tra le stampe possibili, quelle che vanno d'accordo con numero e sigla letti */
-function svScegli(l,r){
-  const T=SV.A.T,S=i=>T.set[T.s[i]],N=i=>svNum(T.c[i]);let f;
-  if(r.set&&r.num&&(f=l.filter(i=>S(i)==r.set&&N(i)==r.num)).length)return f;
-  if(r.set&&(f=l.filter(i=>S(i)==r.set)).length)return f;
-  if(r.num&&(f=l.filter(i=>N(i)==r.num)).length){const g=r.set?f.filter(i=>scLev(S(i),r.set)<=1):[];return g.length?g:f}
-  return l;
+/* Lettere e cifre che il lettore scambia più spesso */
+const svSim=t=>t.replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/g,'B');
+const svLev=(a,b)=>scLevD(svSim(a),svSim(b));
+const SVLN=/\b([A-Z0-9]{2,5})\s?[^A-Z0-9\s]{0,2}\s?(EN|EM|FN|IT|1T|I7)\b/g;
+let svAnniP=null;
+function svAnno(S){if(!svAnniP&&typeof ES!='undefined'&&ES.sets)svAnniP=new Map(ES.sets.map(s=>[s.c,+s.d.slice(0,4)]));return svAnniP&&svAnniP.get(S)||0}
+/* Quanto una stampa va d'accordo con la riga letta: sigla, numero, anno del copyright. Promo e ristampe "The List" hanno
+   scritte uguali alla stampa normale, quindi a parità vince quella normale. */
+function svPunti(t,S,n){
+  const N=svNum(n);let a=0,b=0,c=0;
+  for(const w of t.match(/\b[A-Z0-9]{3,5}\b/g)||[]){const e=SC.lr.set[w]||w;if(e==S)a=3;else if(/[A-Z]/.test(w)&&svSim(e)==svSim(S))a=Math.max(a,2.5)}
+  for(const m of t.matchAll(SVLN))if(S.length>2&&svLev(m[1],S)<=1)a=Math.max(a,2);
+  for(const m of t.matchAll(/(\d{1,4})(\s?\/\s?\d{2,4})?/g)){
+    const v=svNum(m[1]),fr=!!m[2]||/^0/.test(m[1])||m[1].length>=3;
+    if(v==N)b=Math.max(b,fr?3:1);else if(fr&&N.length>2&&(v.length==2&&m[2]&&N.endsWith(v)||v.length==N.length&&scLevD(v,N)==1))b=Math.max(b,1.2);
+  }
+  const y=(t.match(/\b(?:19[89]|20[0-3])\d\b/g)||[]).map(Number),A=svAnno(S);if(y.length&&A){const d=Math.abs(Math.max(...y)-A);c=d==0?1.5:d==1?.8:-1}
+  return a+b+c-(/^(PLST|PLIST|MB1|MB2)$/.test(S)||S.length==4&&S[0]=='P'||/[a-z★]$/.test(n)?.6:0);
 }
+function svScegli(l,t){
+  const T=SV.A.T,C=i=>T.set[T.s[i]]+'|'+svNum(T.c[i]),N=new Set(l.map(C));
+  l=l.filter(i=>{const c=C(i);return c.length<5||c[0]!='P'||!N.has(c.slice(1))});      /* promo identica alla stampa normale: vale la normale */
+  const p=l.map(i=>svPunti(t,T.set[T.s[i]],T.c[i])),m=Math.max(...p);if(l.length<2||m<1.2)return l;
+  return l.filter((_,j)=>p[j]>=m-(m>=2.5?.5:1));
+}
+/* Lingua: dalla riga in basso ("BRO • IT") oppure dalle parole del testo. '' se non si capisce. */
+function svLingua(t,S){for(const m of t.matchAll(SVLN))if(svLev(m[1],S)<=1)return/^E|^F/.test(m[2])?'en':'it';return''}
+const SVIT=/\b(terra|artefatto|creatura|istantaneo|stregoneria|incantesimo|leggendari[ao]|una?|gli|della?|del|di|che|carta|carte|quando|questa?|questo|aggiungi|pesca|bersaglio|giocatore|controlli|ogni|il|per|tuo|sono|nel|alla|pedina|equipaggiamento|base|palude|isola|montagna|pianura|foresta)\b/g;
+const SVEN=/\b(land|artifact|creature|instant|sorcery|enchantment|legendary|the|of|this|when|whenever|card|cards|add|draw|target|player|you|your|control|each|with|and|to|equipment|basic|token|enters|put|swamp|island|mountain|plains|forest)\b/g;
+function svParole(t){t=t.toLowerCase();const i=new Set(t.match(SVIT)||[]).size,e=new Set(t.match(SVEN)||[]).size;return i>e?'it':e>i?'en':''}
 /* In sottofondo: legge la riga in basso, sceglie la stampa e, se la carta è italiana, prende nome e immagine italiani */
-function svRifinisci(x,l,img,L){
+async function svLeggi(img,wl){
+  const w=await scOcr();let tm;
+  try{
+    await w.setParameters({tessedit_char_whitelist:wl,tessedit_pageseg_mode:'6'});
+    const{data}=await Promise.race([w.recognize(img),new Promise((_,no)=>tm=setTimeout(()=>{try{w.terminate()}catch(e){}SC.ocr=SC.ocrP=null;no(new Error('lettore fermo'))},20000))]);
+    return(data&&data.text||'').trim();
+  }finally{clearTimeout(tm)}
+}
+/* Nome e immagine italiani di una riga della coda */
+async function svItaliana(x){
+  const sid=x.sid,c=await sf(`/cards/${x.set.toLowerCase()}/${encodeURIComponent(x.num)}/it`);if(x.sid!=sid)return;
+  if(c)Object.assign(x,scIt(c));else x.lang='it';scSave();scUna(x);
+}
+function svRifinisci({x,l,Z,L}){
   SV.jobs++;const t0=Date.now(),riga=x.k;
   SV.cda=SV.cda.then(async()=>{
-    let r={},tm;
-    if(img)try{
-      const w=await scOcr();await w.setParameters({tessedit_char_whitelist:SCWL,tessedit_pageseg_mode:'6'});
-      const{data}=await Promise.race([w.recognize(img),new Promise((_,no)=>tm=setTimeout(()=>{try{w.terminate()}catch(e){}SC.ocr=SC.ocrP=null;no(new Error('lettore fermo'))},20000))]);L.inf=(data&&data.text||'').trim();r=scParse(L.inf);if(r.set&&SC.lr.set[r.set])r.set=SC.lr.set[r.set];
+    const t1=Date.now();let f=l,ln='';
+    if(Z)try{
+      L.inf=await svLeggi(Z.inf,SCWL);const t=L.inf.toUpperCase();f=svScegli(l,t);ln=svLingua(t,SV.A.T.set[SV.A.T.s[f[0]]]);
+      if(!ln){L.txt=await svLeggi(Z.txt,'');ln=svParole(L.txt)}
     }catch(e){L.ocrerr=String(e.message||e)}
-    clearTimeout(tm);
-    L.r={...r};
-    const f=svScegli(l,r),it=svCarta(f);if(it.out)return;
-    if(r.lang=='it'&&!it.alts){const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/it`);if(c)Object.assign(it,scIt(c));else it.lang='it'}
+    L.ln=ln;L.mso=Date.now()-t1;
+    const it=svCarta(f,l);if(it.out)return;
+    if(ln=='it'){if(it.alts)it.lang=it.lg='it';else{const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/it`);if(c)Object.assign(it,scIt(c));else it.lang='it'}}
     const y=SC.q.find(o=>o.k===riga);if(!y||y.ed||y.sid!=x.sid&&!y.alts)return;      /* nel frattempo tolta o corretta a mano */
     L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};
-    if(it.sid==y.sid&&!!it.alts==!!y.alts){return}
-    if(it.alts&&y.alts&&it.alts.length==y.alts.length)return;
-    const rd={set:r.set||'',nm:''},pari=SC.q.some(o=>o!==y&&!!o.f==!!y.f&&(o.b||'')==(y.b||'')&&(it.alts?o.alts&&o.name==it.name:!o.alts&&o.sid==it.sid));let n=y;
-    if(y.q<2&&!pari){delete y.alts;Object.assign(y,it,{rd});scSave();scUna(y)}      /* resta al suo posto nella lista */
+    if(it.sid==y.sid&&it.lang==y.lang&&(it.alts||[]).length==(y.alts||[]).length){if(it.altre&&!y.altre){y.altre=it.altre;scSave()}return}
+    const rd={set:'',nm:''},pari=SC.q.some(o=>o!==y&&!!o.f==!!y.f&&(o.b||'')==(y.b||'')&&(it.alts?o.alts&&o.name==it.name:!o.alts&&o.sid==it.sid&&o.lang==it.lang));let n=y;
+    if(y.q<2&&!pari){delete y.alts;delete y.altre;Object.assign(y,it,{rd});scSave();scUna(y)}      /* resta al suo posto nella lista */
     else{if(--y.q<1)SC.q.splice(SC.q.indexOf(y),1);y.lids=(y.lids||[]).filter(i=>i!=L.id);scUna(y);n=scPush({...it,lid:L.id,rd},y.f,y.b||'')}
     if(SV.ult===L.id)scAdded(n,'');
   }).catch(()=>{}).then(()=>{L.ms2=Date.now()-t0;if(SC.cal){const{img:_,...v}=L;scLogUpd([L.id],v)}SV.jobs--});
 }
 function svAggiungi(V,dubbio){
-  const{F,c,q}=V,t=Date.now(),L={id:t+'-'+Math.random().toString(36).slice(2,6),t:new Date(t).toISOString(),md:'v',auto:!dubbio,sim:+c.s.toFixed(3),dist:+c.d.toFixed(3),ms:SV.ms};
+  const{F,c,q}=V,t=Date.now(),L={id:t+'-'+Math.random().toString(36).slice(2,6),t:new Date(t).toISOString(),md:'v',auto:!dubbio,sim:+c.s.toFixed(3),dist:+c.d.toFixed(3),ms:SV.ms,tp:SV.tp,vid:$('#scv').videoWidth+'x'+$('#scv').videoHeight};
   const l=svStampe(c),it=svCarta(l);if(SC.cal)L.img={card:scJpg(F.R,[0,0,1,1],360,.6)};
   if(dubbio&&!it.alts){it.s='dub';it.alts=[{...it}]}
   const rd={set:'',nm:''};L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};if(SC.cal)scLog({...L});   /* subito nel registro: la lettura della riga in basso si aggiunge dopo */
   try{const fl=$('#scfl');fl.style.opacity=.35;setTimeout(()=>fl.style.opacity=0,90)}catch(e){}
   if(it.out){SC.pend={...it,lid:L.id,rd};try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
     scMsg(`<b>${esc(it.name)}</b> (${esc(it.set)}) non è in: ${esc(scScName())} <button class="sctg" id="scforce">Aggiungi comunque</button>`,'warn');return}
-  const img=svStriscia(F,q,SCZ.inf),x=scPush({...it,lid:L.id,rd});SV.ult=L.id;scAdded(x,'');
-  svRifinisci({...x},l,img,L);
+  const base=/^Basic/.test(it.tl),x=scPush({...it,lid:L.id,rd});SV.ult=L.id;scAdded(x,'');
+  svParti();SV.att={x:{...x},l,L,F,q,base,Z:svZone(F,q,base),n:0};if(dubbio)svParti();
 }
+/* La riga in basso si legge meglio a carta ferma: la lettura parte appena il fotogramma non cambia più, o dopo pochi giri */
+function svParti(){const a=SV.att;SV.att=null;if(a)svRifinisci(a)}
+function svMeglio(F,q){const a=SV.att;if(!a)return;const z=svZone(F,q,a.base);if(z)a.Z=z}
+/* Immagine piccolissima del fotogramma: se è uguale a quella di prima non serve rifare il riconoscimento, e il telefono riposa */
+function svFirma(g){const o=new Float32Array(192),n=new Float32Array(192);for(let y=0;y<g.h;y+=4)for(let x=0;x<g.w;x+=4){const i=(y*16/g.h|0)*12+(x*12/g.w|0);o[i]+=g.d[y*g.w+x];n[i]++}for(let i=0;i<192;i++)o[i]/=n[i];return o}
+const svDiv=(a,b)=>{if(!a||!b)return 99;let m=0;for(let i=0;i<192;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m};
 /* Giro della scansione: la carta vale quando due fotogrammi di fila dicono lo stesso nome; per una copia uguale va tolta e rimessa */
 function svGiro(){
   if(!SV.A||!SV.R)return;
-  const t=performance.now(),V=svVedi();SV.ms=Math.round(performance.now()-t);if(!V)return;
-  const ok=V.c&&svBuono(V.c);svBordo(ok?V.q.map(V.F.vid):null);SV.calma=false;
+  const t=performance.now(),F=svRitaglio(),t1=performance.now();if(!F)return;
+  const fi=svFirma(F.g);
+  if(SV.done&&svDiv(fi,SV.fi)<7){SV.calma=true;if(SV.att){svMeglio(F,SV.att.q);svParti()}return}      /* stessa carta, ferma */
+  const V=svVedi(F);SV.ms=Math.round(performance.now()-t);SV.tp=[Math.round(t1-t),Math.round(performance.now()-t1)];SV.fi=null;
+  const ok=V.c&&svBuono(V.c),k=V.c?String(SV.A.nome[V.c.r]):'';svBordo(ok?V.q.map(V.F.vid):null);SV.calma=false;
+  if(SV.att){if(ok&&k===SV.done){svMeglio(V.F,V.q);SV.att.q=V.q;if(++SV.att.n>=3)svParti()}else svParti()}
   if(!V.c||V.c.s<.33){if(++SV.via>=3){SV.calma=true;if(performance.now()>(SV.tieni||0))SV.done=''}SV.key='';return}   /* sagoma vuota */
   SV.via=0;if(!ok){if(++SV.no>=6)SV.done='';SV.key='';return}   /* coperta a lungo dalla mano: la prossima uguale è un'altra copia */
-  SV.no=0;  const k=String(SV.A.nome[V.c.r]);if(k===SV.done){SV.calma=true;return}
-  if(k!==SV.key){SV.key=k;return}
-  if(!SC.burst)return;
-  SV.done=k;svAggiungi(V,false);
+  SV.no=0;if(k===SV.done){SV.calma=true;SV.fi=fi;return}
+  if(k!==SV.key&&!(V.c.s>=.7&&V.c.d>=.25)){SV.key=k;return}      /* se è sicurissima basta un fotogramma */
+  if(!SC.burst){SV.key=k;return}
+  SV.done=k;SV.key=k;SV.fi=fi;svAggiungi(V,false);
 }
 /* Tasto di scatto: prende la carta che c'è, anche se il riconoscimento non è sicuro */
 function svScatta(){
