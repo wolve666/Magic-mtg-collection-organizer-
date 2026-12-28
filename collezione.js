@@ -93,6 +93,7 @@ function closePv(byTap){
 }
 $('#pv').onclick=()=>closePv(true);
 if(typeof addEventListener=='function')addEventListener('popstate',e=>{
+  if(typeof scGrandeVia=='function'&&scGrandeVia())return;
   if(openSh){closeSheet(false);return}
   const b=$('#pv');
   if(b.style.display&&b.style.display!='none'){closePv(false);return}
@@ -204,7 +205,8 @@ function openSheet(id){
 }
 function closeSheet(byTap){
   if(!openSh)return;
-  $('#'+openSh).classList.remove('on');$('#shbg').classList.remove('on');openSh=null;
+  $('#'+openSh).classList.remove('on');$('#shbg').classList.remove('on');const id=openSh;openSh=null;
+  if(id=='shScq')scRiprendi();
   if(byTap&&H&&H.state&&H.state.sh)H.back();
 }
 $('#fbtn').onclick=()=>openSheet('shFilt');
