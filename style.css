@@ -1028,3 +1028,15 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .pzmsg:empty{display:none}
 /* v3.29.0: filtro lingue, compatto */
 .ngt [data-ngl]{min-height:34px;padding:4px 9px;font-size:13px}
+/* v3.30.0: scelta delle offerte e totale fisso in basso */
+.ngo{align-items:center;border-radius:8px;padding:6px 6px 6px 10px}
+.ngo.on{background:var(--goodbg)}
+.ngp{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ngp button{min-height:34px;padding:4px 10px;font-size:13px}
+.ngq{display:flex;align-items:center;gap:8px}
+.ngq button{min-width:36px;font-size:17px;line-height:1}
+.ngt0{position:fixed;left:64px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:800px;margin:auto;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--ac);border-radius:12px;box-shadow:0 4px 16px #0006}
+.ngt0 span{display:flex;flex-direction:column}
+.ngt0 small{color:var(--muted)}
+.ngt0 b{font-size:20px}
+#ngr:has(.ngt0){padding-bottom:90px}
