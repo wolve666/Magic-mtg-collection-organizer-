@@ -1,5 +1,5 @@
 /* Libreria Carte - scanv.js */
-/* Scansione dall'immagine (modo "v" di scan.js), solo sul telefono: riconosce la carta mentre la inquadri, senza scattare foto.
+/* Scansione dall'immagine (modo "v" di scan.js), sul telefono e su PC con la camera fissa (camfissa.js): riconosce la carta mentre la inquadri, senza scattare foto.
    La carta entra subito in coda; numero, sigla e lingua si leggono dopo, in sottofondo, per scegliere la stampa giusta.
    L'archivio delle impronte lo prepara GitHub ogni settimana (strumenti/, ramo "archivio") e resta salvato sul telefono. */
 const SV={A:null,R:null,P:null,pr:null,key:'',done:'',via:0,no:0,pat:[],jobs:0,cda:Promise.resolve(),ult:null,ms:0};
@@ -71,14 +71,14 @@ const svTela=()=>{const[a,b]=svKK;return a.n<4||b.n<4?(a.n<=b.n?a:b):a.t/a.n<=b.
 function svRitaglio(){
   const R=scRect();if(!R)return null;const m=VS.MRG*R.w,w=R.w+2*m,h=w*VS.RH/VS.RW,x=R.x-m,y=R.y+R.h/2-h/2;
   const T=svTela(),svK=T.c,g=T.g,t0=performance.now();g.fillStyle='#000';g.fillRect(0,0,svK.width,svK.height);g.imageSmoothingQuality='high';
-  g.drawImage($('#scv'),x,y,w,h,0,0,svK.width,svK.height);const im=g.getImageData(0,0,svK.width,svK.height);
+  g.drawImage(scV(),x,y,w,h,0,0,svK.width,svK.height);const im=g.getImageData(0,0,svK.width,svK.height);
   if(T.n<4){T.n++;if(T.n>1)T.t+=performance.now()-t0;if(T.n==4){T.n=1e9;T.t*=1e9/3}}      /* il primo giro di ogni tela non conta */
   const k=svK.width/w;return{g:VS.grigi(im),R,sag:[[R.x,R.y],[R.x+R.w,R.y],[R.x+R.w,R.y+R.h],[R.x,R.y+R.h]].map(p=>[(p[0]-x)*k,(p[1]-y)*k]),vid:p=>[p[0]/k+x,p[1]/k+y]};
 }
 /* Contorno verde sulla carta trovata */
 function svBordo(q){
   const p=$('#scvp');if(!p)return;if(!q){p.setAttribute('points','');return}
-  const v=$('#scv'),b=v.getBoundingClientRect(),s=Math.max(b.width/v.videoWidth,b.height/v.videoHeight),ox=(b.width-v.videoWidth*s)/2,oy=(b.height-v.videoHeight*s)/2;
+  const v=scV(),b=v.getBoundingClientRect(),s=Math.max(b.width/v.videoWidth,b.height/v.videoHeight),ox=(b.width-v.videoWidth*s)/2,oy=(b.height-v.videoHeight*s)/2;
   p.setAttribute('points',q.map(a=>(a[0]*s+ox).toFixed(1)+','+(a[1]*s+oy).toFixed(1)).join(' '));
 }
 /* Miglior riga dell'archivio per una carta raddrizzata e distacco dalla prima con un altro nome */
@@ -123,7 +123,7 @@ function svCarta(l,tutte){
    (numero, sigla, lingua) e, se non basta, qualche riga di testo per capire se è italiano o inglese. */
 const SVZ={inf:[.03,.895,.52,.095,1000],txt:[.05,.62,.6,.2,560],base:[.08,.82,.62,.09,620]};
 function svZone(F,q,base){
-  const v=$('#scv'),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.5)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
+  const v=scV(),p=q.map(F.vid),xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),y0=Math.max(0,Math.floor(Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.5)),x0=Math.max(0,Math.floor(Math.min(...xs)-4));
   const w=Math.min(v.videoWidth,Math.ceil(Math.max(...xs)+4))-x0,h=Math.min(v.videoHeight,Math.ceil(Math.max(...ys)+4))-y0;if(w<20||h<10)return null;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(v,x0,y0,w,h,0,0,w,h);
   const G=VS.grigi(g.getImageData(0,0,w,h)),Q=p.map(a=>[a[0]-x0,a[1]-y0]);return{inf:svTesto(G,Q,SVZ.inf),txt:svTesto(G,Q,base?SVZ.base:SVZ.txt),sim:VS.zona(G,Q,VS.SZ,VS.SZ[4])};
@@ -215,8 +215,8 @@ function svAggiungi(V,dubbio){
   const rd={set:'',nm:''};L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};if(SC.cal)scLog({...L});   /* subito nel registro: la lettura della riga in basso si aggiunge dopo */
   try{const fl=$('#scfl');fl.style.opacity=.35;setTimeout(()=>fl.style.opacity=0,90)}catch(e){}
   if(it.out){SC.pend={...it,lid:L.id,rd};try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
-    scMsg(`<b>${esc(it.name)}</b> (${esc(it.set)}) non è in: ${esc(scScName())} <button class="sctg" id="scforce">Aggiungi comunque</button>`,'warn');return}
-  const base=/^Basic/.test(it.tl),x=scPush({...it,lid:L.id,rd});SV.ult=L.id;scAdded(x,'');
+    scMsg(`<b>${esc(it.name)}</b> (${esc(it.set)}) non è in: ${esc(scScName())} <button class="sctg" id="scforce">Aggiungi comunque</button>`,'warn');fxBip(false);return}
+  const base=/^Basic/.test(it.tl),x=scPush({...it,lid:L.id,rd});SV.ult=L.id;scAdded(x,'');fxBip(!dubbio);
   svParti();SV.att={x:{...x},l,L,F,q,base,Z:svZone(F,q,base),n:0};if(dubbio)svParti();
 }
 /* La riga in basso si legge meglio a carta ferma: la lettura parte appena il fotogramma non cambia più, o dopo pochi giri */
@@ -227,19 +227,20 @@ function svFirma(g){const o=new Float32Array(192),n=new Float32Array(192);for(le
 const svDiv=(a,b)=>{if(!a||!b)return 99;let m=0;for(let i=0;i<192;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m};
 /* Giro della scansione: la carta vale quando due fotogrammi di fila dicono lo stesso nome; per una copia uguale va tolta e rimessa */
 function svGiro(){
-  if(!SV.A||!SV.R)return;
+  if(!SV.A||!SV.R||FX.cerca)return;
   const t=performance.now(),F=svRitaglio(),t1=performance.now();if(!F)return;
-  const fi=svFirma(F.g);
+  const fi=svFirma(F.g),fermo=!FX.on||fxMoto(fi),mosso=!FX.on||FX.mosso;
   if(SV.done&&svDiv(fi,SV.fi)<7){SV.calma=true;if(SV.att){svMeglio(F,SV.att.q);svParti()}return}      /* stessa carta, ferma */
   const V=svVedi(F);SV.ms=Math.round(performance.now()-t);SV.tp=[Math.round(t1-t),Math.round(performance.now()-t1)];SV.fi=null;
-  const ok=V.c&&svBuono(V.c),k=V.c?String(SV.A.nome[V.c.r]):'';svBordo(ok?V.q.map(V.F.vid):null);SV.calma=false;
+  if(FX.on&&V.c&&fxLiscia(V))V.c=null;const ok=V.c&&svBuono(V.c),k=V.c?String(SV.A.nome[V.c.r]):'';svBordo(ok?V.q.map(V.F.vid):null);SV.calma=false;
+  if(FX.on)fxPersa(ok,fermo);
   if(SV.att){if(ok&&k===SV.done){svMeglio(V.F,V.q);SV.att.q=V.q;if(++SV.att.n>=3)svParti()}else svParti()}
-  if(!V.c||V.c.s<.33){if(++SV.via>=3){SV.calma=true;if(performance.now()>(SV.tieni||0))SV.done=''}SV.key='';return}   /* sagoma vuota */
-  SV.via=0;if(!ok){if(++SV.no>=6)SV.done='';SV.key='';return}   /* coperta a lungo dalla mano: la prossima uguale è un'altra copia */
+  if(!V.c||V.c.s<.33){if(++SV.via>=3){SV.calma=true;if(mosso&&performance.now()>(SV.tieni||0))SV.done=''}SV.key='';return}   /* sagoma vuota */
+  SV.via=0;if(!ok){if(++SV.no>=6&&mosso)SV.done='';SV.key='';return}   /* coperta a lungo dalla mano: la prossima uguale è un'altra copia */
   SV.no=0;if(k===SV.done){SV.calma=true;SV.fi=fi;return}
-  if(k!==SV.key&&!(V.c.s>=.7&&V.c.d>=.25)){SV.key=k;return}      /* se è sicurissima basta un fotogramma */
-  if(!SC.burst){SV.key=k;return}
-  SV.done=k;SV.key=k;SV.fi=fi;svAggiungi(V,false);
+  if(k!==SV.key&&(FX.on||!(V.c.s>=.7&&V.c.d>=.25))){SV.key=k;return}      /* se è sicurissima basta un fotogramma */
+  if(!SC.burst||!fermo){SV.key=k;return}
+  if(FX.on)fxPresa();SV.done=k;SV.key=k;SV.fi=fi;svAggiungi(V,false);if(FX.on)fxSegui(V);
 }
 /* Tasto di scatto: prende la carta che c'è, anche se il riconoscimento non è sicuro */
 function svScatta(){
