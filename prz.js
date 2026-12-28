@@ -48,9 +48,9 @@ function pzAge(keys){const C=pzLoad();let t=0;keys.forEach(k=>{if(C[k]&&C[k].t>t
 /* ---------- Disegno ---------- */
 function pzRender(){
   const el=$('#przx');if(!el)return;
-  const tabs=`<div class="pzbar">${PZ.dk?'<button class="pzback" data-pz="back" aria-label="Indietro">‹</button>':''}<div class="seg">${[['col','Collezione'],['mz','Mazzi'],['carta','Carta']].map(([k,n])=>`<button data-pv="${k}" class="${PZ.v==k?'on':''}">${n}</button>`).join('')}</div></div>`;
+  const tabs=`<div class="pzbar">${PZ.dk?'<button class="pzback" data-pz="back" aria-label="Indietro">‹</button>':''}<div class="seg">${[['col','Collezione'],['mz','Mazzi'],['carta','Carta'],['neg','Negozio']].map(([k,n])=>`<button data-pv="${k}" class="${PZ.v==k?'on':''}">${n}</button>`).join('')}</div></div>`;
   const msg=PZ.msg?`<div class="pzmsg">${esc(PZ.msg)}</div>`:'';
-  el.innerHTML=tabs+msg+(PZ.v=='col'?pzCol():PZ.v=='mz'?(PZ.dk?pzDeck():pzDecks()):pzCarta());
+  el.innerHTML=tabs+msg+(PZ.v=='col'?pzCol():PZ.v=='mz'?(PZ.dk?pzDeck():pzDecks()):PZ.v=='neg'?ngView():pzCarta());
 }
 function pzRow(nm,sub,q,u,tot,k){
   return `<div class="pzr"><div class="pzn"><b>${esc(nm)}</b><small>${esc(sub)}</small></div><div class="pzv">${q>1?`<small>${q} × ${pzE(u)}</small>`:''}<b>${pzE(tot)}</b>${pzLink(k)}</div></div>`;
@@ -110,10 +110,10 @@ async function pzUpd(force){
   if(PZ.busy){PZ.pend={force:PZ.pend&&PZ.pend.force||force};return}
   const keys=PZ.v=='col'?(db.cards||[]).map(pzKc):PZ.dk&&mzD()[PZ.dk]?mzD()[PZ.dk].cards.map(pzKd):Object.values(mzD()).flatMap(d=>(d&&d.cards||[]).map(pzKd));
   await pzFetch(keys,force);pzRender();
-  if(PZ.pend){const f=PZ.pend.force;PZ.pend=null;if(curTab=='prz'&&PZ.v!='carta')return pzUpd(f)}
+  if(PZ.pend){const f=PZ.pend.force;PZ.pend=null;if(curTab=='prz'&&PZ.v!='carta'&&PZ.v!='neg')return pzUpd(f)}
 }
 function pzNav(push){if(!H)return;const s={t:'prz',v:PZ.v,dk:PZ.dk};push?H.pushState(s,''):H.replaceState(s,'')}
-function przShow(){pzRender();if(PZ.v!='carta')pzUpd(false)}
+function przShow(){pzRender();if(PZ.v!='carta'&&PZ.v!='neg')pzUpd(false)}
 
 $('#prz').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;

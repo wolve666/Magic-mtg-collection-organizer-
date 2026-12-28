@@ -198,6 +198,56 @@ async function vedi(env,b){
   throw ult||new Error('IA non disponibile');
 }
 
+/* Dalla v3.27.0: prezzi e quantità di un solo negozio su CardTrader. Solo lettura: esistono unicamente le GET qui sotto.
+   Il token sta nel segreto CARDTRADER_TOKEN del Worker e non esce mai da qui: gli errori riportano solo il codice.
+   CardTrader non ha un filtro per venditore e per ogni stampa dà solo le offerte più economiche (circa 25): chiedo quindi
+   italiano, inglese e foil separati, e "pieno" dice all'app se l'elenco era tagliato (il negozio potrebbe esserci lo stesso). */
+const CT='https://api.cardtrader.com/api/v2',CT_TAGLIO=15,ctMem=new Map();
+class CtErr extends Error{constructor(m,st){super(m);this.st=st}}
+async function ctGet(env,path){
+  const t=String(env&&env.CARDTRADER_TOKEN||'').trim().replace(/^Bearer\s+/i,'');
+  if(!t)throw new CtErr('token-mancante',503);
+  const r=await fetch(CT+path,{headers:{Authorization:'Bearer '+t,Accept:'application/json','User-Agent':'LibreriaCarte/1.0'}});
+  if(r.status===401||r.status===403)throw new CtErr('token-rifiutato',502);
+  if(r.status===429||r.status===503)throw new CtErr('attendi',429);
+  if(!r.ok)throw new CtErr('CardTrader '+r.status,502);
+  return r.json();
+}
+/* Memoria del Worker più cache di Cloudflare: le risposte di CardTrader cambiano al massimo una volta al giorno */
+async function ctCache(ctx,k,sec,fn){
+  const m=ctMem.get(k);if(m&&m.t>Date.now())return m.v;
+  const q=new Request('https://libreria-combo.cache/'+k),c=await caches.default.match(q);
+  let v;
+  if(c)v=await c.json();
+  else{v=await fn();ctx.waitUntil(caches.default.put(q,new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age='+sec}})))}
+  if(ctMem.size>200)ctMem.clear();
+  if(!c)ctMem.set(k,{v,t:Date.now()+sec*1000});
+  return v;
+}
+const ctLista=j=>Array.isArray(j)?j:j&&Array.isArray(j.array)?j.array:[];
+/* Espansione (sigla Scryfall) -> {idScryfall:[blueprint,...]} */
+async function ctSet(env,ctx,sigla){
+  const s=String(sigla||'').toLowerCase();if(!/^[a-z0-9]{2,8}$/.test(s))throw new CtErr('Sigla non valida',400);
+  const ex=await ctCache(ctx,'esp',86400,async()=>{const o={};ctLista(await ctGet(env,'/expansions')).filter(e=>e.game_id===1).forEach(e=>{o[String(e.code).toLowerCase()]=e.id});return o});
+  if(!ex[s])return{trovata:false,carte:{}};
+  const carte=await ctCache(ctx,'set-'+ex[s],604800,async()=>{const o={};ctLista(await ctGet(env,'/blueprints/export?expansion_id='+ex[s])).forEach(b=>{if(b.scryfall_id)(o[b.scryfall_id]=o[b.scryfall_id]||[]).push(b.id)});return o});
+  return{trovata:true,carte};
+}
+const ctNome=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function ctOfferte(env,ctx,bp,venditore){
+  const v=ctNome(venditore);if(!/^\d{1,10}$/.test(bp||''))throw new CtErr('Carta non valida',400);
+  if(v.length<3)throw new CtErr('Nome del negozio troppo corto',400);
+  const d=await ctCache(ctx,'off-'+bp,21600,async()=>{
+    const js=await Promise.all(['&language=it','&language=en','&foil=true'].map(f=>ctGet(env,`/marketplace/products?blueprint_id=${bp}${f}`)));
+    const o=new Map();let pieno=false;
+    js.forEach(j=>{const l=(j&&j[bp])||[];if(l.length>=CT_TAGLIO)pieno=true;
+      l.forEach(x=>{const u=x.user||{},p=x.properties_hash||{},z=x.price||{};if(x.on_vacation||u.on_vacation)return;
+        o.set(x.id,{u:u.username||'',q:x.quantity||0,b:x.bundle_size||1,p:z.cents!=null?z.cents:x.price_cents,v:z.currency||x.price_currency||'EUR',c:p.condition||'',l:p.mtg_language||'',f:p.mtg_foil?1:0,n:[p.signed&&'firmata',p.altered&&'alterata',x.graded&&'gradata'].filter(Boolean).join(', ')})})});
+    return{pieno,o:[...o.values()].filter(x=>x.q>0&&x.p!=null)};
+  });
+  return{pieno:d.pieno,offerte:d.o.filter(x=>ctNome(x.u).includes(v)).sort((a,b)=>a.p-b.p)};
+}
+
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
 
 export default{
@@ -235,6 +285,12 @@ export default{
       if(req.method==='GET'&&u.pathname.replace(/\/?$/,'/')==='/deck/'){
         try{return risposta(req,JSON.stringify(await mazzo(u.searchParams.get('url')||'')),200)}
         catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
+      }
+      if(req.method==='GET'&&/^\/negozio\/(set|offerte)\/?$/.test(u.pathname)){
+        const o=req.headers.get('Origin')||'';
+        if(!ORIGINI.some(x=>o===x||o.startsWith(x+':')))return risposta(req,JSON.stringify({errore:'Origine non ammessa'}),403);
+        try{const P=u.searchParams;return risposta(req,JSON.stringify(u.pathname.includes('/set')?await ctSet(env,ctx,P.get('sigla')):await ctOfferte(env,ctx,P.get('id'),P.get('venditore'))),200)}
+        catch(e){return risposta(req,JSON.stringify({errore:e instanceof CtErr?e.message:'CardTrader non risponde'}),e.st||502)}
       }
       return risposta(req,JSON.stringify({ok:true,servizio:'Libreria Carte - combo'}),u.pathname==='/'?200:404);
     }catch(e){
