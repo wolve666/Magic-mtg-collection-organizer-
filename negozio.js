@@ -1,10 +1,31 @@
-/* Libreria Carte - negozio.js (v3.27.0): Prezzi, vista Negozio.
-   Quantità e prezzi di un solo venditore CardTrader per carte scritte a mano, un mazzo o la wishlist.
+/* Libreria Carte - negozio.js (v3.27.0, v3.28.0 negozi preferiti): Prezzi, vista Negozio.
+   Quantità e prezzi dei venditori CardTrader preferiti (uno, alcuni o tutti) per carte scritte a mano, un mazzo o la wishlist.
    Passa dal Worker (il token CardTrader sta solo lì). CardTrader mostra solo le offerte più economiche di ogni stampa:
    quando l'elenco è tagliato e il negozio non c'è, la carta è "non visibile", non "assente". */
 const NG={src:'txt',txt:'',all:false,miss:true,busy:false,stop:false,msg:'',err:'',res:null,sets:new Map()};
 const NGMAX=20,NGBASI=/^(snow-covered )?(plains|island|swamp|mountain|forest|wastes)$/i;
-const ngShop=()=>{try{return localStorage.getItem('libneg')||'Galactus'}catch(e){return 'Galactus'}};
+/* Negozi preferiti: [{n nome, on cercare qui}], salvati su questo dispositivo */
+const ngN=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let NGF=null;
+function ngFav(){
+  if(NGF)return NGF;
+  try{NGF=JSON.parse(localStorage.getItem('libnegs'))}catch(e){}
+  if(!Array.isArray(NGF)){NGF=[{n:'Galactus Roma',on:1}];let o='';try{o=localStorage.getItem('libneg')||''}catch(e){}if(ngN(o).length>2&&!'galactusroma'.includes(ngN(o)))NGF.push({n:o,on:1})}
+  return NGF;
+}
+function ngFavSave(){try{localStorage.setItem('libnegs',JSON.stringify(NGF))}catch(e){}}
+/* Accetta il nome oppure il link del profilo CardTrader */
+function ngAdd(){
+  const i=$('#ngnew');let s=(i&&i.value||'').trim();const m=s.match(/\/users\/([^\/?#\s]+)/i);
+  if(m)try{s=decodeURIComponent(m[1])}catch(e){s=m[1]}
+  NG.err='';
+  if(!s)return;
+  if(/^https?:/i.test(s)||ngN(s).length<3)NG.err='Scrivi il nome del negozio (almeno 3 lettere) o il link del suo profilo CardTrader.';
+  else if(ngFav().length>=20)NG.err='Puoi tenere al massimo 20 negozi.';
+  else{const f=ngFav().find(x=>ngN(x.n)==ngN(s));if(f)f.on=1;else NGF.push({n:s.replace(/,/g,' '),on:1});ngFavSave()}
+  pzRender();if(NG.err){const x=$('#ngnew');if(x)x.value=s}
+}
+
 const ngE=(c,v)=>(c/100).toLocaleString('it-IT',{style:'currency',currency:v||'EUR'});
 const NGERR={'token-mancante':'Manca il token di CardTrader nel Worker (segreto CARDTRADER_TOKEN).','token-rifiutato':'CardTrader rifiuta il token: va creato di nuovo e reinserito nel Worker.','attendi':'CardTrader è occupato: riprova tra qualche minuto.'};
 async function ngW(path){
@@ -68,51 +89,62 @@ async function ngOne(c,shop){
 }
 async function ngGo(){
   if(NG.busy)return;
-  const shop=ngShop();NG.err='';NG.res=null;
-  if(shop.replace(/[^a-z0-9]/gi,'').length<3){NG.err='Scrivi il nome del negozio, almeno 3 lettere.';pzRender();return}
+  const shops=ngFav().filter(f=>f.on).map(f=>f.n),shop=shops.map(ngN).join(',');NG.err='';NG.res=null;
+  if(!shops.length){NG.err='Scegli almeno un negozio.';pzRender();return}
   if(NG.src=='txt'&&!NG.txt.trim()){NG.err='Scrivi almeno una carta.';pzRender();return}
   NG.busy=true;NG.stop=false;NG.msg='Preparo la ricerca…';pzRender();
-  const R={shop,all:NG.all,r:[],ko:[],n:0};
+  const R={shops,all:NG.all,r:[],ko:[],n:0};
   try{
     const{cs,ko}=await ngCards();R.ko=ko;R.n=cs.length;NG.res=R;
-    for(const c of cs){if(NG.stop)break;NG.msg=`Cerco da ${shop}… ${R.r.length+1}/${cs.length}`;ngProg();R.r.push(await ngOne(c,shop));ngProg()}
+    for(const c of cs){if(NG.stop)break;NG.msg=`Cerco ${shops.length==1?'da '+shops[0]:'in '+shops.length+' negozi'}… ${R.r.length+1}/${cs.length}`;ngProg();R.r.push(await ngOne(c,shop));ngProg()}
   }catch(e){NG.err=e.message}
   NG.busy=false;NG.msg='';if(PZ.v=='neg')pzRender();
 }
 function ngProg(){const a=$('#ngp'),b=$('#ngr');if(a)a.textContent=NG.msg;if(b)b.innerHTML=ngRes()}
 /* Spesa per le copie che servono, dalle offerte più economiche; i lotti si comprano interi */
-function ngCost(r){let k=r.c.q,t=0;for(const o of r.o){if(k<=0)break;const b=o.b||1,n=Math.min(Math.ceil(k/b),Math.floor(o.q/b)||0);t+=n*o.p;k-=n*b}return{t,got:r.c.q-Math.max(k,0)}}
+function ngCost(r,s){let k=r.c.q,t=0;for(const o of r.o){if(s&&!ngN(o.u).includes(ngN(s)))continue;if(k<=0)break;const b=o.b||1,n=Math.min(Math.ceil(k/b),Math.floor(o.q/b)||0);t+=n*o.p;k-=n*b}return{t,got:r.c.q-Math.max(k,0)}}
+const ngPl=(a,b)=>NG.res&&NG.res.shops.length>1?b:a;
 function ngRow(r){
   const nm=`<b>${esc(r.c.it||r.c.n)}</b> <small>${r.c.q>1?`ne servono ${r.c.q}`:''}</small>`;
-  if(r.o.length)return `<div class="ngc">${nm}${r.o.map(o=>`<div class="ngo"><span>${esc(o.s)}${o.num?' '+esc(o.num):''} · ${esc([o.c,String(o.l).toUpperCase(),o.f?'foil':'',o.n,o.b>1?`lotto da ${o.b}`:''].filter(Boolean).join(' · '))}<br><small>${o.q} ${o.q==1?'copia':'copie'} · ${esc(o.u)} · <a class="pzcm" href="https://www.cardtrader.com/cards/${+o.id}" target="_blank" rel="noopener">CardTrader</a></small></span><b>${ngE(o.p,o.v)}</b></div>`).join('')}${r.err?`<small>Controllo incompleto: ${esc(r.err)}</small>`:''}</div>`;
-  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?'Non è tra le offerte più economiche: il negozio potrebbe averla a un prezzo più alto':'Nessuna offerta di questo negozio'+(NG.res.all?'':' in questa stampa')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
+  if(r.o.length)return `<div class="ngc">${nm}${r.o.map(o=>`<div class="ngo"><span>${esc(o.s)}${o.num?' '+esc(o.num):''} · ${esc([o.c,String(o.l).toUpperCase(),o.f?'foil':'',o.n,o.b>1?`lotto da ${o.b}`:''].filter(Boolean).join(' · '))}<br><small>${o.q} ${o.q==1?'copia':'copie'} · <b>${esc(o.u)}</b> · <a class="pzcm" href="https://www.cardtrader.com/cards/${+o.id}" target="_blank" rel="noopener">CardTrader</a></small></span><b>${ngE(o.p,o.v)}</b></div>`).join('')}${r.err?`<small>Controllo incompleto: ${esc(r.err)}</small>`:''}</div>`;
+  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?`Non è tra le offerte più economiche: ${ngPl('il negozio potrebbe','i negozi potrebbero')} averla a un prezzo più alto`:ngPl('Nessuna offerta di questo negozio','Nessuna offerta di questi negozi')+(NG.res.all?'':' in questa stampa')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
   return `<div class="ngc">${nm}<br><small>${esc(w)}</small></div>`;
+}
+/* Con più negozi: quante carte ha ciascuno e quanto costa comprarle tutte lì */
+function ngPer(R,ok,cur){
+  if(R.shops.length<2||!ok.length)return '';
+  return R.shops.map(s=>{const h=ok.map(r=>ngCost(r,s)).filter(c=>c.got>0);return{s,n:h.length,g:h.reduce((a,c)=>a+c.got,0),t:h.reduce((a,c)=>a+c.t,0)}})
+    .sort((a,b)=>b.n-a.n||a.t-b.t).map(x=>`<div class="pzr"><div class="pzn"><b>${esc(x.s)}</b><small>${x.n} ${x.n==1?'carta':'carte'} su ${R.n}${x.g?` · ${x.g} ${x.g==1?'copia':'copie'}`:''}</small></div><div class="pzv"><b>${x.n&&cur.size==1?ngE(x.t,[...cur][0]):'–'}</b></div></div>`).join('');
 }
 function ngRes(){
   const R=NG.res;if(!R)return '';
   const ok=R.r.filter(r=>r.o.length),no=R.r.filter(r=>!r.o.length),cur=new Set(ok.flatMap(r=>r.o.map(o=>o.v)));
   const t=ok.reduce((a,r)=>a+ngCost(r).t,0),copie=ok.reduce((a,r)=>a+ngCost(r).got,0);
-  return (R.n?`<div class="pztot"><small>${esc(R.shop)} su CardTrader</small><b>${ok.length} su ${R.n}</b><small>${R.r.length<R.n?`Controllate ${R.r.length} carte su ${R.n}. `:''}${ok.length&&cur.size==1?`${copie} ${copie==1?'copia':'copie'} al prezzo più basso: ${ngE(t,[...cur][0])}, spedizione esclusa`:''}</small></div>`:'<p class="pzempty">Nessuna carta da cercare.</p>')+
+  return (R.n?`<div class="pztot"><small>${R.shops.length==1?esc(R.shops[0])+' su CardTrader':`In ${R.shops.length} negozi su CardTrader`}</small><b>${ok.length} su ${R.n}</b><small>${R.r.length<R.n?`Controllate ${R.r.length} carte su ${R.n}. `:''}${ok.length&&cur.size==1?`${copie} ${copie==1?'copia':'copie'} al prezzo più basso: ${ngE(t,[...cur][0])}, spedizione esclusa`:''}</small></div>${ngPer(R,ok,cur)}`:'<p class="pzempty">Nessuna carta da cercare.</p>')+
     (R.ko.length?`<div class="pzmsg">Non riconosciute: ${esc(R.ko.join(', '))}</div>`:'')+
     (ok.length?`<h3 class="pzh">Disponibili</h3>${ok.map(ngRow).join('')}`:'')+(no.length?`<h3 class="pzh">Non trovate</h3>${no.map(ngRow).join('')}`:'');
 }
 function ngView(){
-  const D=Object.values(mzD()).filter(d=>d&&Array.isArray(d.cards)&&d.cards.length).sort((a,b)=>(b.id=='W')-(a.id=='W')||String(a.n).localeCompare(String(b.n))),x=NG.busy?'disabled':'';
+  const D=Object.values(mzD()).filter(d=>d&&Array.isArray(d.cards)&&d.cards.length).sort((a,b)=>(b.id=='W')-(a.id=='W')||String(a.n).localeCompare(String(b.n))),x=NG.busy?'disabled':'',on=ngFav().filter(f=>f.on).length;
   if(NG.src!='txt'&&!D.some(d=>d.id==NG.src))NG.src='txt';
   return `<div class="ngf">
-    <label>Negozio su CardTrader<input id="ngshop" value="${esc(ngShop())}" autocomplete="off" ${x}></label>
+    <div class="ngs"><small>Negozi preferiti: tocca per scegliere dove cercare</small>${ngFav().map((f,i)=>`<span class="ngt${f.on?' on':''}"><button data-ngt="${i}" aria-pressed="${!!f.on}" ${x}>${f.on?'✓ ':''}${esc(f.n)}</button><button data-ngx="${i}" aria-label="Togli ${esc(f.n)} dai preferiti" ${x}>✕</button></span>`).join('')}
+    <div class="row"><input id="ngnew" placeholder="Nome o link del profilo CardTrader" aria-label="Nuovo negozio" autocomplete="off" ${x}><button data-ng="add" ${x}>Aggiungi</button></div></div>
     <label>Cosa cercare<select id="ngsrc" ${x}><option value="txt">Carte scritte da me</option>${D.map(d=>`<option value="${esc(d.id)}" ${NG.src==d.id?'selected':''}>${esc(d.n)}</option>`).join('')}</select></label>
     ${NG.src=='txt'?`<textarea id="ngtxt" aria-label="Carte da cercare" placeholder="Una carta per riga, es.&#10;2 Sol Ring&#10;Fulmine" ${x}>${esc(NG.txt)}</textarea>`
       :`<label class="ngk"><input type="checkbox" id="ngmiss" ${NG.miss?'checked':''} ${x}> Solo le carte che non ho</label>`}
     <label class="ngk"><input type="checkbox" id="ngall" ${NG.all?'checked':''} ${x}> Tutte le stampe (più lento)</label>
-    <div class="row">${NG.busy?'<button data-ng="stop">Ferma</button>':'<button class="p" data-ng="go">Cerca nel negozio</button>'}</div>
+    <div class="row">${NG.busy?'<button data-ng="stop">Ferma</button>':`<button class="p" data-ng="go">${on>1?`Cerca in ${on} negozi`:'Cerca nel negozio'}</button>`}</div>
     </div><div class="pzmsg" id="ngp">${esc(NG.err||NG.msg)}</div><div id="ngr">${ngRes()}</div>`;
 }
-$('#prz').addEventListener('click',e=>{const b=e.target.closest('[data-ng]');if(!b)return;
+$('#prz').addEventListener('click',e=>{const c=e.target.closest('[data-ngt],[data-ngx]');
+  if(c&&!NG.busy){const t=c.dataset.ngt;if(t!=null)ngFav()[t].on=ngFav()[t].on?0:1;else ngFav().splice(+c.dataset.ngx,1);ngFavSave();NG.err='';pzRender();return}
+  const b=e.target.closest('[data-ng]');if(!b)return;
+  if(b.dataset.ng=='add'){ngAdd();return}
   if(b.dataset.ng=='go')ngGo();else{NG.stop=true;b.disabled=true;b.textContent='Mi fermo…'}});
 $('#prz').addEventListener('input',e=>{const t=e.target;
-  if(t.id=='ngshop')try{localStorage.setItem('libneg',t.value.trim())}catch(_){}
   if(t.id=='ngtxt')NG.txt=t.value});
+$('#prz').addEventListener('keydown',e=>{if(e.target.id=='ngnew'&&e.key=='Enter'){e.preventDefault();ngAdd()}});
 $('#prz').addEventListener('change',e=>{const t=e.target;
   if(t.id=='ngsrc'){NG.src=t.value;pzRender()}
   if(t.id=='ngmiss')NG.miss=t.checked;

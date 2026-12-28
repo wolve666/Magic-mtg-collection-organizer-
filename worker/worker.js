@@ -235,8 +235,9 @@ async function ctSet(env,ctx,sigla){
 }
 const ctNome=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 async function ctOfferte(env,ctx,bp,venditore){
-  const v=ctNome(venditore);if(!/^\d{1,10}$/.test(bp||''))throw new CtErr('Carta non valida',400);
-  if(v.length<3)throw new CtErr('Nome del negozio troppo corto',400);
+  /* Uno o più negozi separati da virgola: la richiesta a CardTrader è la stessa */
+  const vs=[...new Set(String(venditore||'').split(',').map(ctNome).filter(Boolean))].slice(0,20);if(!/^\d{1,10}$/.test(bp||''))throw new CtErr('Carta non valida',400);
+  if(!vs.length||vs.some(v=>v.length<3))throw new CtErr('Nome del negozio troppo corto',400);
   const d=await ctCache(ctx,'off-'+bp,21600,async()=>{
     const js=await Promise.all(['&language=it','&language=en','&foil=true'].map(f=>ctGet(env,`/marketplace/products?blueprint_id=${bp}${f}`)));
     const o=new Map();let pieno=false;
@@ -245,7 +246,7 @@ async function ctOfferte(env,ctx,bp,venditore){
         o.set(x.id,{u:u.username||'',q:x.quantity||0,b:x.bundle_size||1,p:z.cents!=null?z.cents:x.price_cents,v:z.currency||x.price_currency||'EUR',c:p.condition||'',l:p.mtg_language||'',f:p.mtg_foil?1:0,n:[p.signed&&'firmata',p.altered&&'alterata',x.graded&&'gradata'].filter(Boolean).join(', ')})})});
     return{pieno,o:[...o.values()].filter(x=>x.q>0&&x.p!=null)};
   });
-  return{pieno:d.pieno,offerte:d.o.filter(x=>ctNome(x.u).includes(v)).sort((a,b)=>a.p-b.p)};
+  return{pieno:d.pieno,offerte:d.o.filter(x=>{const n=ctNome(x.u);return vs.some(v=>n.includes(v))}).sort((a,b)=>a.p-b.p)};
 }
 
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
