@@ -27,7 +27,7 @@ function ngAdd(){
   if(!s)return;
   if(/^https?:/i.test(s)||ngN(s).length<3)NG.err='Scrivi il nome del negozio (almeno 3 lettere) o il link del suo profilo CardTrader.';
   else if(ngFav().length>=20)NG.err='Puoi tenere al massimo 20 negozi.';
-  else{const f=ngFav().find(x=>ngN(x.n)==ngN(s));if(f)f.on=1;else NGF.push({n:s.replace(/,/g,' '),on:1});ngFavSave()}
+  else{const f=ngFav().find(x=>ngN(x.n)==ngN(s));if(f){f.on=1;if(m)f.u=s}else NGF.push({n:s.replace(/,/g,' '),on:1,...(m?{u:s}:{})});ngFavSave()}
   pzRender();if(NG.err){const x=$('#ngnew');if(x)x.value=s}
 }
 
@@ -108,6 +108,17 @@ async function ngGo(){
 function ngProg(){const a=$('#ngp'),b=$('#ngr');if(a)a.textContent=NG.msg;if(b)b.innerHTML=ngRes()}
 /* Spesa per le copie che servono, dalle offerte più economiche; i lotti si comprano interi */
 function ngCost(r,s,pick){let k=r.c.q,t=0;for(const o of r.o){if(s&&!ngN(o.u).includes(ngN(s)))continue;if(k<=0)break;const b=o.b||1,n=Math.min(Math.ceil(k/b),Math.floor(o.q/b)||0);t+=n*o.p;k-=n*b;if(pick)o.k=n}return{t,got:r.c.q-Math.max(k,0)}}
+/* v3.31.0: l'API non dà tutte le offerte di un venditore, ma la pagina del negozio su CardTrader sì (ha un filtro per nome e uno
+   per wishlist, che però non si possono mettere nel link). Il tasto copia il nome della carta e apre il negozio: basta incollare. */
+const ngUrl=s=>{const f=ngFav().find(x=>ngN(x.n)==ngN(s));return 'https://www.cardtrader.com/it-IT/users/'+encodeURIComponent(f&&f.u||String(s).toLowerCase().replace(/[^a-z0-9_-]+/g,''))};
+const ngLinks=c=>`<div class="ngl">${NG.res.shops.map(s=>`<a href="${esc(ngUrl(s))}" target="_blank" rel="noopener" data-ngc="${esc(c.n.split(' // ')[0])}">Cerca da ${esc(s)} ↗</a>`).join('')}</div>`;
+/* La copia parte mentre la pagina è ancora attiva; se il browser la rifiuta uso il vecchio metodo */
+function ngCopy(t,ok){
+  const old=()=>{const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.append(x);x.select();let r=false;try{r=document.execCommand('copy')}catch(e){}x.remove();return r};
+  const fine=r=>ngToast(r?ok:'Copia non riuscita: scrivi il nome a mano.');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>fine(true),()=>fine(old()));else fine(old());
+}
+function ngToast(t){const e=$('#ngp');if(e&&!NG.busy)e.textContent=t;const n=$('#ngcm');if(n)n.textContent=t}
 /* v3.30.0: offerte scelte. o.k = quante volte prendo l'offerta (copie, o lotti se si vende a lotti); il totale conta solo queste */
 const ngMax=o=>Math.floor(o.q/(o.b||1));
 function ngPicked(R,s){let n=0,t=0,c=0;R.r.forEach(r=>{let q=0;r.o.forEach(o=>{if(o.k&&(!s||ngN(o.u).includes(ngN(s)))){q+=o.k*(o.b||1);t+=o.k*o.p}});if(q)c++;n+=q});return{n,t,c}}
@@ -123,8 +134,8 @@ function ngRow(r){
   const ri=NG.res.r.indexOf(r);
   const nm=`<b>${esc(r.c.it||r.c.n)}</b> <small>${r.c.q>1?`ne servono ${r.c.q}`:''}</small>`;
   if(r.o.length)return `<div class="ngc">${nm}${r.o.map((o,oi)=>`<div class="ngo${o.k?' on':''}"><span>${esc(o.s)}${o.num?' '+esc(o.num):''} · ${esc([o.c,String(o.l).toUpperCase(),o.f?'foil':'',o.n,o.b>1?`lotto da ${o.b}`:''].filter(Boolean).join(' · '))}<br><small>${o.q} ${o.q==1?'copia':'copie'} · <b>${esc(o.u)}</b> · <a class="pzcm" href="https://www.cardtrader.com/cards/${+o.id}" target="_blank" rel="noopener">CardTrader</a></small></span><div class="ngp"><b>${ngE(o.p,o.v)}</b>${ngMax(o)<1?'':o.k?`<div class="ngq"><button data-ngk="${ri},${oi},-1" aria-label="Una in meno">−</button><b>${o.k*(o.b||1)}</b><button data-ngk="${ri},${oi},1" aria-label="Una in più" ${o.k>=ngMax(o)?'disabled':''}>+</button></div>`:`<button class="ngsc" data-ngk="${ri},${oi},t">Scegli</button>`}</div></div>`).join('')}${r.err?`<small>Controllo incompleto: ${esc(r.err)}</small>`:''}</div>`;
-  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?`Non è tra le offerte più economiche: ${ngPl('il negozio potrebbe','i negozi potrebbero')} averla a un prezzo più alto`:ngPl('Nessuna offerta di questo negozio','Nessuna offerta di questi negozi')+(NG.res.all?'':' in questa stampa')+(NG.res.filt?' con questi filtri':'')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
-  return `<div class="ngc">${nm}<br><small>${esc(w)}</small></div>`;
+  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?`${ngPl('Il negozio','I negozi')} non ${ngPl('è','sono')} tra le offerte più economiche, le uniche che CardTrader passa all'app: guarda prezzo e copie sulla sua pagina`:ngPl('Nessuna offerta di questo negozio','Nessuna offerta di questi negozi')+(NG.res.all?'':' in questa stampa')+(NG.res.filt?' con questi filtri':'')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
+  return `<div class="ngc">${nm}<br><small>${esc(w)}</small>${ngLinks(r.c)}</div>`;
 }
 /* Con più negozi: quante carte ha ciascuno e quanto ho scelto lì */
 function ngPer(R,ok,cur){
@@ -137,7 +148,7 @@ function ngRes(){
   const ok=R.r.filter(r=>r.o.length),no=R.r.filter(r=>!r.o.length),cur=new Set(ok.flatMap(r=>r.o.map(o=>o.v))),p=ngPicked(R);
   return (R.n?`<div class="pztot"><small>${R.shops.length==1?esc(R.shops[0])+' su CardTrader':`In ${R.shops.length} negozi su CardTrader`}</small><b>${ok.length} su ${R.n}</b><small>${R.r.length<R.n?`Controllate ${R.r.length} carte su ${R.n}. `:ok.length?'Carte trovate. Tocca Scegli su quelle che ti interessano: il totale conta solo loro.':''}</small>${ok.length?'<button data-ng="min">Scegli tutte al prezzo più basso</button>':''}</div>${ngPer(R,ok,cur)}`:'<p class="pzempty">Nessuna carta da cercare.</p>')+
     (R.ko.length?`<div class="pzmsg">Non riconosciute: ${esc(R.ko.join(', '))}</div>`:'')+
-    (ok.length?`<h3 class="pzh">Disponibili</h3>${ok.map(ngRow).join('')}`:'')+(no.length?`<h3 class="pzh">Non trovate</h3>${no.map(ngRow).join('')}`:'')+
+    (ok.length?`<h3 class="pzh">Disponibili</h3>${ok.map(ngRow).join('')}`:'')+(no.length?`<h3 class="pzh">Da controllare nel negozio</h3><div class="ngh"><small>Il tasto sotto ogni carta ne copia il nome e apre il negozio su CardTrader: incollalo nel filtro per nome e vedi tutte le copie, con i prezzi.</small><details><summary>Controllarle tutte insieme</summary><ol><li>Copia la lista con il tasto qui sotto.</li><li>Su CardTrader crea una wishlist, premi Incolla testo e salvala.</li><li>Apri il negozio e scegli quella lista in Filtra per wishlist.</li></ol><div class="row"><button data-ng="cpl">Copia la lista (${no.length})</button><a class="ngw" href="https://www.cardtrader.com/it-IT/wishlists/new" target="_blank" rel="noopener">Nuova wishlist ↗</a></div></details><small id="ngcm" role="status"></small></div>${no.map(ngRow).join('')}`:'')+
     (p.n?`<div class="ngt0"><span><small>${p.c} ${p.c==1?'carta':'carte'}, ${p.n} ${p.n==1?'copia':'copie'} · spedizione esclusa</small><b>${cur.size==1?ngE(p.t,[...cur][0]):'Valute diverse'}</b></span><button data-ng="zero">Azzera</button></div>`:'');
 }
 function ngView(){
@@ -155,13 +166,16 @@ function ngView(){
     <div class="row">${NG.busy?'<button data-ng="stop">Ferma</button>':`<button class="p" data-ng="go">${on>1?`Cerca in ${on} negozi`:'Cerca nel negozio'}</button>`}</div>
     </div><div class="pzmsg" id="ngp">${esc(NG.err||NG.msg)}</div><div id="ngr">${ngRes()}</div>`;
 }
-$('#prz').addEventListener('click',e=>{const c=e.target.closest('[data-ngt],[data-ngx]');
+$('#prz').addEventListener('click',e=>{const cp=e.target.closest('[data-ngc]');
+  if(cp){ngCopy(cp.dataset.ngc,`"${cp.dataset.ngc}" copiato: incollalo nel filtro del negozio.`);return}
+  const c=e.target.closest('[data-ngt],[data-ngx]');
   if(c&&!NG.busy){const t=c.dataset.ngt;if(t!=null)ngFav()[t].on=ngFav()[t].on?0:1;else ngFav().splice(+c.dataset.ngx,1);ngFavSave();NG.err='';pzRender();return}
   const k=e.target.closest('[data-ngk]');if(k){ngPick(...k.dataset.ngk.split(','));return}
   const l=e.target.closest('[data-ngl]');
   if(l&&!NG.busy){const k=l.dataset.ngl;NGX.l=NGX.l.includes(k)?NGX.l.filter(y=>y!=k):[...NGX.l,k];ngXSave();return}
   const b=e.target.closest('[data-ng]');if(!b)return;
   if(b.dataset.ng=='add'){ngAdd();return}
+  if(b.dataset.ng=='cpl'){if(NG.res)ngCopy(NG.res.r.filter(r=>!r.o.length).map(r=>`${r.c.q} ${r.c.n}`).join('\n'),'Lista copiata: incollala nella wishlist di CardTrader.');return}
   if(b.dataset.ng=='min'||b.dataset.ng=='zero'){if(!NG.res)return;NG.res.r.forEach(r=>{r.o.forEach(o=>o.k=0);if(b.dataset.ng=='min')ngCost(r,'',true)});ngProg();return}
   if(b.dataset.ng=='go')ngGo();else{NG.stop=true;b.disabled=true;b.textContent='Mi fermo…'}});
 $('#prz').addEventListener('input',e=>{const t=e.target;

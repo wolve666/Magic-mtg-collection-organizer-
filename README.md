@@ -281,6 +281,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.31 | Ricerca nei negozi: per le carte non visibili, link alla pagina del negozio con il nome già copiato |
 | 3.30 | Ricerca nei negozi: scegli offerte e quantità, il totale conta solo quelle |
 | 3.29 | Ricerca nei negozi: filtro per lingua e foil / non foil |
 | 3.28 | Negozi preferiti: lista gestita da te, ricerca in uno, in alcuni o in tutti insieme; prezzi salvati in modo stabile, senza riscaricarli a ogni apertura |
