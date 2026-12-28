@@ -47,6 +47,7 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 - Importazione del CSV di UrzaGatherer, esportazione e importazione di backup in JSON.
 
 ### Scansiona (v3.8 – 3.9)
+- **v3.32 · Immagine (veloce), solo su telefono**: la carta si riconosce dal disegno mentre la inquadri, senza foto e senza IA. Una piccola rete neurale nostra trova i bordi, la carta viene raddrizzata e confrontata con un archivio di tutte le carte (circa 17 MB, scaricato la prima volta e aggiornato da solo). La carta entra subito in coda; numero, sigla e lingua si leggono in sottofondo per scegliere la stampa, e se non bastano la riga resta "da controllare". Gli altri modi di lettura restano nel menu; su PC questo modo non c'è.
 - Fotocamera posteriore con la sagoma della carta: in **Raffica** la lettura parte da sola quando la carta è ferma (vibrazione a ogni carta letta), in manuale con il tasto.
 - Il testo si legge **sul telefono** con Tesseract.js (gratuito; al primo uso scarica il lettore, poi resta sul dispositivo). Legge solo due piccole zone: la riga in basso con **sigla, numero e lingua** e, per le carte vecchie, il **nome**.
 - Stampa esatta da Scryfall (anche nella lingua letta, con il nome italiano); dal solo nome propone le stampe possibili da scegliere con un tocco.
@@ -222,6 +223,9 @@ La configurazione web di Firebase non è un segreto: i dati sono protetti dalle 
 | `collezione.js` | Collezione, filtri, selezione multipla, importazione, anteprima 3D, pannelli |
 | `ricerca.js` | ricerca per stampa |
 | `scan.js` | Scansiona: fotocamera, lettura del testo, coda di conferma |
+| `scanv.js` | Scansiona dall'immagine (solo telefono): archivio, riconoscimento, scelta della stampa |
+| `visione.js`, `rete.bin` | bordi della carta (rete neurale), impronta dell'immagine e confronto |
+| `strumenti/` | creazione dell'archivio delle carte, lanciata ogni settimana da GitHub (ramo `archivio`) |
 | `etichette.js` | loghi e separatori per le scatole |
 | `cloud.js` | sincronizzazione Firebase e backup |
 | `ui.js` | tema, installazione, avvio |
@@ -281,6 +285,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.32 | Scansione dall'immagine sul telefono: molto più veloce, con rete neurale nostra e archivio di tutte le carte |
 | 3.31 | Ricerca nei negozi: per le carte non visibili, link alla pagina del negozio con il nome già copiato |
 | 3.30 | Ricerca nei negozi: scegli offerte e quantità, il totale conta solo quelle |
 | 3.29 | Ricerca nei negozi: filtro per lingua e foil / non foil |

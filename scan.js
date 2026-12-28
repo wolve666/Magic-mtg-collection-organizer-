@@ -1,4 +1,4 @@
-/* Libreria Carte - scan.js (v3.17) */
+/* Libreria Carte - scan.js (v3.32) */
 /* Scansione a raffica: fotocamera a tutto schermo, lettura del testo sul telefono (Tesseract.js), controllo incrociato
    nome/numero, IA con la foto della carta quando il testo non basta (Worker /vedi), stampa esatta da Scryfall, coda di conferma.
    Calibrazione: le correzioni fatte in coda vengono imparate (libscanlr) e, se attiva, ogni lettura finisce in un registro esportabile. */
@@ -38,13 +38,20 @@ async function scStart(){
     const tr=SC.st.getVideoTracks()[0],cp=tr.getCapabilities?tr.getCapabilities():{};
     $('#sctor').style.display=cp.torch?'':'none';SC.torch=false;
     if(cp.focusMode&&cp.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    SC.on=true;SC.prev=null;SC.armed=true;SC.cap=null;SC.stable=0;scMsg('Preparo il lettore di testo…');
-    scOcr().then(()=>{if(SC.on)scMsg(SC.burst?'Inquadra una carta e tienila ferma':'Inquadra una carta e premi il tasto')}).catch(e=>scMsg(esc(e.message),'bad'));
+    SC.on=true;SC.prev=null;SC.armed=true;SC.cap=null;SC.stable=0;
+    if(SC.mode=='v'){scVis();scLoop();return}
+    scMsg('Preparo il lettore di testo…');scOcr().then(()=>{if(SC.on)scMsg(SC.burst?'Inquadra una carta e tienila ferma':'Inquadra una carta e premi il tasto')}).catch(e=>scMsg(esc(e.message),'bad'));
     scLoop();
   }catch(e){
     SC.st=null;$('#scoff').style.display='flex';
     scMsg(e&&e.name=='NotAllowedError'?'Permesso della fotocamera negato: abilitalo nelle impostazioni del browser':'Fotocamera non disponibile','bad');
   }
+}
+/* Modo "Immagine": prepara rete e archivio; se non riesce (per esempio senza rete la prima volta) si passa alla lettura del testo */
+async function scVis(){
+  svReset();if(!SV.A)scMsg('Preparo il riconoscimento…');
+  try{await svPronto();if(SC.on&&SC.mode=='v')scMsg(SC.burst?'Passa le carte una dopo l’altra dentro la sagoma':'Inquadra una carta e premi il tasto');scOcr().catch(()=>{})}
+  catch(e){if(!SC.on||SC.mode!='v')return;SC.mode='a';$('#scmode').value='a';$('#scam').dataset.m='a';scMsg('Archivio delle carte non disponibile: uso la lettura del testo','warn');scOcr().catch(()=>{})}
 }
 function scFs(on){
   try{const d=document;
@@ -95,6 +102,7 @@ const scDiff=(a,b)=>{if(!a||!b||a.length!=b.length)return 255;let s=0;for(let i=
 function scLoop(){
   clearTimeout(SC.tm);if(!SC.on)return;
   SC.tm=setTimeout(async()=>{
+    if(SC.mode=='v'){if(document.visibilityState=='visible'&&!$('#shScq').classList.contains('on'))try{svGiro()}catch(e){scMsg('Errore: '+esc(e.message||e),'bad')}scLoop();return}
     if(SC.burst&&!SC.busy&&SC.ocr&&document.visibilityState=='visible'){
       const R=scRect();
       if(R){const s=scSig(R),d=scDiff(s,SC.prev);SC.prev=s;
@@ -103,7 +111,7 @@ function scLoop(){
         if(SC.armed&&SC.stable>=2){SC.armed=false;SC.cap=s;await scShot(true)}}
     }
     scLoop();
-  },350);
+  },SC.mode=='v'?40:350);
 }
 /* Lettura delle zone */
 function scParse(t){
@@ -298,8 +306,9 @@ $('#scql').onchange=e=>{const t=e.target;if(t.dataset.a=='b'&&SC.q[+t.dataset.i]
 $('#scall').onclick=()=>{const v=posNorm($('#scbox').value);$('#scbox').value=v;SC.q.forEach(x=>x.b=v);scSave();scDraw()};
 $('#scclr').onclick=()=>{if(!SC.q.length)return;if($('#scclr').dataset.c!='1'){$('#scclr').dataset.c='1';$('#scclr').textContent='Tocca ancora per svuotare';setTimeout(()=>{$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'},2500);return}
   SC.q=[];scSave();scDraw();$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'};
-$('#scok').onclick=()=>{
+$('#scok').onclick=async()=>{
   const m=$('#scmsg');
+  if(typeof SV!='undefined'&&SV.jobs){m.style.color='';m.textContent='Finisco di leggere le ultime edizioni…';await SV.cda}
   if(SC.q.some(x=>x.alts)){m.style.color='var(--warn)';m.textContent='Scegli prima la stampa delle carte gialle.';return}
   let n=0;db.info=db.info||{};db.sn=db.sn||{};
   SC.q.forEach(x=>{
@@ -354,11 +363,16 @@ $('#sclz').onclick=async()=>{
   b.dataset.c='';b.textContent='Azzera';SC.lr={set:{},nm:{}};scLrSave();try{await scTx('readwrite',o=>o.clear())}catch(e){}scCalN();
 };
 $('#scx').onclick=()=>{if(H&&H.state&&H.state.t=='scn'&&history.length>1)history.back();else go('home')};
-$('#scsh').onclick=()=>{if(!SC.on)return scStart();SC.armed=false;scShot(false)};
+$('#scsh').onclick=()=>{if(!SC.on)return scStart();if(SC.mode=='v')return svScatta();SC.armed=false;scShot(false)};
 $('#scfo').onclick=()=>{SC.foil=!SC.foil;$('#scfo').classList.toggle('on',SC.foil)};
 $('#scbu').onclick=()=>{SC.burst=!SC.burst;$('#scbu').classList.toggle('on',SC.burst);$('#scsh').classList.toggle('burst',SC.burst);try{localStorage.setItem('libscanbu',SC.burst?'1':'0')}catch(e){}
   if(SC.on)scMsg(SC.burst?'Raffica: scatta da sola quando la carta è ferma':'Manuale: premi il tasto per leggere')};
-$('#scmode').onchange=e=>{SC.mode=e.target.value;$('#scam').dataset.m=SC.mode;try{localStorage.setItem('libscanmd',SC.mode)}catch(_){}};
+$('#scmode').onchange=e=>{SC.mode=e.target.value;$('#scam').dataset.m=SC.mode;try{localStorage.setItem('libscanmd',SC.mode)}catch(_){}
+  if(!SC.on)return;if(SC.mode=='v')scVis();else{svBordo(null);scOcr().catch(()=>{});scMsg('Inquadra una carta e tienila ferma')}};
+/* La scansione dall'immagine c'è solo sul telefono, dove diventa quella di partenza la prima volta */
+(()=>{const o=$('#scmode option[value=v]');
+  if(!svTel()){if(o)o.remove();if(SC.mode=='v')SC.mode='a';return}
+  try{if(!localStorage.getItem('libscanv')){SC.mode='v';localStorage.setItem('libscanv','1');localStorage.setItem('libscanmd','v')}}catch(e){}})();
 $('#scgo').onclick=scStart;
 $('#scsc').onchange=e=>{SC.sc=e.target.value;try{localStorage.setItem('libscansc',SC.sc)}catch(_){}scMsg(SC.sc?'Scansiono solo: '+esc(scScName()):'Scansiono tutte le espansioni')};
 $('#sctor').onclick=()=>{const t=SC.st&&SC.st.getVideoTracks()[0];if(!t)return;SC.torch=!SC.torch;t.applyConstraints({advanced:[{torch:SC.torch}]}).catch(()=>{});$('#sctor').classList.toggle('on',SC.torch)};
