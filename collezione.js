@@ -71,7 +71,7 @@ async function enrich(){
         db.info[ik(c)]={t:cat(m.type_line),i:im?im.small:''};db.sn[m.set.toUpperCase()]=m.set_name}
       else db.info[ik(c)]={t:'Non classificata',i:''};
     });
-    save();await new Promise(z=>setTimeout(z,120));
+    save();await new Promise(z=>setTimeout(z,550));  /* Scryfall: massimo 2 elenchi al secondo */
   }
   $('#prog').textContent=uniq.length?'Categorie e anteprime aggiornate.':'';
 }

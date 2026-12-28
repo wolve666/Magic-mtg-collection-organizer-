@@ -281,7 +281,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
-| 3.28 | Negozi preferiti: lista gestita da te, ricerca in uno, in alcuni o in tutti insieme |
+| 3.28 | Negozi preferiti: lista gestita da te, ricerca in uno, in alcuni o in tutti insieme; prezzi salvati in modo stabile, senza riscaricarli a ogni apertura |
 | 3.27 | Prezzi, vista Negozio: quantità e prezzi di un solo venditore CardTrader per carte scelte, mazzi e wishlist |
 | 3.18 | Mazzi: vista per costo di mana, riga di riepilogo con legalità, cartelle e ricerca; simboli di mana e set da Scryfall |
 | 3.17 | Scansiona a tutto schermo, lettura migliore con controllo incrociato e IA, calibrazione con correzioni imparate e registro esportabile |

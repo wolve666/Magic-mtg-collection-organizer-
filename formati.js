@@ -49,7 +49,7 @@ function fmProd(j,t){
 }
 /* Scryfall /cards/collection: 75 carte per richiesta, con la stessa coda di sf() */
 async function fmPost(ids){
-  const w=mzT-Date.now();mzT=Math.max(Date.now(),mzT)+110;if(w>0)await new Promise(z=>setTimeout(z,w));
+  await sfWait('/cards/collection');
   try{const r=await fetch('https://api.scryfall.com/cards/collection',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({identifiers:ids})});return r.ok?await r.json():null}catch(e){return null}
 }
 async function fmLoad(names){

@@ -81,7 +81,7 @@ async function ngOne(c,shop){
         if(j.pieno)r.full=true;
         j.offerte.forEach(o=>r.o.push({...o,s:x.s.toUpperCase(),num:x.u,id}));
         /* ogni richiesta ne vale tre per CardTrader, che ne accetta 10 al secondo */
-        const w=350-(Date.now()-t);if(w>0)await new Promise(z=>setTimeout(z,w));
+        const w=350-(Date.now()-t);if(w>0&&!j.cache)await new Promise(z=>setTimeout(z,w));
       }
     }
   }catch(e){if(e.fatal)throw e;r.err=e.message}
