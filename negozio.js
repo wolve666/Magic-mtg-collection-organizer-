@@ -14,6 +14,11 @@ function ngFav(){
   return NGF;
 }
 function ngFavSave(){try{localStorage.setItem('libnegs',JSON.stringify(NGF))}catch(e){}}
+/* Filtri: lingue scelte (nessuna = tutte) e foil ('' tutte, '1' solo foil, '0' solo non foil) */
+const NGL=[['it','Italiano'],['en','Inglese'],['jp','Giapponese'],['de','Tedesco'],['fr','Francese'],['es','Spagnolo'],['pt','Portoghese']];
+const NGX={l:[],f:''};
+try{const o=JSON.parse(localStorage.getItem('libnegx'))||{};NGX.l=NGL.map(x=>x[0]).filter(x=>(o.l||[]).includes(x));NGX.f=['1','0'].includes(o.f)?o.f:''}catch(e){}
+function ngXSave(){NG.res=null;NG.err='';try{localStorage.setItem('libnegx',JSON.stringify(NGX))}catch(e){}pzRender()}
 /* Accetta il nome oppure il link del profilo CardTrader */
 function ngAdd(){
   const i=$('#ngnew');let s=(i&&i.value||'').trim();const m=s.match(/\/users\/([^\/?#\s]+)/i);
@@ -77,11 +82,11 @@ async function ngOne(c,shop){
       const ids=(await ngSet(x.s)).carte[x.i]||[];
       for(const id of ids){
         if(NG.stop){r.err='Ricerca fermata';break}
-        r.known=true;const t=Date.now(),j=await ngW(`/negozio/offerte?id=${id}&venditore=${encodeURIComponent(shop)}`);
+        r.known=true;const t=Date.now(),j=await ngW(`/negozio/offerte?id=${id}&venditore=${encodeURIComponent(shop)}&lingue=${NGX.l.join(',')}&foil=${NGX.f}`);
         if(j.pieno)r.full=true;
         j.offerte.forEach(o=>r.o.push({...o,s:x.s.toUpperCase(),num:x.u,id}));
-        /* ogni richiesta ne vale tre per CardTrader, che ne accetta 10 al secondo */
-        const w=350-(Date.now()-t);if(w>0&&!j.cache)await new Promise(z=>setTimeout(z,w));
+        /* ogni richiesta ne vale più d'una per CardTrader, che ne accetta 10 al secondo */
+        const w=(j.nuove||0)*115-(Date.now()-t);if(w>0)await new Promise(z=>setTimeout(z,w));
       }
     }
   }catch(e){if(e.fatal)throw e;r.err=e.message}
@@ -93,7 +98,7 @@ async function ngGo(){
   if(!shops.length){NG.err='Scegli almeno un negozio.';pzRender();return}
   if(NG.src=='txt'&&!NG.txt.trim()){NG.err='Scrivi almeno una carta.';pzRender();return}
   NG.busy=true;NG.stop=false;NG.msg='Preparo la ricerca…';pzRender();
-  const R={shops,all:NG.all,r:[],ko:[],n:0};
+  const R={shops,filt:!!(NGX.l.length||NGX.f),all:NG.all,r:[],ko:[],n:0};
   try{
     const{cs,ko}=await ngCards();R.ko=ko;R.n=cs.length;NG.res=R;
     for(const c of cs){if(NG.stop)break;NG.msg=`Cerco ${shops.length==1?'da '+shops[0]:'in '+shops.length+' negozi'}… ${R.r.length+1}/${cs.length}`;ngProg();R.r.push(await ngOne(c,shop));ngProg()}
@@ -107,7 +112,7 @@ const ngPl=(a,b)=>NG.res&&NG.res.shops.length>1?b:a;
 function ngRow(r){
   const nm=`<b>${esc(r.c.it||r.c.n)}</b> <small>${r.c.q>1?`ne servono ${r.c.q}`:''}</small>`;
   if(r.o.length)return `<div class="ngc">${nm}${r.o.map(o=>`<div class="ngo"><span>${esc(o.s)}${o.num?' '+esc(o.num):''} · ${esc([o.c,String(o.l).toUpperCase(),o.f?'foil':'',o.n,o.b>1?`lotto da ${o.b}`:''].filter(Boolean).join(' · '))}<br><small>${o.q} ${o.q==1?'copia':'copie'} · <b>${esc(o.u)}</b> · <a class="pzcm" href="https://www.cardtrader.com/cards/${+o.id}" target="_blank" rel="noopener">CardTrader</a></small></span><b>${ngE(o.p,o.v)}</b></div>`).join('')}${r.err?`<small>Controllo incompleto: ${esc(r.err)}</small>`:''}</div>`;
-  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?`Non è tra le offerte più economiche: ${ngPl('il negozio potrebbe','i negozi potrebbero')} averla a un prezzo più alto`:ngPl('Nessuna offerta di questo negozio','Nessuna offerta di questi negozi')+(NG.res.all?'':' in questa stampa')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
+  const w=r.err?'Controllo incompleto: '+r.err:!r.known?'Stampa non trovata su CardTrader':r.full?`Non è tra le offerte più economiche: ${ngPl('il negozio potrebbe','i negozi potrebbero')} averla a un prezzo più alto`:ngPl('Nessuna offerta di questo negozio','Nessuna offerta di questi negozi')+(NG.res.all?'':' in questa stampa')+(NG.res.filt?' con questi filtri':'')+(r.cut?` (controllate le ${NGMAX} stampe più economiche)`:'');
   return `<div class="ngc">${nm}<br><small>${esc(w)}</small></div>`;
 }
 /* Con più negozi: quante carte ha ciascuno e quanto costa comprarle tutte lì */
@@ -133,12 +138,16 @@ function ngView(){
     <label>Cosa cercare<select id="ngsrc" ${x}><option value="txt">Carte scritte da me</option>${D.map(d=>`<option value="${esc(d.id)}" ${NG.src==d.id?'selected':''}>${esc(d.n)}</option>`).join('')}</select></label>
     ${NG.src=='txt'?`<textarea id="ngtxt" aria-label="Carte da cercare" placeholder="Una carta per riga, es.&#10;2 Sol Ring&#10;Fulmine" ${x}>${esc(NG.txt)}</textarea>`
       :`<label class="ngk"><input type="checkbox" id="ngmiss" ${NG.miss?'checked':''} ${x}> Solo le carte che non ho</label>`}
+    <div class="ngs"><small>Lingua${NGX.l.length?'':': tutte'}</small>${NGL.map(([k,n])=>{const s=NGX.l.includes(k);return `<span class="ngt${s?' on':''}"><button data-ngl="${k}" aria-pressed="${s}" ${x}>${s?'✓ ':''}${n}</button></span>`}).join('')}</div>
+    <label>Foil<select id="ngfoil" ${x}>${[['','Foil e non foil'],['0','Solo non foil'],['1','Solo foil']].map(([k,n])=>`<option value="${k}" ${NGX.f==k?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="ngk"><input type="checkbox" id="ngall" ${NG.all?'checked':''} ${x}> Tutte le stampe (più lento)</label>
     <div class="row">${NG.busy?'<button data-ng="stop">Ferma</button>':`<button class="p" data-ng="go">${on>1?`Cerca in ${on} negozi`:'Cerca nel negozio'}</button>`}</div>
     </div><div class="pzmsg" id="ngp">${esc(NG.err||NG.msg)}</div><div id="ngr">${ngRes()}</div>`;
 }
 $('#prz').addEventListener('click',e=>{const c=e.target.closest('[data-ngt],[data-ngx]');
   if(c&&!NG.busy){const t=c.dataset.ngt;if(t!=null)ngFav()[t].on=ngFav()[t].on?0:1;else ngFav().splice(+c.dataset.ngx,1);ngFavSave();NG.err='';pzRender();return}
+  const l=e.target.closest('[data-ngl]');
+  if(l&&!NG.busy){const k=l.dataset.ngl;NGX.l=NGX.l.includes(k)?NGX.l.filter(y=>y!=k):[...NGX.l,k];ngXSave();return}
   const b=e.target.closest('[data-ng]');if(!b)return;
   if(b.dataset.ng=='add'){ngAdd();return}
   if(b.dataset.ng=='go')ngGo();else{NG.stop=true;b.disabled=true;b.textContent='Mi fermo…'}});
@@ -147,5 +156,6 @@ $('#prz').addEventListener('input',e=>{const t=e.target;
 $('#prz').addEventListener('keydown',e=>{if(e.target.id=='ngnew'&&e.key=='Enter'){e.preventDefault();ngAdd()}});
 $('#prz').addEventListener('change',e=>{const t=e.target;
   if(t.id=='ngsrc'){NG.src=t.value;pzRender()}
+  if(t.id=='ngfoil'){NGX.f=t.value;ngXSave()}
   if(t.id=='ngmiss')NG.miss=t.checked;
   if(t.id=='ngall')NG.all=t.checked});

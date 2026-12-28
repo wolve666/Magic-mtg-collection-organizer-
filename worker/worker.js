@@ -234,21 +234,31 @@ async function ctSet(env,ctx,sigla){
   return{trovata:true,carte};
 }
 const ctNome=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-async function ctOfferte(env,ctx,bp,venditore){
+async function ctOfferte(env,ctx,bp,venditore,lingue,foil){
   /* Uno o più negozi separati da virgola: la richiesta a CardTrader è la stessa */
   const vs=[...new Set(String(venditore||'').split(',').map(ctNome).filter(Boolean))].slice(0,20);if(!/^\d{1,10}$/.test(bp||''))throw new CtErr('Carta non valida',400);
   if(!vs.length||vs.some(v=>v.length<3))throw new CtErr('Nome del negozio troppo corto',400);
-  /* CardTrader rinnova queste offerte al massimo ogni 24 ore: le tengo 12 ore. L'app rallenta solo quando la risposta non era in cache */
-  let cache=true;
-  const d=await ctCache(ctx,'off-'+bp,43200,async()=>{cache=false;
-    const js=await Promise.all(['&language=it','&language=en','&foil=true'].map(f=>ctGet(env,`/marketplace/products?blueprint_id=${bp}${f}`)));
-    const o=new Map();let pieno=false;
-    js.forEach(j=>{const l=(j&&j[bp])||[];if(l.length>=CT_TAGLIO)pieno=true;
-      l.forEach(x=>{const u=x.user||{},p=x.properties_hash||{},z=x.price||{};if(x.on_vacation||u.on_vacation)return;
-        o.set(x.id,{u:u.username||'',q:x.quantity||0,b:x.bundle_size||1,p:z.cents!=null?z.cents:x.price_cents,v:z.currency||x.price_currency||'EUR',c:p.condition||'',l:p.mtg_language||'',f:p.mtg_foil?1:0,n:[p.signed&&'firmata',p.altered&&'alterata',x.graded&&'gradata'].filter(Boolean).join(', ')})})});
-    return{pieno,o:[...o.values()].filter(x=>x.q>0&&x.p!=null)};
-  });
-  return{cache,pieno:d.pieno,offerte:d.o.filter(x=>{const n=ctNome(x.u);return vs.some(v=>n.includes(v))}).sort((a,b)=>a.p-b.p)};
+  /* Filtri v3.29.0: chiedere a CardTrader solo le lingue (e il foil) che servono fa vedere offerte che altrimenti
+     resterebbero fuori dalle più economiche. foil=false non è affidabile: il non foil lo filtro qui. */
+  const ls=[...new Set(String(lingue||'').toLowerCase().split(',').filter(x=>/^[a-z]{2}(-[a-z]{2})?$/.test(x)))].slice(0,8),b=ls.length?ls:['it','en'];
+  const F='&foil=true',L=l=>'&language='+l,qs=[];
+  if(foil!=='1')b.forEach(l=>qs.push(L(l)));
+  if(foil!=='1'&&!ls.length)qs.push('');  /* tutte le lingue */
+  if(foil==='1'||(foil!=='0'&&ls.length))b.forEach(l=>qs.push(L(l)+F));
+  if(foil!=='0'&&!ls.length)qs.push(F);
+  /* CardTrader rinnova queste offerte al massimo ogni 24 ore: le tengo 12 ore. "nuove" = richieste fatte ora, l'app rallenta in base a quelle */
+  let nuove=0,pieno=false;const o=new Map();
+  const una=q=>ctCache(ctx,'off-'+bp+q.replace(/&/g,'-'),43200,async()=>{nuove++;
+    const j=await ctGet(env,`/marketplace/products?blueprint_id=${bp}${q}`),l=(j&&j[bp])||[];
+    return{pieno:l.length>=CT_TAGLIO,o:l.map(x=>{const u=x.user||{},p=x.properties_hash||{},z=x.price||{};
+      return x.on_vacation||u.on_vacation?null:{i:x.id,u:u.username||'',q:x.quantity||0,b:x.bundle_size||1,p:z.cents!=null?z.cents:x.price_cents,v:z.currency||x.price_currency||'EUR',c:p.condition||'',l:p.mtg_language||'',f:p.mtg_foil?1:0,n:[p.signed&&'firmata',p.altered&&'alterata',x.graded&&'gradata'].filter(Boolean).join(', ')}}).filter(x=>x&&x.q>0&&x.p!=null)}});
+  /* al massimo 10 richieste al secondo: a gruppi di 5 */
+  for(let i=0;i<qs.length;i+=5){
+    if(i&&nuove)await new Promise(z=>setTimeout(z,600));
+    (await Promise.all(qs.slice(i,i+5).map(una))).forEach(d=>{if(d.pieno)pieno=true;d.o.forEach(x=>o.set(x.i,x))});
+  }
+  const ok=x=>{const n=ctNome(x.u);return vs.some(v=>n.includes(v))&&(!ls.length||ls.includes(x.l.toLowerCase()))&&(foil==='1'?x.f:foil==='0'?!x.f:true)};
+  return{nuove,cache:!nuove,pieno,offerte:[...o.values()].filter(ok).sort((a,b)=>a.p-b.p)};
 }
 
 const risposta=(req,body,status,extra)=>new Response(body,{status,headers:{'Content-Type':'application/json; charset=utf-8',...cors(req),...(extra||{})}});
@@ -292,7 +302,7 @@ export default{
       if(req.method==='GET'&&/^\/negozio\/(set|offerte)\/?$/.test(u.pathname)){
         const o=req.headers.get('Origin')||'';
         if(!ORIGINI.some(x=>o===x||o.startsWith(x+':')))return risposta(req,JSON.stringify({errore:'Origine non ammessa'}),403);
-        try{const P=u.searchParams;return risposta(req,JSON.stringify(u.pathname.includes('/set')?await ctSet(env,ctx,P.get('sigla')):await ctOfferte(env,ctx,P.get('id'),P.get('venditore'))),200)}
+        try{const P=u.searchParams;return risposta(req,JSON.stringify(u.pathname.includes('/set')?await ctSet(env,ctx,P.get('sigla')):await ctOfferte(env,ctx,P.get('id'),P.get('venditore'),P.get('lingue'),P.get('foil'))),200)}
         catch(e){return risposta(req,JSON.stringify({errore:e instanceof CtErr?e.message:'CardTrader non risponde'}),e.st||502)}
       }
       return risposta(req,JSON.stringify({ok:true,servizio:'Libreria Carte - combo'}),u.pathname==='/'?200:404);
