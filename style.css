@@ -1007,3 +1007,12 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .ppcm1{display:flex;gap:3mm;flex:1 1 80mm}
 .ppcm1>div:last-child{display:flex;flex-direction:column;gap:1mm;min-width:0}
 .ppcm1>div>b{font-size:4.2mm}
+/* v3.27.0: Prezzi, vista Negozio */
+.ngf{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.ngf label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.ngf label.ngk{flex-direction:row;align-items:center;gap:8px}
+.ngf textarea{min-height:92px}
+.ngc{padding:9px 4px;border-bottom:1px solid var(--border)}
+.ngc>small{color:var(--muted)}
+.ngo{display:flex;justify-content:space-between;gap:10px;padding:5px 0 0 10px;font-size:14px}
+.ngo span{min-width:0}.ngo>b{flex:none}

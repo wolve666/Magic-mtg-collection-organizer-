@@ -28,6 +28,13 @@ Consumi indicativi: Costruisci circa 150-250 neuroni, Completa circa 100, Spiega
 
 Ricopia il nuovo `worker.js` (Edit code → incolla → Deploy). Consumi indicativi: Nuove carte e Riordina circa 100-150 neuroni, Racconta circa 80, Commento del mazzo circa 150.
 
+## Prezzi di un negozio da CardTrader (dalla v3.27.0)
+
+1. Su CardTrader, nelle impostazioni del tuo profilo, copia il token API.
+2. Cloudflare → Worker `libreria-combo` → **Settings** → **Variables and Secrets** → **Add**: tipo **Secret**, nome `CARDTRADER_TOKEN`, valore il token → **Deploy**.
+
+Usa il tipo **Secret**: una variabile di testo verrebbe cancellata alla prossima pubblicazione da GitHub. Il token non va mai scritto nel repository. Il Worker fa solo letture (`/negozio/set` e `/negozio/offerte`), mai acquisti. Per ogni stampa CardTrader restituisce solo le offerte più economiche, quindi un negozio più caro può non comparire: l'app lo segnala.
+
 ## Note
 
 - Il Worker accetta solo l'app su `wolve666.github.io` (e `localhost` per le prove). Se un giorno l'app cambia indirizzo, aggiungilo in `ORIGINI` in cima al file.
