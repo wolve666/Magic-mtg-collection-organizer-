@@ -1,4 +1,4 @@
-/* Libreria Carte - scan.js (v3.34) */
+/* Libreria Carte - scan.js (v3.35) */
 /* Scansione a raffica: fotocamera a tutto schermo, lettura del testo sul telefono (Tesseract.js), controllo incrociato
    nome/numero, IA con la foto della carta quando il testo non basta (Worker /vedi), stampa esatta da Scryfall, coda di conferma.
    Calibrazione: le correzioni fatte in coda vengono imparate (libscanlr) e, se attiva, ogni lettura finisce in un registro esportabile. */
@@ -67,7 +67,7 @@ function scFs(on){
   }catch(e){}
 }
 /* Mentre si lavora sulla coda (telefono) fotocamera, torcia e riconoscimento sono spenti; ripartono quando si chiude */
-function scPausa(){SC.era=!!SC.st||!!SC.avv&&SC.avv==SC.gen;SC.pausa=true;scStop()}
+function scPausa(){SC.era=!!SC.st||!!SC.avv&&SC.avv==SC.gen;SC.pausa=true;svParti();scStop()}
 function scRiprendi(){if(!SC.pausa)return;SC.pausa=false;scGrandeVia();SC.q.forEach(x=>{if(x.ed){x.ed=false;SC.vecchia=true}});if(SC.era&&curTab=='scn'&&document.visibilityState=='visible')scStart(true)}
 function scStop(leave){
   if(leave)scFs(false);
@@ -121,7 +121,7 @@ function scLoop(){
         if(SC.armed&&SC.stable>=2){SC.armed=false;SC.cap=s;await scShot(true)}}
     }
     scLoop();
-  },SC.mode=='v'?Math.max(SV.calma?120:40,SV.ms/3):350);   /* più calma quando non c'è niente di nuovo: scalda meno */
+  },SC.mode=='v'?Math.max(SV.calma?130:40,SV.ms/3):350);   /* più calma quando non c'è niente di nuovo: scalda meno */
 }
 /* Lettura delle zone */
 function scParse(t){
@@ -266,7 +266,7 @@ async function scResolve(r,nm){
 const scOwn=it=>db.cards.filter(c=>c.sid==it.sid||((c.set||'').toUpperCase()==it.set&&String(c.num||'')==String(it.num)&&key(c.name)==key(it.name)));
 /* Ogni copia letta si somma alla riga con stessa stampa, foil e scatola (le carte da controllare si uniscono per nome) */
 function scPush(it,f=SC.foil,b=$('#scbox').value.trim()){
-  const same=x=>!!x.f==!!f&&(x.b||'')==b&&(it.alts?x.alts&&x.name==it.name:!x.alts&&x.sid==it.sid);
+  const same=x=>!!x.f==!!f&&(x.b||'')==b&&(it.alts?x.alts&&x.name==it.name:!x.alts&&x.sid==it.sid&&x.lang==it.lang);
   let x=SC.q.find(same);
   if(x){x.q++;if(it.lid)(x.lids=x.lids||[]).push(it.lid)}
   else{x={...it,k:Date.now()+Math.random(),q:1,f:!!f,b,lids:it.lid?[it.lid]:[]};delete x.out;delete x.lid;SC.q.push(x)}
@@ -294,7 +294,7 @@ function scRiga(x,own){
     <button class="scx" data-a="x" aria-label="Scarta">✕</button>
     <div class="scac"><button data-a="e" aria-label="Carta sbagliata: correggi" title="Carta sbagliata? Correggi">✎</button><button class="f${x.f?' on':''}" data-a="f" aria-label="Foil">✦</button><button data-a="m" aria-label="Una in meno">−</button><b>${x.q}</b><button data-a="p" aria-label="Una in più">+</button><input data-a="b" value="${esc(x.b||'')}" placeholder="Box" aria-label="Scatola"></div>
     ${x.ed?`<div class="scfix"><input data-a="en" placeholder="Nome giusto (italiano o inglese)" value="${esc(x.rd&&x.rd.nm||'')}" enterkeyhint="search"><button class="p" data-a="eg">Cerca</button><button data-a="ec" aria-label="Chiudi la correzione">Annulla</button></div>`:''}
-    ${x.alts?`<div class="scal"><small>Quale stampa? Tocca quella uguale alla tua</small><div class="scals">${x.alts.map((a,j)=>`<button data-a="s" data-j="${j}" title="${esc(a.sn)}"><span class="scaf">${scFoto(a.img)}</span><span>${ssi(a.set)} ${esc(a.set)} #${esc(a.num)}</span><small>${esc(a.sn||'')}</small></button>`).join('')}</div></div>`:''}</div>`;
+    ${x.alts||x.ed&&x.altre?`<div class="scal"><small>${x.alts?'Quale stampa? Tocca quella uguale alla tua':'Oppure scegli un’altra stampa'}</small><div class="scals">${(x.alts||x.altre).map((a,j)=>`<button data-a="s" data-j="${j}" title="${esc(a.sn)}"><span class="scaf">${scFoto(a.img)}</span><span>${ssi(a.set)} ${esc(a.set)} #${esc(a.num)}</span><small>${esc(a.sn||'')}</small></button>`).join('')}</div></div>`:''}</div>`;
 }
 const scEl=x=>$('#scql').querySelector(`.scit[data-k="${x.k}"]`);
 /* Aggiorna una riga sola; se la carta non è più in coda la toglie */
@@ -363,7 +363,7 @@ $('#scql').onclick=e=>{
   if(b.dataset.a!='ec')scChiudiEd(x);   /* una sola casella di correzione aperta alla volta */
   ({ec:()=>x.ed=false,f:()=>x.f=!x.f,p:()=>x.q++,m:()=>{if(--x.q<1){SC.q.splice(i,1);scLogUpd(x.lids,{del:1})}},x:()=>{SC.q.splice(i,1);scLogUpd(x.lids,{del:1})},
     e:()=>{x.ed=!x.ed;if(x.ed)setTimeout(()=>{const r=scEl(x),n=r&&r.querySelector('input[data-a=en]');if(n){n.focus();n.select()}},50)},
-    s:()=>{const a=x.alts[+b.dataset.j];Object.assign(x,a);x.s='ok';delete x.alts;scLearn(x,x.lnm?'nome':'stampa');delete x.lnm;
+    s:()=>{const a=(x.alts||x.altre)[+b.dataset.j],it=x.lg=='it'||x.lang=='it';if(x.alts)x.altre=x.alts.slice(0,12);Object.assign(x,a);x.s='ok';x.ed=false;delete x.alts;delete x.lg;if(it)svItaliana(x);scLearn(x,x.lnm?'nome':'stampa');delete x.lnm;
       const d=SC.q.find(y=>y!==x&&!y.alts&&y.sid==x.sid&&!!y.f==!!x.f&&(y.b||'')==(x.b||''));if(d){d.q+=x.q;d.lids=(d.lids||[]).concat(x.lids||[]);SC.q.splice(i,1);scUna(d)}}})[b.dataset.a]();
   scSave();scUna(x);
 };
