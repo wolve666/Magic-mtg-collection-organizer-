@@ -3,6 +3,7 @@
    Scarica da Scryfall solo le immagini che non sono già in cache. */
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import readline from 'node:readline';
 import {Readable} from 'node:stream';
 import {createRequire} from 'node:module';
@@ -14,10 +15,14 @@ fs.mkdirSync(CACHE,{recursive:true});fs.mkdirSync(OUT,{recursive:true});
 
 /* 1. Elenco di tutte le stampe (una riga = una carta) */
 const bulk=await(await fetch('https://api.scryfall.com/bulk-data',{headers:H})).json();
-const voce=bulk.data.find(b=>b.type=='default_cards'),dl=await fetch(voce.download_uri,{headers:H});
-if(!dl.ok)throw new Error('Elenco carte: http '+dl.status);
+const voce=(bulk.data||[]).find(b=>b.type=='default_cards')||{},campi=Object.keys(voce).filter(k=>/download_uri$/.test(k)&&voce[k]);
+console.log('Elenco carte:',JSON.stringify(voce));
+const dove=voce[campi.find(k=>/jsonl/.test(k))||campi[0]];if(!dove)throw new Error('Scryfall non indica da dove scaricare l’elenco delle carte');
+const dl=await fetch(dove,{headers:H});if(!dl.ok)throw new Error('Elenco carte: http '+dl.status);
+/* Il file può essere JSON (una carta per riga) o JSONL, anche compresso */
+const tutto=Buffer.from(await dl.arrayBuffer()),gz=tutto[0]==0x1f&&tutto[1]==0x8b,corpo=Readable.from((function*(){for(let i=0;i<tutto.length;i+=1<<20)yield tutto.subarray(i,i+(1<<20))})());
 const carte=[];let lette=0;
-for await(let r of readline.createInterface({input:Readable.fromWeb(dl.body),crlfDelay:Infinity})){
+for await(let r of readline.createInterface({input:gz?corpo.pipe(zlib.createGunzip()):corpo,crlfDelay:Infinity})){
   r=r.trim().replace(/,$/,'');if(r[0]!='{')continue;lette++;const x=JSON.parse(r);
   if(x.digital||x.oversized||x.layout=='art_series'||x.set_type=='memorabilia'||x.image_status=='missing'||x.image_status=='placeholder')continue;
   const f=x.image_uris?x:x.card_faces&&x.card_faces.find(k=>k.image_uris);if(!f)continue;
