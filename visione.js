@@ -3,7 +3,7 @@
    1. trova i bordi della carta vicino alla sagoma; 2. la raddrizza; 3. ne ricava un'impronta (direzione dei contorni, zona per zona);
    4. la confronta con le impronte delle immagini di Scryfall. Usato dalla prova in prova-scan.html, la scansione dell'app non lo usa ancora. */
 const VS=(()=>{
-  const W=96,H=136,C=8,CX=W/C,CY=H/C,B=9,D=CX*CY*B;
+  const VER=1,W=96,H=136,C=8,CX=W/C,CY=H/C,B=9,D=CX*CY*B;
   /* Peso delle zone: conta soprattutto l'illustrazione, poco il testo delle regole (cambia tra italiano e inglese) */
   const PESO=new Float32Array(CX*CY);
   for(let y=0;y<CY;y++)for(let x=0;x<CX;x++){const v=(y+.5)/CY;PESO[y*CX+x]=v<.11?.8:v<.56?1.5:v<.63?.7:v<.92?.45:.3}
@@ -140,6 +140,6 @@ const VS=(()=>{
     return{i:R.i,s:R.s,dist:R.s-d,eg,q:R.q};
   }
   const intero=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
-  return{W,H,D,grigi,raddrizza,impronta,compatta,archivio,cerca,quadri,riconosci,intero};
+  return{VER,W,H,D,grigi,raddrizza,impronta,compatta,archivio,cerca,quadri,riconosci,intero};
 })();
 if(typeof module!='undefined')module.exports=VS;

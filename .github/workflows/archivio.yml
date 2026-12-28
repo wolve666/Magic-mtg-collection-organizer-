@@ -1,0 +1,42 @@
+name: Archivio immagini per la scansione
+
+# Crea le impronte di tutte le carte (strumenti/) e le mette nel ramo "archivio", che contiene solo quelle.
+# Ogni settimana aggiunge le carte nuove; le immagini già viste restano in cache e non si riscaricano.
+on:
+  push:
+    branches: [main]
+    paths: ['strumenti/**', '.github/workflows/archivio.yml']
+  schedule:
+    - cron: '20 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: archivio
+
+jobs:
+  archivio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: cache-imp
+          key: imp-${{ github.run_id }}
+          restore-keys: imp-
+      - run: npm install --no-save --prefix strumenti sharp@0.34 && pip install --quiet --break-system-packages numpy
+      - run: node --max-old-space-size=6000 strumenti/archivio.mjs cache-imp uscita
+      - run: python3 strumenti/comprimi.py uscita
+      - name: Pubblico nel ramo archivio
+        run: |
+          cd uscita
+          git init -q -b archivio
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Archivio del $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" archivio
