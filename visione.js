@@ -1,7 +1,8 @@
 /* Libreria Carte - visione.js */
 /* Riconoscimento della carta dall'immagine, tutto sul telefono e senza IA:
-   1. trova i bordi della carta vicino alla sagoma; 2. la raddrizza; 3. ne ricava un'impronta (direzione dei contorni, zona per zona);
-   4. la confronta con le impronte delle immagini di Scryfall. Usato dalla prova in prova-scan.html, la scansione dell'app non lo usa ancora. */
+   1. una piccola rete neurale trova i quattro angoli; 2. la raddrizza; 3. ne ricava un'impronta (direzione dei contorni, zona per zona);
+   4. la confronta con l'archivio delle immagini di Scryfall (strumenti/). Lo usano scanv.js e strumenti/archivio.mjs:
+   se cambiano raddrizza o impronta va alzato VER, così l'archivio si ricalcola. */
 const VS=(()=>{
   const VER=1,W=96,H=136,C=8,CX=W/C,CY=H/C,B=9,D=CX*CY*B;
   /* Peso delle zone: conta soprattutto l'illustrazione, poco il testo delle regole (cambia tra italiano e inglese) */
@@ -60,65 +61,8 @@ const VS=(()=>{
     return o;
   }
 
-  /* Bordi della carta: per ogni lato cerca, vicino alla sagoma, le rette con il salto di luce più forte e più continuo */
-  function lati(g,q){
-    const{d,w,h}=g,out=[],cx=(q[0][0]+q[2][0])/2,cy=(q[0][1]+q[2][1])/2,lato=q[1][0]-q[0][0];
-    const px=(x,y)=>d[Math.min(h-1,Math.max(0,Math.round(y)))*w+Math.min(w-1,Math.max(0,Math.round(x)))];
-    for(let s=0;s<4;s++){
-      const[ax,ay]=q[s],[bx,by]=q[(s+1)%4],L=Math.hypot(bx-ax,by-ay);
-      let nx=(by-ay)/L,ny=-(bx-ax)/L;if(nx*(ax-cx)+ny*(ay-cy)<0){nx=-nx;ny=-ny}   /* verso l'esterno */
-      const R=Math.round(lato*.13),N=28,G=new Float32Array(N*(2*R+1));
-      for(let i=0;i<N;i++){
-        const t=.07+.86*i/(N-1),x=ax+(bx-ax)*t,y=ay+(by-ay)*t;
-        for(let r=-R;r<=R;r++)G[i*(2*R+1)+r+R]=Math.min(40,Math.abs(px(x+nx*(r+1.5),y+ny*(r+1.5))-px(x+nx*(r-1.5),y+ny*(r-1.5))));
-      }
-      const c=[],st=Math.round(R*.75);
-      for(let a=-R;a<=R;a++)for(let b=Math.max(-R,a-st);b<=Math.min(R,a+st);b++){
-        let v=0,k=0;for(let i=0;i<N;i++){const e=G[i*(2*R+1)+Math.round(a+(b-a)*i/(N-1))+R];v+=e;if(e>7)k++}
-        c.push([v/N*(.3+k/N),a,b]);
-      }
-      c.sort((x,y)=>y[0]-x[0]);
-      const top=[];
-      for(const e of c){if(top.length>=3||e[0]<c[0][0]*.45)break;if(top.every(f=>Math.abs(f[1]-e[1])+Math.abs(f[2]-e[2])>6))top.push(e)}
-      out.push(top.map(([v,a,b])=>{   /* a e b valgono al 7% e al 93% del lato */
-        const k=(b-a)/.86,a0=a-k*.07,b0=a0+k;return{v,p:[ax+nx*a0,ay+ny*a0],r:[bx+nx*b0,by+ny*b0]}}));
-    }
-    return out;
-  }
-  function incrocio(a,b){
-    const[x1,y1]=a.p,[x2,y2]=a.r,[x3,y3]=b.p,[x4,y4]=b.r,k=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(k)<1e-6)return null;
-    const m=x1*y2-y1*x2,n=x3*y4-y3*x4;return[(m*(x3-x4)-(x1-x2)*n)/k,(m*(y3-y4)-(y1-y2)*n)/k];
-  }
-  /* Quadrilateri plausibili come carta, dal più probabile; in coda la sagoma così com'è */
-  function quadri(g,q,max){
-    const l=lati(g,q),o=[],best=l.map(x=>x[0]?x[0].v:1);
-    for(const a of l[0])for(const b of l[1])for(const c of l[2])for(const d of l[3]){
-      const k=[incrocio(d,a),incrocio(a,b),incrocio(b,c),incrocio(c,d)];if(k.some(p=>!p))continue;
-      const L=(i,j)=>Math.hypot(k[i][0]-k[j][0],k[i][1]-k[j][1]),w=(L(0,1)+L(2,3))/2,h=(L(1,2)+L(3,0))/2,r=w/h;
-      if(r<.64||r>.8)continue;
-      const esterno=(w*h)/((q[1][0]-q[0][0])*(q[3][1]-q[0][1]));   /* a parità di forza vince il bordo più esterno */
-      o.push({q:k,v:a.v/best[0]+b.v/best[1]+c.v/best[2]+d.v/best[3]+1.2*esterno-9*Math.abs(r-.716)});
-    }
-    o.sort((x,y)=>y.v-x.v);
-    return o.slice(0,max||8).map(x=>x.q).concat([q]);
-  }
-
-  /* Archivio di impronte: si toglie la media (la cornice uguale per tutte) e si tiene un byte per valore */
-  const SC=700;
-  function archivio(meta,raw){   /* raw: Int8Array n×D delle impronte grezze (valore×SC) */
-    const n=meta.length,med=new Float32Array(D),m=new Int8Array(n*D);
-    for(let i=0;i<n;i++)for(let j=0;j<D;j++)med[j]+=raw[i*D+j]/n;
-    const v=new Float32Array(D);
-    for(let i=0;i<n;i++){let s=0;for(let j=0;j<D;j++){v[j]=raw[i*D+j]-(n>=20?med[j]:0);s+=v[j]*v[j]}s=SC/Math.sqrt(s||1);for(let j=0;j<D;j++)m[i*D+j]=Math.max(-127,Math.min(127,Math.round(v[j]*s)))}
-    return{n,meta,m,med:n>=20?med:null};
-  }
-  const compatta=f=>{const o=new Int8Array(D);for(let i=0;i<D;i++)o[i]=Math.min(127,Math.round(f[i]*SC));return o};
-  function cerca(A,f){
-    const q=new Float32Array(D);let s=0;for(let j=0;j<D;j++){q[j]=f[j]*SC-(A.med?A.med[j]:0);s+=q[j]*q[j]}s=1/Math.sqrt(s||1)/SC;for(let j=0;j<D;j++)q[j]*=s;
-    const r=new Float32Array(A.n),m=A.m;
-    for(let i=0,p=0;i<A.n;i++){let t=0;for(let j=0;j<D;j+=4,p+=4)t+=q[j]*m[p]+q[j+1]*m[p+1]+q[j+2]*m[p+2]+q[j+3]*m[p+3];r[i]=t}
-    return r;
-  }
+  /* Un byte per valore: formato con cui strumenti/archivio.mjs salva le impronte intere */
+  const compatta=f=>{const o=new Int8Array(D);for(let i=0;i<D;i++)o[i]=Math.min(127,Math.round(f[i]*700));return o};
   /* Poca luce: allarga i grigi tra il 2% più scuro e il 2% più chiaro */
   function schiarisci(g){
     const h=new Uint32Array(256),n=g.d.length;for(let i=0;i<n;i++)h[g.d[i]|0]++;
@@ -126,20 +70,97 @@ const VS=(()=>{
     const k=255/Math.max(30,b-a);if(k<1.15)return g;
     const o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=Math.max(0,Math.min(255,(g.d[i]-a)*k));return{d:o,w:g.w,h:g.h};
   }
-  /* Dal fotogramma alla carta. Ritorna la migliore, il distacco dalla prima con illustrazione diversa e le stampe con la stessa illustrazione */
-  function riconosci(A,g,sagoma){
-    let R=null;g=schiarisci(g);
-    for(const q of quadri(g,sagoma,8)){
-      const p=cerca(A,impronta(raddrizza(g,q)));let b=0;for(let i=1;i<A.n;i++)if(p[i]>p[b])b=i;
-      if(!R||p[b]>R.s)R={i:b,s:p[b],p,q};
+
+  /* Rete neurale nostra (rete.bin, addestrata su carte e foto generate al computer): dice se c'è una carta e dove sono i 4 angoli.
+     Entra un'immagine RW×RH con la sagoma al centro e un margine attorno pari a MRG volte la larghezza della sagoma. */
+  const RW=96,RH=128,MRG=.22;
+  function rete(buf){   /* intestazione JSON (lunghezza in 4 byte), poi per ogni strato: scale e bias float32, pesi int8 */
+    const n=new DataView(buf).getUint32(0,true),L=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o={};let p=4+n;
+    for(const[k,ci,co,ks,st]of L){
+      const f=new Float32Array(buf.slice(p,p+co*8));p+=co*8;const q=new Int8Array(buf,p,ci*co*ks*ks),w=new Float32Array(q.length),m=ci*ks*ks;p+=q.length;
+      for(let i=0;i<w.length;i++)w[i]=q[i]*f[(i/m)|0];
+      o[k]={ci,co,ks,st,w,b:f.subarray(co)};
     }
-    if(!R)return null;
-    const ill=A.meta[R.i].ill;let d=-1;const eg=[];
-    for(let i=0;i<A.n;i++){if(ill&&A.meta[i].ill==ill){if(i!=R.i)eg.push(i)}else if(i!=R.i&&R.p[i]>d)d=R.p[i]}
-    eg.sort((a,b)=>R.p[b]-R.p[a]);
-    return{i:R.i,s:R.s,dist:R.s-d,eg,q:R.q};
+    return o;
+  }
+  function conv(x,l,relu){   /* x: {d,c,h,w}, canali uno dopo l'altro */
+    const{ci,co,ks,st,w,b}=l,H=x.h/st,W=x.w/st,o=new Float32Array(co*H*W),X=x.d,iw=x.w,ih=x.h,HW=H*W,IHW=iw*ih;
+    for(let c=0;c<co;c++){
+      const O=c*HW;for(let i=0;i<HW;i++)o[O+i]=b[c];
+      for(let i=0;i<ci;i++){const I=i*IHW;
+        if(ks==1){const v=w[c*ci+i];for(let j=0;j<HW;j++)o[O+j]+=v*X[I+j];continue}
+        const k=(c*ci+i)*9,k0=w[k],k1=w[k+1],k2=w[k+2],k3=w[k+3],k4=w[k+4],k5=w[k+5],k6=w[k+6],k7=w[k+7],k8=w[k+8];
+        for(let y=0;y<H;y++){
+          const Y=y*st,r=I+Y*iw,u=Y>0,z=Y<ih-1,q=O+y*W;
+          for(let t=0;t<W;t++){
+            const T=t*st,a=r+T;let v=k4*X[a];const s=T>0,e=T<iw-1;
+            if(s)v+=k3*X[a-1];if(e)v+=k5*X[a+1];
+            if(u){v+=k1*X[a-iw];if(s)v+=k0*X[a-iw-1];if(e)v+=k2*X[a-iw+1]}
+            if(z){v+=k7*X[a+iw];if(s)v+=k6*X[a+iw-1];if(e)v+=k8*X[a+iw+1]}
+            o[q+t]+=v;
+          }
+        }
+      }
+      if(relu)for(let i=0;i<HW;i++)if(o[O+i]<0)o[O+i]=0;
+    }
+    return{d:o,c:co,h:H,w:W};
+  }
+  function piu2(a,b){   /* a + b ingrandita due volte */
+    for(let c=0,i=0;c<a.c;c++)for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++,i++)a.d[i]+=b.d[(c*b.h+(y>>1))*b.w+(x>>1)];return a;
+  }
+  /* g: ritaglio di lato multiplo di RW×RH. Ritorna {p: probabilità che ci sia una carta, q: angoli nelle misure di g} */
+  function trova(R,g){
+    const f=g.w/RW,x=new Float32Array(RW*RH);let m=0,s=0;
+    for(let y=0,i=0;y<RH;y++)for(let t=0;t<RW;t++,i++){let v=0;for(let a=0;a<f;a++)for(let b=0;b<f;b++)v+=g.d[(y*f+a)*g.w+t*f+b];x[i]=v/f/f;m+=x[i]}
+    m/=x.length;for(const v of x)s+=(v-m)*(v-m);s=Math.sqrt(s/x.length)+8;for(let i=0;i<x.length;i++)x[i]=(x[i]-m)/s;
+    const x1=conv({d:x,c:1,h:RH,w:RW},R.c1,1),x2=conv(conv(x1,R.c2,1),R.c2b,1),x3=conv(conv(x2,R.c3,1),R.c3b,1),x4=conv(conv(x3,R.c4,1),R.c4b,1);
+    let p=R.p.b[0];for(let c=0,n=x4.h*x4.w;c<x4.c;c++){let v=-1e9;for(let i=0;i<n;i++)v=Math.max(v,x4.d[c*n+i]);p+=v*R.p.w[c]}
+    const u=conv(piu2(conv(x3,R.l3),conv(x4,R.l4)),R.o3,1),h=conv(conv(piu2(conv(x2,R.l2),u),R.o2,1),R.h),n=h.h*h.w,q=[];
+    for(let c=0;c<4;c++){
+      let v=-1e9,X=0,Y=0,S=0;for(let i=0;i<n;i++)v=Math.max(v,h.d[c*n+i]);
+      for(let i=0;i<n;i++){const e=Math.exp(h.d[c*n+i]-v);S+=e;X+=e*(i%h.w+.5);Y+=e*(((i/h.w)|0)+.5)}
+      q.push([X/S*4*f,Y/S*4*f]);
+    }
+    return{p:1/(1+Math.exp(-p)),q};
+  }
+  /* Il quadrilatero ha proporzioni e angoli da carta? */
+  function valido(q){
+    const l=i=>Math.hypot(q[i][0]-q[(i+1)%4][0],q[i][1]-q[(i+1)%4][1]),r=(l(0)+l(2))/(l(1)+l(3));if(!(r>.58&&r<.86))return false;
+    for(let i=0;i<4;i++){const a=q[(i+3)%4],b=q[i],c=q[(i+1)%4],u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]];if(Math.abs((u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))>.34)return false}
+    return true;
+  }
+  /* Quadrilatero allargato o stretto attorno al centro */
+  function scala(q,kx,ky){
+    const P=(u,v)=>[0,1].map(i=>q[0][i]*(1-u)*(1-v)+q[1][i]*u*(1-v)+q[2][i]*u*v+q[3][i]*(1-u)*v),a=.5-kx/2,b=.5+kx/2,c=.5-ky/2,d=.5+ky/2;
+    return[P(a,c),P(b,c),P(b,d),P(a,d)];
+  }
+
+  /* Archivio ridotto (strumenti/comprimi.py): media e base per ridurre l'impronta a K numeri, poi un byte per numero */
+  function apri(info,base,imp){
+    const{d,k,n}=info,med=new Float32Array(base,0,d),q=new Int16Array(base,d*4,d*k),B=new Float32Array(q.length);for(let i=0;i<q.length;i++)B[i]=q[i]/32767;
+    return{k,n,med,B,m:new Int8Array(imp)};
+  }
+  function riduci(A,f){
+    const{k,med,B}=A,x=new Float32Array(D),o=new Float32Array(k);for(let j=0;j<D;j++)x[j]=f[j]*700-med[j];
+    let s=0;for(let i=0,p=0;i<k;i++){let t=0;for(let j=0;j<D;j++)t+=x[j]*B[p++];o[i]=t;s+=t*t}
+    s=1/Math.sqrt(s||1);for(let i=0;i<k;i++)o[i]*=s;return o;
+  }
+  /* Somiglianza (0-1 circa) con ogni riga dell'archivio */
+  function cerca(A,v,scala){
+    const{k,n,m}=A,r=new Float32Array(n),z=1/scala;
+    for(let i=0,p=0;i<n;i++){let t=0;for(let j=0;j<k;j+=4,p+=4)t+=v[j]*m[p]+v[j+1]*m[p+1]+v[j+2]*m[p+2]+v[j+3]*m[p+3];r[i]=t*z}
+    return r;
+  }
+  /* Zona [x,y,w,h] (frazioni della carta) raddrizzata a larghezza L: serve a leggere numero e sigla */
+  function zona(g,q,[x,y,w,h],L){
+    const m=omografia(q),A=Math.round(L*h*88/(w*63)),o=new Float32Array(L*A),{d,w:gw,h:gh}=g;
+    for(let r=0,i=0;r<A;r++)for(let c=0;c<L;c++,i++){
+      const u=(x+w*(c+.5)/L)*W,v=(y+h*(r+.5)/A)*H,z=m[6]*u+m[7]*v+1,X=Math.max(0,Math.min(gw-1.001,(m[0]*u+m[1]*v+m[2])/z-.5)),Y=Math.max(0,Math.min(gh-1.001,(m[3]*u+m[4]*v+m[5])/z-.5)),a=X|0,b=Y|0,fx=X-a,fy=Y-b,p=b*gw+a;
+      o[i]=(d[p]*(1-fx)+d[p+1]*fx)*(1-fy)+(d[p+gw]*(1-fx)+d[p+gw+1]*fx)*fy;
+    }
+    return{d:o,w:L,h:A};
   }
   const intero=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
-  return{VER,W,H,D,grigi,raddrizza,impronta,compatta,archivio,cerca,quadri,riconosci,intero};
+  return{VER,W,H,D,RW,RH,MRG,grigi,schiarisci,raddrizza,impronta,compatta,rete,trova,valido,scala,apri,riduci,cerca,zona,intero};
 })();
 if(typeof module!='undefined')module.exports=VS;

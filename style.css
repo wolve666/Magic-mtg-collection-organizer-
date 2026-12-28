@@ -577,7 +577,9 @@ body:has(#shSp.on) .mzmain{padding-right:440px}
 .scz b{position:absolute;left:-2px;font-size:11px;font-weight:600;color:var(--onac);background:var(--ac);padding:1px 6px;border-radius:4px;white-space:nowrap}
 .scz.zi{left:3%;width:94%;top:89.5%;height:9.5%}.scz.zi b{bottom:calc(100% + 3px)}
 .scz.zn{left:5%;width:74%;top:3%;height:7.5%}.scz.zn b{top:calc(100% + 3px)}
-.scam[data-m=n] .zn,.scam[data-m=o] .zi{display:none}
+.scam[data-m=n] .zn,.scam[data-m=o] .zi,.scam[data-m=v] .scz{display:none}
+.scvb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scvb polygon{fill:#6fd39a1a;stroke:#6fd39a;stroke-width:4;stroke-linejoin:round}
 .scrd{position:absolute;left:10px;right:10px;bottom:136px;padding:7px 10px;border-radius:10px;background:#000b;color:#f4ede8;font-size:13px;min-height:34px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .scrd:empty{display:none}
 .scrd .chip{padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--softt);font-weight:600;font-size:12px}
