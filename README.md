@@ -48,6 +48,7 @@ Funziona nel browser e si installa come app su Android e su PC. I dati restano s
 
 ### Scansiona (v3.8 – 3.9)
 - **v3.33 · Destinazione**: dalla coda le carte vanno in **Collezione**, nella **Wishlist generale**, in un **nuovo mazzo** o in un mazzo o bozza che c'è già (per i mazzi si può aggiungerle anche alla collezione). Se Scryfall non risponde restano in coda.
+- **v3.34 · Coda**: aprendo la coda sul telefono la fotocamera si ferma e riparte alla chiusura. Le stampe da scegliere hanno l'immagine; toccando la carta la vedi in grande. Le lingue sono solo italiano e inglese.
 - **v3.32 · Immagine (veloce), solo su telefono**: la carta si riconosce dal disegno mentre la inquadri, senza foto e senza IA. Una piccola rete neurale nostra trova i bordi, la carta viene raddrizzata e confrontata con un archivio di tutte le carte (circa 17 MB, scaricato la prima volta e aggiornato da solo). La carta entra subito in coda; numero, sigla e lingua si leggono in sottofondo per scegliere la stampa, e se non bastano la riga resta "da controllare". Gli altri modi di lettura restano nel menu; su PC questo modo non c'è.
 - Fotocamera posteriore con la sagoma della carta: in **Raffica** la lettura parte da sola quando la carta è ferma (vibrazione a ogni carta letta), in manuale con il tasto.
 - Il testo si legge **sul telefono** con Tesseract.js (gratuito; al primo uso scarica il lettore, poi resta sul dispositivo). Legge solo due piccole zone: la riga in basso con **sigla, numero e lingua** e, per le carte vecchie, il **nome**.
@@ -286,6 +287,7 @@ Se cambiano le **icone**, su Android e su PC serve disinstallare e reinstallare 
 | 2.3 | Collezione compatta con pannelli a scomparsa |
 | 2.4 | sfondi decorativi per pagina |
 | 2.5 – 2.5.1 | swipe tra le schede e animazioni di passaggio più pulite |
+| 3.34 | Coda delle scansioni leggera anche con centinaia di carte, fotocamera in pausa mentre ci lavori, immagini delle stampe da scegliere, solo italiano e inglese |
 | 3.33 | Dalla scansione direttamente in un mazzo nuovo o esistente, o nella wishlist |
 | 3.32 | Scansione dall'immagine sul telefono: molto più veloce, con rete neurale nostra e archivio di tutte le carte |
 | 3.31 | Ricerca nei negozi: per le carte non visibili, link alla pagina del negozio con il nome già copiato |

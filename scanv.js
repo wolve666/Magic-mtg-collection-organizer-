@@ -114,28 +114,30 @@ function svScegli(l,r){
 function svRifinisci(x,l,img,L){
   SV.jobs++;const t0=Date.now(),riga=x.k;
   SV.cda=SV.cda.then(async()=>{
-    let r={};
+    let r={},tm;
     if(img)try{
       const w=await scOcr();await w.setParameters({tessedit_char_whitelist:SCWL,tessedit_pageseg_mode:'6'});
-      const{data}=await w.recognize(img);L.inf=(data&&data.text||'').trim();r=scParse(L.inf);if(r.set&&SC.lr.set[r.set])r.set=SC.lr.set[r.set];
+      const{data}=await Promise.race([w.recognize(img),new Promise((_,no)=>tm=setTimeout(()=>{try{w.terminate()}catch(e){}SC.ocr=SC.ocrP=null;no(new Error('lettore fermo'))},20000))]);L.inf=(data&&data.text||'').trim();r=scParse(L.inf);if(r.set&&SC.lr.set[r.set])r.set=SC.lr.set[r.set];
     }catch(e){L.ocrerr=String(e.message||e)}
+    clearTimeout(tm);
     L.r={...r};
     const f=svScegli(l,r),it=svCarta(f);if(it.out)return;
-    if(r.lang&&r.lang!='en'&&!it.alts){const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/${r.lang}`);if(c)Object.assign(it,scIt(c,r.lang));else it.lang=r.lang}
-    const y=SC.q.find(o=>o.k===riga);if(!y||y.sid!=x.sid&&!y.alts)return;      /* nel frattempo tolta o corretta a mano */
+    if(r.lang=='it'&&!it.alts){const c=await sf(`/cards/${it.set.toLowerCase()}/${encodeURIComponent(it.num)}/it`);if(c)Object.assign(it,scIt(c));else it.lang='it'}
+    const y=SC.q.find(o=>o.k===riga);if(!y||y.ed||y.sid!=x.sid&&!y.alts)return;      /* nel frattempo tolta o corretta a mano */
     L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};
     if(it.sid==y.sid&&!!it.alts==!!y.alts){return}
     if(it.alts&&y.alts&&it.alts.length==y.alts.length)return;
-    const foil=SC.foil,box=$('#scbox').value;if(--y.q<1)SC.q.splice(SC.q.indexOf(y),1);y.lids=(y.lids||[]).filter(i=>i!=L.id);
-    SC.foil=x.f;$('#scbox').value=x.b;const n=scPush({...it,lid:L.id,rd:{set:r.set||'',nm:''}});SC.foil=foil;$('#scbox').value=box;
+    const rd={set:r.set||'',nm:''},pari=SC.q.some(o=>o!==y&&!!o.f==!!y.f&&(o.b||'')==(y.b||'')&&(it.alts?o.alts&&o.name==it.name:!o.alts&&o.sid==it.sid));let n=y;
+    if(y.q<2&&!pari){delete y.alts;Object.assign(y,it,{rd});scSave();scUna(y)}      /* resta al suo posto nella lista */
+    else{if(--y.q<1)SC.q.splice(SC.q.indexOf(y),1);y.lids=(y.lids||[]).filter(i=>i!=L.id);scUna(y);n=scPush({...it,lid:L.id,rd},y.f,y.b||'')}
     if(SV.ult===L.id)scAdded(n,'');
-  }).catch(()=>{}).then(()=>{L.ms2=Date.now()-t0;if(SC.cal)scLog(L);SV.jobs--});
+  }).catch(()=>{}).then(()=>{L.ms2=Date.now()-t0;if(SC.cal){const{img:_,...v}=L;scLogUpd([L.id],v)}SV.jobs--});
 }
 function svAggiungi(V,dubbio){
   const{F,c,q}=V,t=Date.now(),L={id:t+'-'+Math.random().toString(36).slice(2,6),t:new Date(t).toISOString(),md:'v',auto:!dubbio,sim:+c.s.toFixed(3),dist:+c.d.toFixed(3),ms:SV.ms};
   const l=svStampe(c),it=svCarta(l);if(SC.cal)L.img={card:scJpg(F.R,[0,0,1,1],360,.6)};
   if(dubbio&&!it.alts){it.s='dub';it.alts=[{...it}]}
-  const rd={set:'',nm:''};L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};
+  const rd={set:'',nm:''};L.res={set:it.set,num:it.num,name:it.name,lang:it.lang,s:it.s,via:'immagine'};if(SC.cal)scLog({...L});   /* subito nel registro: la lettura della riga in basso si aggiunge dopo */
   try{const fl=$('#scfl');fl.style.opacity=.35;setTimeout(()=>fl.style.opacity=0,90)}catch(e){}
   if(it.out){SC.pend={...it,lid:L.id,rd};try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
     scMsg(`<b>${esc(it.name)}</b> (${esc(it.set)}) non è in: ${esc(scScName())} <button class="sctg" id="scforce">Aggiungi comunque</button>`,'warn');return}
@@ -146,10 +148,10 @@ function svAggiungi(V,dubbio){
 function svGiro(){
   if(!SV.A||!SV.R)return;
   const t=performance.now(),V=svVedi();SV.ms=Math.round(performance.now()-t);if(!V)return;
-  const ok=V.c&&svBuono(V.c);svBordo(ok?V.q.map(V.F.vid):null);
-  if(!V.c||V.c.s<.33){if(++SV.via>=3)SV.done='';SV.key='';return}   /* sagoma vuota */
+  const ok=V.c&&svBuono(V.c);svBordo(ok?V.q.map(V.F.vid):null);SV.calma=false;
+  if(!V.c||V.c.s<.33){if(++SV.via>=3){SV.calma=true;if(performance.now()>(SV.tieni||0))SV.done=''}SV.key='';return}   /* sagoma vuota */
   SV.via=0;if(!ok){if(++SV.no>=6)SV.done='';SV.key='';return}   /* coperta a lungo dalla mano: la prossima uguale è un'altra copia */
-  SV.no=0;  const k=String(SV.A.nome[V.c.r]);if(k===SV.done)return;
+  SV.no=0;  const k=String(SV.A.nome[V.c.r]);if(k===SV.done){SV.calma=true;return}
   if(k!==SV.key){SV.key=k;return}
   if(!SC.burst)return;
   SV.done=k;svAggiungi(V,false);
