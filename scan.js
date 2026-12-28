@@ -1,4 +1,4 @@
-/* Libreria Carte - scan.js (v3.32) */
+/* Libreria Carte - scan.js (v3.33) */
 /* Scansione a raffica: fotocamera a tutto schermo, lettura del testo sul telefono (Tesseract.js), controllo incrociato
    nome/numero, IA con la foto della carta quando il testo non basta (Worker /vedi), stampa esatta da Scryfall, coda di conferma.
    Calibrazione: le correzioni fatte in coda vengono imparate (libscanlr) e, se attiva, ogni lettura finisce in un registro esportabile. */
@@ -306,22 +306,85 @@ $('#scql').onchange=e=>{const t=e.target;if(t.dataset.a=='b'&&SC.q[+t.dataset.i]
 $('#scall').onclick=()=>{const v=posNorm($('#scbox').value);$('#scbox').value=v;SC.q.forEach(x=>x.b=v);scSave();scDraw()};
 $('#scclr').onclick=()=>{if(!SC.q.length)return;if($('#scclr').dataset.c!='1'){$('#scclr').dataset.c='1';$('#scclr').textContent='Tocca ancora per svuotare';setTimeout(()=>{$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'},2500);return}
   SC.q=[];scSave();scDraw();$('#scclr').dataset.c='';$('#scclr').textContent='Svuota coda'};
-$('#scok').onclick=async()=>{
-  const m=$('#scmsg');
-  if(typeof SV!='undefined'&&SV.jobs){m.style.color='';m.textContent='Finisco di leggere le ultime edizioni…';await SV.cda}
-  if(SC.q.some(x=>x.alts)){m.style.color='var(--warn)';m.textContent='Scegli prima la stampa delle carte gialle.';return}
-  let n=0;db.info=db.info||{};db.sn=db.sn||{};
-  SC.q.forEach(x=>{
+/* v3.33.0: destinazione delle carte in coda: collezione, wishlist generale, un mazzo nuovo o uno che c'è già.
+   Si riparte sempre dalla collezione, così una scelta vecchia non manda le carte nel posto sbagliato. */
+function scDest(){
+  const s=$('#scdst'),v=s.value||'C',D=Object.values(mzD()).filter(d=>d.k=='b'||d.k=='m').sort((a,b)=>(b.up||0)-(a.up||0));
+  s.innerHTML='<option value="C">Collezione</option><option value="W|w">Wishlist generale</option><option value="+">＋ Nuovo mazzo</option>'+
+    (D.length?`<optgroup label="Mazzi e bozze">${D.flatMap(d=>mzZones(d).map(z=>`<option value="${esc(d.id)}|${z}">${esc(d.n)} · ${ZN[z]}</option>`)).join('')}</optgroup>`:'');
+  s.value=v;if(s.selectedIndex<0)s.value='C';scDestUi();
+}
+function scDestUi(){
+  const v=$('#scdst').value,maz=v!='C'&&v!='W|w';
+  $('#scdcw').hidden=!maz;if(!maz)$('#scdc').checked=false;
+  $('#scok').textContent=v=='C'?'Aggiungi alla collezione':v=='W|w'?'Manda nella wishlist':v=='+'?'Crea il mazzo':'Aggiungi al mazzo';
+}
+$('#scdst').onchange=scDestUi;
+function scInCol(L){
+  db.info=db.info||{};db.sn=db.sn||{};
+  L.forEach(x=>{
     const l=x.b||'';
     let r=db.cards.find(c=>(c.sid==x.sid||((c.set||'').toUpperCase()==x.set&&String(c.num||'')==String(x.num)&&key(c.name)==key(x.name)))&&(c.loc||'')==l);
     if(!r){r={sid:x.sid,name:x.name,set:x.set,num:x.num,qty:0,foil:0,loc:l};db.cards.push(r)}
-    r.qty+=x.q;if(x.f)r.foil=(r.foil||0)+x.q;n+=x.q;
+    r.qty+=x.q;if(x.f)r.foil=(r.foil||0)+x.q;
     db.info[ik(r)]={t:cat(x.tl),i:x.img};db.sn[x.set]=x.sn;
   });
-  if(!n)return;
-  SC.q.forEach(x=>scLogUpd(x.lids,{ok:1}));
-  SC.q=[];scSave();save();scDraw();
-  m.style.color='var(--good)';m.textContent=`${n} ${n==1?'carta aggiunta':'carte aggiunte'} alla collezione.`;
+}
+/* Costo, tipo e stampa inglese di tutte le carte con poche richieste (75 carte alla volta). null se Scryfall non risponde. */
+async function scPerMazzo(L){
+  const o=[],k=(s,n)=>String(s).toUpperCase()+'|'+n,M=new Map();
+  for(let i=0;i<L.length;i+=75){
+    const ids=L.slice(i,i+75).map(x=>({set:x.set.toLowerCase(),collector_number:String(x.num)}));
+    let r=await sfPost('/cards/collection',{identifiers:ids});
+    if(!r||!r.data){await new Promise(z=>setTimeout(z,1500));r=await sfPost('/cards/collection',{identifiers:ids})}
+    if(!r||!r.data)return null;
+    r.data.forEach(j=>M.set(k(j.set,j.collector_number),j));
+  }
+  for(const x of L){
+    const j=M.get(k(x.set,x.num)),f=j&&j.card_faces&&j.card_faces[0],it=x.lang=='it';
+    o.push({q:x.q,card:{n:j?j.name:x.name,s:x.set,u:String(x.num),i:j?j.id:x.sid,t:cat(j?j.type_line||x.tl:x.tl),c:j&&j.cmc||0,m:j?j.mana_cost||(f&&f.mana_cost)||'':'',it:it&&x.pn&&x.pn!=x.name?x.pn:'',si:it?x.sid:''}});
+  }
+  return o;
+}
+/* Nome e immagine italiani delle carte inglesi, in sottofondo: il mazzo è già pronto anche se questo non finisce */
+async function scItaliano(id,L){
+  const T=[];
+  for(const r of L.filter(r=>!r.card.si)){const c=r.card,x=await sf(`/cards/${c.s.toLowerCase()}/${encodeURIComponent(c.u)}/it`);if(x)T.push([c.i,mzPn(x),x.id])}
+  const d=mzD()[id];if(!d||!T.length)return;let n=0;
+  T.forEach(([i,it,si])=>d.cards.forEach(c=>{if(c.i==i&&!c.si){c.si=si;if(it&&it!=c.n)c.it=it;n++}}));
+  if(n)mzSave(d);
+}
+$('#scok').onclick=async()=>{
+  const m=$('#scmsg'),bt=$('#scok'),dire=(t,c)=>{m.style.color=c?`var(--${c})`:'';m.textContent=t};
+  if(bt.disabled)return;
+  const v=$('#scdst').value||'C',anche=$('#scdc').checked;bt.disabled=true;
+  try{
+    if(typeof SV!='undefined'&&SV.jobs){dire('Finisco di leggere le ultime edizioni…');await SV.cda}
+    if(!SC.q.length)return;
+    if(SC.q.some(x=>x.alts)){dire('Scegli prima la stampa delle carte gialle.','warn');return}
+    const L=SC.q.map(x=>({...x})),n=L.reduce((a,x)=>a+x.q,0),nc=`${n} ${n==1?'carta':'carte'}`,agg=n==1?'aggiunta':'aggiunte';let fatto;
+    if(v=='C'){scInCol(L);save();fatto=`${nc} ${agg} alla collezione.`}
+    else{
+      let nome='';
+      if(v=='+'){nome=(prompt('Nome del nuovo mazzo','Nuovo mazzo')||'').trim();if(!nome){dire('');return}}
+      dire('Preparo le carte…');
+      const R=await scPerMazzo(L);
+      if(!R){dire('Scryfall non risponde: le carte restano in coda, riprova tra poco.','bad');return}
+      let[id,z]=v.split('|'),d;
+      if(v=='+'){id=mzId();z='l';d=mzD()[id]={id,k:'m',n:nome,lg:'it',cards:[],up:0}}
+      else d=id=='W'?mzWish():mzD()[id];
+      if(!d){dire('Questo mazzo non c’è più: scegline un altro.','warn');scDest();return}
+      R.forEach(r=>mzAddOne(d,z,r));db.sn=db.sn||{};L.forEach(x=>{if(x.sn)db.sn[x.set]=x.sn});
+      if(anche){scInCol(L);save()}
+      mzSave(d);scItaliano(id,R).catch(()=>{});
+      fatto=(v=='+'?`Mazzo "${nome}" creato con ${nc}`:id=='W'?`${nc} ${agg} alla wishlist`:`${nc} ${agg} a "${d.n}" · ${ZN[z]}`)+(anche?', anche in collezione.':'.');
+    }
+    L.forEach(x=>scLogUpd(x.lids,{ok:1}));
+    /* tolgo solo quello che ho aggiunto: nel frattempo può essere entrata un'altra copia */
+    L.forEach(x=>{const y=SC.q.find(o=>o.k===x.k);if(y&&(y.q-=x.q)<1)SC.q.splice(SC.q.indexOf(y),1)});
+    scSave();scDraw();$('#scdst').value='C';scDest();dire(fatto,'good');
+  }catch(e){dire('Non riuscito: '+(e.message||e)+'. Le carte restano in coda.','bad')}
+  finally{bt.disabled=false}
 };
 /* Comandi */
 function scAdded(x,via){SC.pend=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}scMsg(`<b class="scbig">${esc(x.pn||x.name)} ×${x.q}</b>${x.f?' ✦':''}${x.alts?' <small>· da controllare</small>':''}${via=='IA'?' <small>· letta dall’IA</small>':''}`,x.alts?'warn':'good')}
@@ -377,14 +440,14 @@ $('#scgo').onclick=scStart;
 $('#scsc').onchange=e=>{SC.sc=e.target.value;try{localStorage.setItem('libscansc',SC.sc)}catch(_){}scMsg(SC.sc?'Scansiono solo: '+esc(scScName()):'Scansiono tutte le espansioni')};
 $('#sctor').onclick=()=>{const t=SC.st&&SC.st.getVideoTracks()[0];if(!t)return;SC.torch=!SC.torch;t.applyConstraints({advanced:[{torch:SC.torch}]}).catch(()=>{});$('#sctor').classList.toggle('on',SC.torch)};
 $('#scbox').onchange=e=>{const l=e.target.value=posNorm(e.target.value);if(typeof ES!='undefined'){ES.loc=l;try{localStorage.setItem('libesloc',l)}catch(_){}}};
-$('#scqb').onclick=()=>openSheet('shScq');
+$('#scqb').onclick=()=>{scDest();openSheet('shScq')};
 ['#scgoH','#scanbtn'].forEach(s=>{const b=$(s);if(b)b.onclick=()=>go('scn')});
 function scnShow(){
   $('#scbox').value=(typeof ES!='undefined'&&ES.loc)||$('#scbox').value;
   $('#scmode').value=SC.mode;$('#scam').dataset.m=SC.mode;
   $('#scbu').classList.toggle('on',SC.burst);$('#scsh').classList.toggle('burst',SC.burst);
   scCalSet(SC.cal);scFs(true);
-  scDraw();scStart();scFill();
+  scDest();scDraw();scStart();scFill();
 }
 if(typeof addEventListener=='function')addEventListener('visibilitychange',()=>{
   if(document.visibilityState=='hidden')scStop();else if(curTab=='scn')scStart();

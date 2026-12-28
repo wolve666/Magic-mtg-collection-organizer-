@@ -629,6 +629,10 @@ body[data-tab=scn] .scttl{display:none}
 .scal{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .scal button{min-height:34px;padding:2px 8px;font-size:12px}
 .scem{color:var(--muted)}
+.scdst{margin-top:10px;display:grid;gap:4px}
+.scdst label{display:flex;align-items:center;gap:8px;min-height:44px}
+.scdst label[hidden]{display:none}
+.scdst select{flex:1;min-width:0}
 .scft{justify-content:flex-end;margin-top:8px}
 #scmsg{display:block;margin-top:4px}
 @media(min-width:900px){
