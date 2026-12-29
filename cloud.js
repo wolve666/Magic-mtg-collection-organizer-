@@ -27,7 +27,20 @@ function applyRemote(k,r,idx){
   if(c&&(c.upd||0)>(r.up||0))return;
   if(r.d){if(c){picked.delete(c);db.cards.splice(db.cards.indexOf(c),1);if(idx)idx.delete(k)}}
   else{const n=c||{loc:''};fromRec(n,k,r);if(!c){db.cards.push(n);if(idx)idx.set(k,n)}}
-  sent[k]=rs;if(!idx){persist();later()}
+  sent[k]=rs;if(!idx){persist();later();syncNota()}
+}
+/* Carte già viste nel cloud: servono a riconoscere al riavvio quelle eliminate mentre non c'era rete (o chiudendo subito l'app) */
+let syt=null;
+function syncNota(){if(!fb.on||!fb.conn||!IDB.db)return;clearTimeout(syt);syt=setTimeout(()=>{
+  if(!fb.on||!fb.conn)return;
+  idbPut('sync',{uid:fb.uid,at:fbNow(),k:Object.keys(sent).filter(k=>sent[k]!=='D')}).catch(e=>console.warn('Registro cloud',e))},600)}
+/* Eliminate qui dopo l'ultima sincronizzazione e non toccate altrove. Se ne mancano troppe non è un'eliminazione: si riprende dal cloud */
+async function eliminateQui(remote){
+  if(!IDB.db)return[];
+  let v;try{v=await idbGet('sync')}catch(e){return[]}
+  if(!v||v.uid!==fb.uid||!Array.isArray(v.k)||!db.cards.length)return[];
+  const qui=new Set(db.cards.map(cardKey)),via=v.k.filter(k=>!qui.has(k)&&remote[k]&&!remote[k].d&&(remote[k].up||0)<=v.at);
+  return via.length>Math.max(200,v.k.length/4)?[]:via;
 }
 function autoUp(){if(fb.on){clearTimeout(pt);pt=setTimeout(()=>push(),1500)}}
 async function push(first){
@@ -40,7 +53,7 @@ async function push(first){
   persist();
   try{
     for(let i=0;i<ks.length;i+=3000){const part={};ks.slice(i,i+3000).forEach(k=>part[k]=up[k]);await fb.ref.update(part)}
-    stat(`${db.cards.length} righe, inviate ${ks.length} modifiche`);
+    stat(`${db.cards.length} righe, inviate ${ks.length} modifiche`);syncNota();
   }catch(e){ks.forEach(k=>delete sent[k]);gmsg(fbErr(e));clearTimeout(pt);pt=setTimeout(()=>push(),10000)}
 }
 function fbStart(user){
@@ -59,12 +72,13 @@ async function fbStart0(user){
   const conf=db.cards.filter(c=>{if(c.upd)return false;const r=remote[cardKey(c)];return r&&!r.d&&recStr(r)!==recStr(toRec(c))});
   if(conf.length&&confirm(`${conf.length} carte di questo dispositivo sono diverse da quelle nel cloud.\n\nOK = tengo le MIE (aggiorno il cloud)\nAnnulla = tengo quelle del CLOUD`)){const n=fbNow();conf.forEach(c=>{c.upd=n})}
   const idx=new Map();db.cards.forEach(c=>idx.set(cardKey(c),c));
-  Object.keys(remote).forEach(k=>applyRemote(k,remote[k],idx));
+  const via=new Set(await eliminateQui(remote));
+  Object.keys(remote).forEach(k=>{if(via.has(k))sent[k]=recStr(remote[k]);else applyRemote(k,remote[k],idx)});  /* le eliminate partono col primo invio */
   persist();
   fb.on=true;
   fb.ref.on('child_added',x=>applyRemote(x.key,x.val()));
   fb.ref.on('child_changed',x=>applyRemote(x.key,x.val()));
-  await push(true);
+  await push(true);syncNota();
   later();stat(db.cards.length+' righe');
   autoBackup();renderBk();
   if(typeof mzCloudStart=='function')mzCloudStart();

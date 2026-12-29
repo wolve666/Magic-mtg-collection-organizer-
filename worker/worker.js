@@ -286,6 +286,11 @@ export default{
         const up=await fetch(API+'/find-my-combos',{method:'POST',body,headers:{'Content-Type':'application/json',Accept:'application/json','User-Agent':'LibreriaCarte/1.0'}});
         return risposta(req,await up.text(),up.ok?200:502);
       }
+      /* L'IA consuma la quota gratuita: solo dall'app */
+      if(req.method==='POST'&&/^\/(chiedi|vedi)\/?$/.test(u.pathname)){
+        const o=req.headers.get('Origin')||'';
+        if(!ORIGINI.some(x=>o===x||o.startsWith(x+':')))return risposta(req,JSON.stringify({errore:'Origine non ammessa'}),403);
+      }
       if(req.method==='POST'&&u.pathname.replace(/\/?$/,'/')==='/chiedi/'){
         try{const b=JSON.parse((await req.text()).slice(0,20000)||'{}');return risposta(req,JSON.stringify(await chiedi(env,b)),200)}
         catch(e){return risposta(req,JSON.stringify({errore:String(e.message||e)}),502)}
