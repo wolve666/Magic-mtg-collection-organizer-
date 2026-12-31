@@ -1,5 +1,5 @@
 /* Libreria Carte: copia offline dell'app. Online scarica sempre la versione più recente. */
-const C='libreria-v57';
+const C='libreria-v58';
 const SHELL=['./','./index.html','./style.css','./nuova.css','./nuova.js','./app.js','./simboli.js','./prelievo.js','./collezione.js','./ricerca.js','./cloud.js','./home.js','./etichette.js','./mazzi.js','./spunti.js','./formati.js','./terre.js','./stampa.js','./ia.js','./cassetti.js','./bib.js','./apk.js','./loghi.js','./espansioni.js','./visione.js','./scanv.js','./camfissa.js','./rete.bin','./scan.js','./ui.js','./prz.js','./negozio.js','./bg-simbolo.png','./bg-mana.png','./bg-vetrata.png','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
