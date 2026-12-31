@@ -76,7 +76,7 @@ if(typeof addEventListener=='function'){
     sw0=null;if(e.touches.length!==1)return;
     const p=e.touches[0],el=e.target;
     if(p.clientX<24||p.clientX>innerWidth-24)return;           /* i bordi restano al gesto "indietro" del telefono */
-    if(el&&el.closest&&el.closest('input,textarea,select,.tw,#pv,.bsheet,#selbar,nav,.lbx,.scam'))return;
+    if(el&&el.closest&&el.closest('input,textarea,select,.tw,.rqaex,.mzcols.cost,#pv,.bsheet,#selbar,nav,.lbx,.scam'))return;
     if((typeof openSh!='undefined'&&openSh)||($('#pv').style.display&&$('#pv').style.display!='none'))return;
     sw0={x:p.clientX,y:p.clientY,t:Date.now()};
   },{passive:true});

@@ -68,7 +68,7 @@ function rqList(){
   else if(RQ.ai&&RQ.ai.nomi&&RQ.ai.raw==RQ.F.raw){const got=new Set(RQ.res.map(x=>key(x.en))),ko=RQ.ai.nomi.filter(n=>!got.has(key(n)));if(ko.length)h+=`<small class="rqhint">Scartat${ko.length==1?'a':'e'} perché non trovat${ko.length==1?'a':'e'} su Scryfall: ${esc(ko.join(', '))}</small>`}
   else if(!r.length)h+='<p class="no">Nessuna carta trovata</p>';
   h+=r.slice(0,RQ.lim).map(x=>{const o=own.get(x.en);
-    return `<div class="item rqi${RQ.rc&&RQ.rc.n==x.en?' sel':''}" data-n="${esc(x.en)}">${x.img?`<img src="${esc(x.img)}" loading="lazy" width="40" alt="">`:''}<span class="n">${esc(x.it||x.en)} <span class="rqm">${mzMana(x.m)}</span><br><small>${x.it&&x.it!=x.en?esc(x.en)+' · ':''}${esc(x.tl||'')}</small><br><small class="${o?'ok':''}">${o?`Hai ×${o.q}`:'Non in collezione'}</small></span>${o?`<span class="loc">${esc([...o.l].sort(nat).join(', ')||'?')}</span>`:''}</div>`}).join('');
+    return `<div class="item rqi${RQ.rc&&RQ.rc.n==x.en?' sel':''}" data-n="${esc(x.en)}">${x.img?`<img src="${esc(x.img)}" loading="lazy" width="40" alt="">`:''}<span class="n">${esc(x.it||x.en)} <span class="rqm">${mzMana(x.m)}</span><br><small>${x.it&&x.it!=x.en?esc(x.en)+' · ':''}${esc(x.tl||'')}</small><br><small class="${o?'ok':''}">${o?`Hai ×${o.q}`:'Non in collezione'}</small></span>${o?`<span class="loc">${[...o.l].sort(nat).map(x=>`<i>${esc(x)}</i>`).join(', ')||'?'}</span>`:''}</div>`}).join('');
   if(r.length>RQ.lim||RQ.next)h+='<button class="rqmore" data-ra="more">Mostra altri risultati</button>';
   el.innerHTML=h;
 }
