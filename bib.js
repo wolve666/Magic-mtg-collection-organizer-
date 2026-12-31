@@ -216,8 +216,8 @@ $('#bib').addEventListener('change',e=>{
 (function(){
   let tm=0;const sh=$('#hshelf');
   const ask=k=>{if(!k)return;if(posParse(k)){const v=prompt(`Capienza di ${posName(k)} (vuoto = ${CAS.cap} come le altre file)`,(CAS.cp||{})[k]||'');if(v==null)return;const n=parseInt(v);CAS.cp={...CAS.cp};if(n>0)CAS.cp[k]=n;else delete CAS.cp[k];casSave();renderHome();return}const m=bibCapB(),v=prompt(`Capienza della scatola ${k} (vuoto = ${bibCap()} come le altre)`,m[k]||'');if(v==null)return;const n=parseInt(v);if(n>0)m[k]=n;else delete m[k];try{localStorage.setItem('libcapb',JSON.stringify(m))}catch(_){}renderHome()};
-  sh.addEventListener('pointerdown',e=>{const b=e.target.closest('.box');if(!b)return;clearTimeout(tm);tm=setTimeout(()=>{tm=-1;ask(b.dataset.loc)},650)});
+  sh.addEventListener('pointerdown',e=>{const b=e.target.closest('.box,.lkr');if(!b)return;clearTimeout(tm);tm=setTimeout(()=>{tm=-1;ask(b.dataset.loc)},650)});
   ['pointerup','pointerleave','pointercancel'].forEach(x=>sh.addEventListener(x,()=>{if(tm>0)clearTimeout(tm)}));
   sh.addEventListener('click',e=>{if(tm==-1){tm=0;e.stopImmediatePropagation();e.preventDefault()}},true);
-  sh.addEventListener('contextmenu',e=>{const b=e.target.closest('.box');if(!b)return;e.preventDefault();ask(b.dataset.loc)});
+  sh.addEventListener('contextmenu',e=>{const b=e.target.closest('.box,.lkr');if(!b)return;e.preventDefault();ask(b.dataset.loc)});
 })();

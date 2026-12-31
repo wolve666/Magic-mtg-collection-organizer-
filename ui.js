@@ -22,7 +22,7 @@ document.querySelectorAll('nav button[data-t]').forEach(b=>{b.title=b.textConten
 /* Barra laterale: stretta, si apre a tendina sopra la sezione. Tocco su un'altra sezione = la apre; tocco sulla sezione già scelta = apre il menu */
 const navOpen=()=>document.body.classList.contains('navw');
 function setNav(w,byTap){
-  if(w==navOpen())return;
+  if(w==navOpen()||w&&typeof lkOn=='function'&&lkOn())return;
   document.body.classList.toggle('navw',w);
   const b=$('#navx');b.setAttribute('aria-label',w?'Chiudi il menu':'Apri il menu');b.title=w?'Chiudi':'Menu';
   if(w){if(H)H.pushState({...(H.state||{t:curTab}),sh:'nav'},'')}

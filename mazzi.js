@@ -108,14 +108,14 @@ function mzMain(){
     <div class="mzti"><div class="mztl"><span class="mzk k-${d.k}">${KN[d.k]}</span>${d.f?`<span class="mzfk">${MZSVG.fold}${esc(d.f)}</span>`:''}</div><h2>${esc(d.n)}</h2><small>${cnt}</small></div>
     ${more}
   </div>
-  ${cs.length?mzSum(d,cs,z):''}
+  ${cs.length?mzSum(d,cs,z):''}${cs.length&&d.k!='w'&&z!='w'&&typeof lkOn=='function'&&lkOn()?lkDeck(d,cs,z,C):''}
   <div class="mztb">${zs.length>1?mzSeg(zs.map(x=>[x,ZN[x]]),z,'z'):''}${mzSeg([['it',sl('Italiano','IT')],['en',sl('Inglese','EN')]],d.lg||'it','lg')}${mzSeg([['p',sl('Per tipo','Tipo')],['c',sl('Per costo','Costo')],['l','Elenco']],MZ.view,'v')}${MZ.view!='l'?cwSl():''}</div>
   ${d.k!='w'?`<div class="mzact">${d.k=='b'?'<button class="p glow" data-a="conv">Trasforma in mazzo</button>':''}<button class="mzan" data-a="an">◈ Analisi</button><button class="mzia" data-a="ia">✦ IA</button>${d.cards.length?`<button data-a="prn">${MZSVG.prn}Stampa</button>`:''}</div>`:''}
   ${fh?`<details class="mzfmd" id="mzfmd"${MZ.fmo?' open':''}><summary><b>Formato</b><span id="mzfms">${fs}</span></summary><div class="mzfm" id="mzfm">${fh}</div></details>`:''}
   <div class="mzadd"><input id="mzin" placeholder="Nome, link Scryfall o di un mazzo, lista" aria-label="Aggiungi carte" autocomplete="off"><button class="p" data-a="add">Aggiungi</button><div class="mzsug" id="mzsug"></div></div>
   ${z=='w'&&cs.length?`<div class="mzwb">${d.k=='w'?`<button data-a="prn">${MZSVG.prn}Stampa</button>`:''}<button data-a="wmv">Sposta tutto in un mazzo</button><button class="dng" data-a="wclr">Svuota wishlist</button></div>`:''}
   <small class="mzhint${MZ.msg||!cs.length?'':' idle'}" id="mzst">${esc(MZ.msg||`Puoi anche trascinare o condividere link e immagini: le carte vanno in ${ZN[z]}.`)}</small>${mzKoBox(d)}
-  ${cs.length?mzCmdBox(d,z,C)+(MZ.view=='l'?mzList(d,rest,z):mzPiles(d,rest,z,MZ.view=='c'?mzCostGroups(rest):mzGroups(rest).map(([k,a])=>[k,a,cti(k)])))+mzCurve(cs,z):'<div class="mzdz">Trascina qui le carte</div>'}`;
+  ${cs.length?mzCmdBox(d,z,C)+(MZ.view=='l'?mzList(d,rest,z):mzPiles(d,rest,z,MZ.view=='c'?mzCostGroups(rest):mzGroups(rest).map(([k,a])=>[k,a,cti(k)])))+(d.k!='w'&&z!='w'&&typeof lkOn=='function'&&lkOn()?'':mzCurve(cs,z)):'<div class="mzdz">Trascina qui le carte</div>'}`;
 }
 function mzGroups(cs){
   const g={};cs.forEach(c=>{const k=c.t||'Non classificata';(g[k]=g[k]||[]).push(c)});
