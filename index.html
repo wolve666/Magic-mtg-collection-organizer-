@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8">
+<script>try{if(localStorage.getItem('liblook')=='nuova')document.documentElement.dataset.look='nuova'}catch(e){}</script>
 <script>
 /* Tasto indietro: se dalla Home si finisce su una copia precedente dell'app (che si ricaricherebbe mostrando il logo), si esce invece di ricaricare */
 (function(){try{
@@ -22,13 +23,13 @@
 <title>Libreria Carte</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d1714">
-<meta name="app-version" content="3.37.3">
+<meta name="app-version" content="3.38.0">
 <link rel="icon" href="libreria.ico" sizes="any">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mana-font@1.18.0/css/mana.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css"></head><body data-tab="home">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="nuova.css"></head><body data-tab="home">
 <script>
 (function(){
   if(!/[?&]reset=1/.test(location.search))return;
@@ -46,7 +47,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <div id="errb" onclick="this.style.display='none'" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#b3382f;color:#fff;padding:10px 14px;font-size:13px"></div>
 <div id="splash"><img src="icon-192.png" alt=""><div class="sn">Libreria Carte</div></div>
 <div id="bgart" aria-hidden="true"><div class="bgl bg-vetrata"></div><div class="bgl bg-mana"></div><div class="bgl bg-simbolo"></div></div>
-<header id="bar"><div class="hdl"><span class="hico" id="hico" aria-hidden="true"></span><div class="hdt"><span class="ttl" id="hsec">La tua libreria</span><button class="ver" id="verb" title="Verifica aggiornamenti">Libreria Carte · v<span id="vern">3.37.3</span></button></div></div><div class="hdr"><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
+<header id="bar"><div class="hdl"><span class="hico" id="hico" aria-hidden="true"></span><div class="hdt"><span class="ttl" id="hsec">La tua libreria</span><button class="ver" id="verb" title="Verifica aggiornamenti">Libreria Carte · v<span id="vern">3.38.0</span></button></div></div><div class="hdr"><button class="lkb" title="Torna alla grafica classica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>Classica</button><button id="inst">Installa</button><button id="thm" aria-label="Cambia tema">Auto</button></div></header>
 <div id="navbg"></div>
 <div id="top">
 <nav>
@@ -59,11 +60,14 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <button data-t="scn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="cr" d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="8.5" y="7" width="7" height="10" rx="1"/><path class="sl" d="M6 12h12"/></svg><span>Scansiona</span></button>
 <button data-t="prz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="co"><circle cx="12" cy="12" r="9"/><path class="eu" d="M15.5 8.6a4 4 0 1 0 0 6.8"/><path class="el" d="M7.5 11h5.5M7.5 13.2h5.5"/></g></svg><span>Prezzi</span></button>
 <button data-t="cld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="cl" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path class="ar" d="M12 16.5v-5M9.8 13.5l2.2-2.2 2.2 2.2"/></svg><span>Cloud</span></button>
+<button id="navalt" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Altro</span></button>
 </nav>
 </div>
 
 <section id="home" class="on">
-<div class="hero"><img src="icon-192.png" alt=""><div><div class="hn" id="hn">0</div><small>carte in collezione</small></div></div>
+<div class="hero"><img src="icon-192.png" alt=""><div><div class="hn" id="hn">0</div><small>carte in collezione</small></div><button class="lkb" title="Passa alla nuova grafica: si torna indietro con lo stesso tasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>Nuova grafica</button></div>
+<div id="lkq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="lkf" type="search" placeholder="Dove si trova questa carta?" aria-label="Dove si trova questa carta?" autocomplete="off"><div id="lkres"></div></div>
+<div id="lkt"></div>
 <div class="stats" id="hs"></div>
 <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Cassetti e file</h3><div class="row" style="margin:0"><button id="scgoH" class="p">Scansiona</button><button id="labgo">Etichette</button><button id="casgo">Cassetti</button></div></div>
 <div class="shelf" id="hshelf"></div>
@@ -192,6 +196,7 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <small>Se l'app resta ferma sul logo, apri nel browser l'indirizzo dell'app seguito da <b>?reset=1</b> (cancella solo i dati di questa app su questo dispositivo: tornano dal cloud) oppure <b>?safe=1</b> (parte senza collegarsi al cloud).</small>
 </section>
 <div id="shbg"></div>
+<div class="bsheet" id="shAlt" role="dialog" aria-label="Altre sezioni"><div class="grab"></div><h3>Altro <button class="lnk shx">Chiudi</button></h3><div class="lkal"><button data-g="col">Tutta la collezione</button><button data-g="es">Espansioni</button><button data-g="pre">Prelievo</button><button data-g="prz">Prezzi</button><button data-g="lab">Etichette</button><button data-g="cld">Cloud e backup</button></div></div>
 <div id="scgr" hidden></div>
 <div class="updw" id="updw" role="dialog" aria-label="Aggiornamento"><div class="updb"><h3 id="updt">Nuova versione</h3><p id="updn"></p><div class="updbar" id="updbar" hidden><i id="updp"></i></div><small id="upds"></small><div class="row"><button id="upddo" class="p">Aggiorna</button><button id="updno">Più tardi</button></div></div></div>
 <div class="bsheet cash" id="shCas" role="dialog" aria-label="Cassetti e file"><div class="grab"></div><h3>Cassetti e file <button class="lnk shx">Chiudi</button></h3><div id="casx"></div></div>
@@ -222,4 +227,5 @@ setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},1
 <script src="negozio.js"></script>
 <script src="ui.js"></script>
 <script src="apk.js"></script>
+<script src="nuova.js"></script>
 </body></html>

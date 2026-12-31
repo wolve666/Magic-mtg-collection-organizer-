@@ -11,7 +11,7 @@ if(NAT)document.documentElement.classList.add('apk');
 const HDN={home:'La tua libreria',pre:'Prelievo',mz:'Mazzi',es:'Espansioni',ric:'Ricerca',scn:'Scansiona',prz:'Prezzi',cld:'Cloud e backup',lab:'Etichette'};
 const HDLAB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>';
 function hdSet(t){
-  const n=t=='es'&&typeof ES!='undefined'&&ES.st=='*'?'Collezione':(HDN[t]||'Libreria Carte'),h=$('#hsec'),ic=$('#hico');
+  const n=t=='es'&&typeof ES!='undefined'&&ES.st=='*'?'Collezione':(t=='home'&&typeof lkOn=='function'&&lkOn()?lkTitle():HDN[t]||'Libreria Carte'),h=$('#hsec'),ic=$('#hico');
   if(!h)return;
   if(h.textContent!==n){h.textContent=n;h.classList.remove('in');void h.offsetWidth;h.classList.add('in')}
   const b=document.querySelector(`nav button[data-t="${t}"] svg`);

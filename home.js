@@ -34,11 +34,12 @@ function renderHome(){
   if(old.length)h+=grp('Scatole',`${f(old.reduce((s,k)=>s+box[k].q,0))} carte${typeof casOn=='function'&&casOn()?' · da convertire in file con il tasto Cassetti':''}`,old.map(k=>tile(k)).join(''));
   if(box[''])h+=grp('Senza posizione','',tile(''));
   $('#hshelf').innerHTML=cs.length||Object.keys(dr).length?h:'<small>Importa o aggiungi delle carte per vedere cassetti e scatole.</small>';
+  if(typeof lkOn=='function'&&lkOn())lkHome();
   if(typeof bibDraw=='function')bibDraw();
   if(typeof boxSets=='function'){const n=labChanged(boxSets()).length;$('#labgo').textContent='Etichette'+(n?' · '+n:'');$('#labgo').title=n?n+' da stampare':''}
 }
 $('#hshelf').onclick=e=>{
-  const b=e.target.closest('.box');if(!b)return;
+  const b=e.target.closest('.box,.lkr');if(!b)return;
   ['#cf','#cfn'].forEach(x=>{$(x).value=''});
   go('col');
   $('#cfe').value='';$('#cfc').value='';$('#cg').value='';

@@ -84,9 +84,9 @@ if(typeof addEventListener=='function'){
     if(!sw0)return;const s=sw0;sw0=null;
     const p=e.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;
     if(Date.now()-s.t>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
-    const i=ORD.indexOf(curTab),j=i+(dx<0?1:-1);
-    if(i<0||j<0||j>=ORD.length)return;
-    swipeDir=dx<0?'r':'l';go(ORD[j]);
+    const O=typeof lkOn=='function'&&lkOn()?['home','mz','ric']:ORD,i=O.indexOf(curTab),j=i+(dx<0?1:-1);
+    if(i<0||j<0||j>=O.length)return;
+    swipeDir=dx<0?'r':'l';go(O[j]);
   },{passive:true});
 }
 
