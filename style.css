@@ -181,7 +181,7 @@ button:active{transform:scale(.95)}
 .bg-simbolo{--m:url(bg-simbolo.png);width:min(62vw,340px);animation:bgpulse 7s ease-in-out infinite}
 body[data-tab="home"] .bg-vetrata,body[data-tab="lab"] .bg-vetrata{opacity:.10}
 body[data-tab="pre"] .bg-mana,body[data-tab="ric"] .bg-mana{opacity:.08}
-body[data-tab="col"] .bg-simbolo,body[data-tab="cld"] .bg-simbolo{opacity:.07}
+body[data-tab="col"] .bg-simbolo,body[data-tab="cld"] .bg-simbolo,body[data-tab="prz"] .bg-simbolo{opacity:.07}
 @keyframes bgspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes bgpulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.05)}}
 @media print{#bgart{display:none}}
