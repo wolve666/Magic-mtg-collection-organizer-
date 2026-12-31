@@ -1,7 +1,7 @@
 /* Libreria Carte - stile */
 :root{--bg:#2a211d;--surface:#382d28;--surface2:#2f2521;--border:#4f4139;--text:#f4ede8;--muted:#b9aaa0;--ac:#e0791f;--onac:#1c1410;--soft:#4a3322;--softt:#ffc48a;--bad:#ff8a7a;--good:#6fd39a;--warn:#ffc04d;--goodbg:#6fd39a1f;--artA:#3b302b;--artB:#2a221e;--topH:60px;--gold:#e0791f;--glow:#e0791f22;color-scheme:dark}
 /* v2.6: "Auto" usa il tema scuro marrone; il chiaro si sceglie a mano */
-:root[data-theme="light"]{--bg:#eef1f6;--surface:#ffffff;--surface2:#e1e6ef;--border:#cdd5e3;--text:#0f1a2e;--muted:#4f5b73;--ac:#1d3a6b;--onac:#ffffff;--soft:#d9e2f3;--softt:#16305c;--bad:#b3382f;--good:#1f7a4a;--warn:#8a5a00;--goodbg:#1f7a4a1f;--artA:#c3d0e8;--artB:#a2b6da;--gold:#a97b1c;--glow:#ffffff99;color-scheme:light}
+:root[data-theme="light"]{--bg:#eef1f6;--surface:#ffffff;--surface2:#e1e6ef;--border:#cdd5e3;--text:#0f1a2e;--muted:#4f5b73;--ac:#1d3a6b;--onac:#ffffff;--soft:#d9e2f3;--softt:#16305c;--bad:#b3382f;--good:#1f7a4a;--warn:#8a5a00;--goodbg:#1f7a4a1f;--artA:#c3d0e8;--artB:#a2b6da;--gold:#a97b1c;--side:#e1e6ef;--sidel:#cdd5e3;--glow:#ffffff99;color-scheme:light}
 *{box-sizing:border-box}
 body{font:15px/1.4 'Inter',system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
 h3{font-family:'Cinzel',serif}
@@ -206,7 +206,7 @@ body{padding-left:72px}
 #top{position:fixed;left:0;top:0;bottom:0;width:72px;height:100vh;height:100dvh;padding:0;background:var(--side,#1d1714);border-bottom:0;box-shadow:none;z-index:6;overflow-y:auto}
 #bar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.25);padding:8px 12px}
 nav{flex-direction:column;margin:0;border:0;border-radius:0;overflow:visible;height:100%}
-nav button{flex:0 0 auto;width:72px;height:60px;min-height:60px;margin:0;border:0;border-bottom:1px solid #2f2521;border-radius:0;background:transparent;color:var(--muted);position:relative}
+nav button{flex:0 0 auto;width:72px;height:60px;min-height:60px;margin:0;border:0;border-bottom:1px solid var(--sidel,#2f2521);border-radius:0;background:transparent;color:var(--muted);position:relative}
 nav button.on{background:var(--ac);color:var(--onac);font-weight:700}
 nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 nav button svg{width:22px;height:22px}
@@ -1072,3 +1072,65 @@ nav [data-t=prz].anim .el{animation:nfade .4s ease-out .5s both}
 .ngh details{margin:8px 0;font-size:13px}
 .ngh summary{cursor:pointer;color:var(--ac)}
 .ngh ol{margin:6px 0;padding-left:20px}
+/* v3.37.3: revisione grafica */
+/* 1. Ricerca: la scheda della carta non esce più dallo schermo */
+@media(max-width:719px){.rqw{grid-template-columns:minmax(0,1fr)}}
+.rqact select{flex:1 1 0;width:0}
+.row input[type=checkbox]{flex:none;min-width:0}
+/* 3. Collezione a elenco sul telefono: due righe con espansione, quantità e posizione */
+@media(max-width:600px){
+  #ct .tw table,#ct .tw tbody{display:block}
+  #ct .tw tr{display:grid;grid-template-columns:24px 40px auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+  #ct .tw td{padding:0;border:0;width:auto!important}
+  #ct .tw th{grid-column:1/-1}
+  #ct .tw td:nth-child(1),#ct .tw td:nth-child(2){grid-row:1/3}
+  #ct .tw td:nth-child(3){grid-column:3/5;overflow-wrap:anywhere;font-weight:600;line-height:1.2}
+  #ct .tw td:nth-child(4),#ct .tw td:nth-child(5){grid-row:2;color:var(--muted);font-size:13px;white-space:nowrap}
+  #ct .tw td:nth-child(6){grid-column:5;grid-row:2}
+  #ct .tw td:nth-child(7){grid-column:5;grid-row:1;justify-self:end}
+  #ct .tw .le{width:84px;min-height:40px;padding:4px 8px}
+  #ct .tw td:nth-child(7) button{min-height:40px;min-width:44px;padding:0;border-color:transparent;background:none;color:var(--muted)}
+}
+/* 4. Mazzi: nome della carta sempre leggibile, etichette sotto il titolo */
+.mztop{padding:15.4% 5px 0;gap:3px}
+.mztop .mzib,.mztop .mzx,.mztop .mzpk{position:absolute;top:4px}
+.mztop .mzib,.mztop .mzx{right:5px}
+.mztop:has(.mzx) .mzib{right:33px}
+.mztop .mzpk{left:5px}
+.mztop .mzo,.mztop .mzq{line-height:15px;padding-block:0}
+.mztop .mzs,.mztop .fmb{line-height:15px;padding-block:0}
+.mzc+.mzc{margin-top:calc(-124% + 19px)}
+@media(max-width:600px){
+  .mzr{flex-wrap:wrap;gap:4px 8px}
+  .mzr .mzrn{flex:1 1 0;white-space:normal;line-height:1.2}
+  .mzr::after{content:'';flex:1 0 100%;order:1}
+  .mzr>.plate,.mzr>.fmb,.mzr>small{order:2}
+  .mzr>.plate{order:3;height:22px;font-size:12px;max-width:80%;margin-left:0}
+}
+/* 5. Le posizioni non vanno più a capo */
+.plate{white-space:nowrap;flex:0 0 auto;overflow:hidden;text-overflow:ellipsis}
+.cc{flex-flow:row wrap;align-items:center;align-content:flex-start}
+.cc .art{flex:0 0 100%}
+.cc .cl{display:contents}
+.cc .cn{flex:0 0 100%;order:1}
+.cc .plate{order:2;height:22px;min-width:26px;font-size:13px}
+.cc .cm{order:3;flex:1 1 auto}
+.item .loc{white-space:normal;overflow-wrap:normal}
+@media(max-width:600px){.rqi{flex-wrap:wrap}.rqi .n{flex:1 1 calc(100% - 60px)}.rqi .loc{margin-left:50px;font-size:13px}}
+/* 6. Tasti + e −: più grandi al tocco, foil scuri con la stellina */
+.qg button.fo{position:relative;background:#2a1608;color:#ffd28a;box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 0 0 1px #ffd28a}
+.qg button.fo::after{content:'✦';position:absolute;top:2px;right:3px;font-size:9px;line-height:1}
+@media(pointer:coarse){.qg{grid-template-columns:repeat(2,36px);gap:6px}.qg button{width:36px;height:36px;min-height:36px;font-size:19px}}
+/* 8. Home: le quattro file di un cassetto stanno in una riga */
+.casg .shelf{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px}
+.casg .box{padding:8px 6px 10px}
+/* 9. Ritocchi: Filtri e Espansioni */
+@media(max-width:600px){
+  #shFilt .grid2{grid-template-columns:1fr}
+  .estabs button{padding:6px 4px;font-size:12px}
+  .esside #esord{flex:0 0 118px;padding-inline:8px}
+}
+/* 7. Ricerca: suggerimenti in una sola riga che scorre */
+@media(max-width:600px){.rqaex{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.rqaex button{flex:0 0 auto;white-space:nowrap;min-height:36px}}
+.loc i{font-style:normal;white-space:nowrap}
+:root[data-theme="light"] .mzib{color:#ffc48a}

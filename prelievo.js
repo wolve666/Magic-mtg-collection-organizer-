@@ -25,7 +25,7 @@ function renderDeck(){
     return `<div class="item ${i==sel?'sel':''} ${d.taken?'done':''} ${i==popIdx&&d.taken?'pop':''}" data-i="${i}">
       <input type="checkbox" ${d.taken?'checked':''}>
       <span class="n">${d.qty}× ${esc(d.name)}${ed}</span>
-      ${q?`<span class="loc">${esc(L(d).join(', '))}</span>${h.alt?` <small>(${esc([...new Set(h.rows.map(c=>c.set))].join(', '))})</small>`:''}${q<d.qty?`<small class="no">ne hai ${q}</small>`:''}<span class="st ${d.taken?'ok':h.alt?'alt':'no'}">${d.taken?'presa':h.alt?'altra edizione':'da prendere'}</span>`:`<span class="no">${d.unk?'nome non riconosciuto':'non posseduta'}</span>`}
+      ${q?`<span class="loc">${L(d).map(x=>`<i>${esc(x)}</i>`).join(', ')}</span>${h.alt?` <small>(${esc([...new Set(h.rows.map(c=>c.set))].join(', '))})</small>`:''}${q<d.qty?`<small class="no">ne hai ${q}</small>`:''}<span class="st ${d.taken?'ok':h.alt?'alt':'no'}">${d.taken?'presa':h.alt?'altra edizione':'da prendere'}</span>`:`<span class="no">${d.unk?'nome non riconosciuto':'non posseduta'}</span>`}
     </div>`}).join(''):'';
 }
 $('#dl').onclick=e=>{
